@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
     private var keepAwake by mutableStateOf(false)
 
     companion object {
-        const val REMOTE_STATUS_BASE = "https://raw.githubusercontent.com/linmystory/TamTinhNative/main/trang-thai"
+        const val REMOTE_STATUS_BASE = "https://raw.githubusercontent.com/linmystory/Tam-tinh/main/trang-thai"
     }
 
     private fun applyKeepAwake(on: Boolean) {
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh Native v2.0.3 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh Native v2.0.5 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)

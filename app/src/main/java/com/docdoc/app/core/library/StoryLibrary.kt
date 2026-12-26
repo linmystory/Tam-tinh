@@ -106,7 +106,7 @@ class StoryLibrary(
         val res = http.fetch(storyUrl, quicHints = quicHints())
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         val baseHost = Regex("^https://[^/]+").find(res.url)?.value.orEmpty()
-        val chapRe = Regex("(?i)<a[^>]*href=\"([^\"]*chuong[^\"]*)\"[^>]*>\s*([^<]{2,120})\s*</a>")
+        val chapRe = Regex("""(?i)<a[^>]*href="([^"]*chuong[^"]*)"[^>]*>\s*([^<]{2,120})\s*</a>""")
         val seen = HashSet<String>()
         return buildList {
             for (m in chapRe.findAll(res.data)) {

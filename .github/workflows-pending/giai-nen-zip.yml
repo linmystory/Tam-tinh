@@ -57,7 +57,34 @@ jobs:
           INPUT_FORCE_DELETE: ${{ inputs.force_delete || 'false' }}
           INPUT_DELETE_ZIP: ${{ inputs.delete_zip == '' && 'true' || inputs.delete_zip }}
           INPUT_DELETE_OLD: ${{ inputs.delete_old_zips == '' && 'true' || inputs.delete_old_zips }}
-        run: python3 scripts/giai_nen_zip.py
+        run: |
+          SCRIPT="scripts/giai_nen_zip.py"
+          if [ ! -f "$SCRIPT" ]; then
+            SCRIPT="/tmp/giai_nen_zip.py"
+            python3 - << 'PYEOF'
+          import os, sys, zipfile
+          from pathlib import Path
+
+          zpath = os.environ.get("INPUT_ZIP_PATH", "").strip()
+          if zpath:
+              cands = [Path(zpath)]
+          else:
+              cands = sorted(p for p in Path(".").iterdir()
+                             if p.is_file() and p.name.lower().endswith(".zip")
+                             and not p.name.lower().startswith("giu-"))
+          for z in cands:
+              if not z.is_file():
+                  continue
+              with zipfile.ZipFile(z) as zf:
+                  matches = [n for n in zf.namelist() if n.replace("\\", "/").endswith("scripts/giai_nen_zip.py")]
+                  if matches:
+                      Path("/tmp/giai_nen_zip.py").write_bytes(zf.read(matches[0]))
+                      print(f"Bootstrapped giai_nen_zip.py from {z.name}")
+                      sys.exit(0)
+          sys.exit("Không tìm thấy scripts/giai_nen_zip.py trong repo lẫn trong file .zip!")
+          PYEOF
+          fi
+          python3 "$SCRIPT"
 
       - name: Lưu thay đổi vào repo
         run: |

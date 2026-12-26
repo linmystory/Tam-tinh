@@ -31,7 +31,7 @@ object AudioExporter {
         val appCtx = context.applicationContext
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val safeTitle = title.replace(Regex("[^a-zA-Z0-9\u00C0-\u1EF9 _-]"), "")
-            .trim().replace(Regex("\s+"), "_").take(36).ifEmpty { "tam_tinh" }
+            .trim().replace(Regex("\\s+"), "_").take(36).ifEmpty { "tam_tinh" }
         val fileName = "${safeTitle}_$stamp.wav"
         val tempFile = File(appCtx.cacheDir, fileName)
 

@@ -116,7 +116,7 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
         val url = "https://archiveofourown.org/works/search?work_search[query]=${URLEncoder.encode(q, "UTF-8")}"
         val res = http.fetch(url)
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val linkRe = Regex("(?i)<a href=\"/works/(\d+)\"[^>]*>([^<]+)</a>")
+        val linkRe = Regex("""(?i)<a href="/works/(\d+)"[^>]*>([^<]+)</a>""")
         val seen = HashSet<String>()
         return buildList {
             for (m in linkRe.findAll(res.data)) {
@@ -144,7 +144,7 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
         val url = "https://www.royalroad.com/fictions/search?title=${URLEncoder.encode(q, "UTF-8")}"
         val res = http.fetch(url)
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val linkRe = Regex("(?i)<a href=\"(/fiction/\d+/[^\"]+)\"[^>]*class=\"font-red-sunglo bold\"[^>]*>([^<]+)</a>")
+        val linkRe = Regex("""(?i)<a href="(/fiction/\d+/[^"]+)"[^>]*class="font-red-sunglo bold"[^>]*>([^<]+)</a>""")
         val seen = HashSet<String>()
         return buildList {
             for (m in linkRe.findAll(res.data)) {
@@ -171,7 +171,7 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
     suspend fun fetchRoyalRoadChapters(fictionUrl: String): List<Pair<String, String>> {
         val res = http.fetch(fictionUrl)
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val chapRe = Regex("(?i)<a href=\"(/fiction/\d+/[^\"]+/chapter/\d+/[^\"]+)\"[^>]*>\s*([^<]+?)\s*</a>")
+        val chapRe = Regex("""(?i)<a href="(/fiction/\d+/[^"]+/chapter/\d+/[^"]+)"[^>]*>\s*([^<]+?)\s*</a>""")
         val seen = HashSet<String>()
         return buildList {
             for (m in chapRe.findAll(res.data)) {
