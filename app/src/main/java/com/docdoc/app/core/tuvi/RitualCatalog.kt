@@ -103,7 +103,7 @@ object RitualCatalog {
         val yearCc = info.yearCanChi
         val monthCc = info.monthCanChi
         val dayCc = info.dayCanChi
-        val leapTxt = if (l.isLeap) " nhuận" else ""
+        val leapTxt = if (l.leap) " nhuận" else ""
         val hk = hanhKhienForYear(l.year)
 
         val viDateLine = "Hôm nay là ngày ${l.day} tháng ${l.month}$leapTxt năm $yearCc (ngày $dayCc, tháng $monthCc)."
@@ -156,7 +156,7 @@ object RitualCatalog {
         val safeDay = day.coerceIn(1, LunarCalendar.maxDaysInMonth(month, year))
         val info = LunarCalendar.evaluateDay(safeDay, month, year)
         val l = info.lunar
-        val leapTxt = if (l.isLeap) " nhuận" else ""
+        val leapTxt = if (l.leap) " nhuận" else ""
         val dd = safeDay.toString().padStart(2, '0')
         val mm = month.toString().padStart(2, '0')
         val header = "$shareTitle\n($dd/$mm/$year · ${l.day}/${l.month}$leapTxt/${l.year} ÂL — Năm ${info.yearCanChi}, tháng ${info.monthCanChi}, ngày ${info.dayCanChi})"

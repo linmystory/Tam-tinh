@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -1479,7 +1480,7 @@ fun RitualScreen(ttsManager: TtsEngineManager, speechRate: Float, speechPitch: F
     val dayOptions = remember(maxDay) { (1..maxDay).map { it to "Ngày $it" } }
     val monthOptions = remember { (1..12).map { it to "Tháng $it" } }
     val yearOptions = remember { (1950..2060).map { it to "Năm $it" } }
-    val leapTxt = if (dayInfo.lunar.isLeap) " nhuận" else ""
+    val leapTxt = if (dayInfo.lunar.leap) " nhuận" else ""
 
     Column(
         modifier = Modifier

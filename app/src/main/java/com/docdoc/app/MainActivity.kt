@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh v4.7.0 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh v4.7.1 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
