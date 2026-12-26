@@ -6,13 +6,17 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.google.android.gms.net.CronetProviderInstaller
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.chromium.net.CronetEngine
 import org.chromium.net.CronetException
 import org.chromium.net.UrlRequest
 import org.chromium.net.UrlResponseInfo
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.util.Locale
@@ -35,11 +39,14 @@ data class HttpFetchResult(
 )
 
 /**
- * Khách hàng HTTP thuần Android dựa trên Cronet (HTTP/3 QUIC, HTTP/2, Brotli, cache đĩa 10 MB).
- * Tách từ TtsFileSaverPlugin.kt, không phụ thuộc Capacitor.
+ * Khách hàng HTTP 3 tầng tự động thuần Android (không phụ thuộc Capacitor):
+ *  - Tầng 1: Cronet (HTTP/3 QUIC, HTTP/2, Brotli, cache đĩa 10 MB)
+ *  - Tầng 2: HttpsURLConnection (khi Cronet lỗi mạng, HTTP 403/429/5xx, rỗng hoặc dính challenge)
+ *  - Tầng 3: WebViewFetcher ẩn (bật JavaScript + Cookie để vượt thử thách Cloudflare / JS cookie)
  */
 class CronetHttpClient(context: Context) {
     private val appCtx = context.applicationContext
+    private val webViewFetcher = WebViewFetcher(appCtx)
 
     @Volatile
     private var cronetEngine: CronetEngine? = null
@@ -94,19 +101,68 @@ class CronetHttpClient(context: Context) {
         url: String,
         headers: Map<String, String> = defaultHeadersFor(url),
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
-        quicHints: List<String> = emptyList()
-    ): HttpFetchResult = suspendCancellableCoroutine { cont ->
+        quicHints: List<String> = emptyList(),
+        enableFallback: Boolean = true
+    ): HttpFetchResult {
         val cleanUrl = url.trim()
         if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
-            cont.resumeWithException(IllegalArgumentException("Chỉ hỗ trợ địa chỉ https://"))
-            return@suspendCancellableCoroutine
+            throw IllegalArgumentException("Chỉ hỗ trợ địa chỉ https://")
         }
+        val cappedTimeout = timeoutMs.coerceIn(3000L, MAX_TIMEOUT_MS)
+
+        // Tầng 1: Cronet (HTTP/3 QUIC, HTTP/2, Brotli)
+        var lastResult: HttpFetchResult? = null
+        var lastError: Throwable? = null
+        try {
+            val res = fetchCronetOnly(cleanUrl, headers, cappedTimeout, quicHints)
+            if (!enableFallback) return res
+            if (!shouldCascadeToNextTier(res)) return res
+            if (isNonRetryableClientError(res.status)) return res
+            lastResult = res
+            Log.i(TAG, "Tầng 1 (Cronet) chưa đạt (status=${res.status}, len=${res.data.length}) -> chuyển Tầng 2: $cleanUrl")
+        } catch (t: Throwable) {
+            if (!enableFallback) throw t
+            lastError = t
+            Log.i(TAG, "Tầng 1 (Cronet) lỗi (${t.message}) -> chuyển Tầng 2: $cleanUrl")
+        }
+
+        // Tầng 2: HttpsURLConnection
+        try {
+            val res = fetchWithHttpUrlConnection(cleanUrl, headers, cappedTimeout)
+            if (!shouldCascadeToNextTier(res)) return res
+            if (isNonRetryableClientError(res.status)) return res
+            lastResult = res
+            Log.i(TAG, "Tầng 2 (HttpsURLConnection) chưa đạt (status=${res.status}, len=${res.data.length}) -> chuyển Tầng 3: $cleanUrl")
+        } catch (t: Throwable) {
+            lastError = t
+            Log.i(TAG, "Tầng 2 (HttpsURLConnection) lỗi (${t.message}) -> chuyển Tầng 3: $cleanUrl")
+        }
+
+        // Tầng 3: WebView ẩn (JavaScript + Cookie) cho trang Cloudflare / JS challenge
+        try {
+            val wvTimeout = maxOf(cappedTimeout, 15_000L).coerceAtMost(20_000L)
+            val res = webViewFetcher.fetch(cleanUrl, timeoutMs = wvTimeout)
+            if (res.status == 200 && res.data.isNotBlank()) return res
+            lastResult = res
+        } catch (t: Throwable) {
+            lastError = t
+            Log.w(TAG, "Tầng 3 (WebView) lỗi (${t.message}): $cleanUrl")
+        }
+
+        return lastResult ?: throw (lastError ?: IllegalStateException("Không tải được trang sau cả 3 tầng dự phòng."))
+    }
+
+    private suspend fun fetchCronetOnly(
+        cleanUrl: String,
+        headers: Map<String, String>,
+        cappedTimeout: Long,
+        quicHints: List<String>
+    ): HttpFetchResult = suspendCancellableCoroutine { cont ->
         val host = try { Uri.parse(cleanUrl).host?.trim()?.lowercase(Locale.ROOT).orEmpty() } catch (_: Throwable) { "" }
         if (host.isEmpty()) {
             cont.resumeWithException(IllegalArgumentException("Địa chỉ không hợp lệ."))
             return@suspendCancellableCoroutine
         }
-        val cappedTimeout = timeoutMs.coerceIn(3000L, MAX_TIMEOUT_MS)
         val allHints = buildList {
             addAll(quicHints)
             add(host)
@@ -252,7 +308,73 @@ class CronetHttpClient(context: Context) {
         }
     }
 
+    private suspend fun fetchWithHttpUrlConnection(
+        startUrl: String,
+        headers: Map<String, String>,
+        timeoutMs: Long
+    ): HttpFetchResult = withContext(Dispatchers.IO) {
+        var currentUrl = startUrl
+        var redirects = 0
+        while (true) {
+            if (!currentUrl.startsWith("https://", ignoreCase = true)) {
+                throw IllegalStateException("Trang chuyển hướng sang địa chỉ không an toàn")
+            }
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = timeoutMs.toInt()
+                readTimeout = timeoutMs.toInt()
+                headers.forEach { (k, v) ->
+                    if (k.equals("Connection", ignoreCase = true) ||
+                        k.equals("Host", ignoreCase = true) ||
+                        k.equals("Content-Length", ignoreCase = true)
+                    ) return@forEach
+                    if (v.isNotBlank()) setRequestProperty(k, v)
+                }
+            }
+            try {
+                val status = conn.responseCode
+                if (status in 301..303 || status == 307 || status == 308) {
+                    val loc = conn.getHeaderField("Location").orEmpty().trim()
+                    if (loc.isEmpty() || ++redirects > MAX_REDIRECTS) {
+                        throw IllegalStateException("Chuyển hướng không hợp lệ hoặc quá nhiều lần")
+                    }
+                    currentUrl = URL(URL(currentUrl), loc).toString()
+                    continue
+                }
+                val contentType = conn.contentType.orEmpty()
+                val charset = parseCharset(contentType)
+                val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+                val out = ByteArrayOutputStream(16_384)
+                if (stream != null) {
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = stream.read(buf)
+                        if (n <= 0) break
+                        if (out.size() + n > MAX_BYTES) {
+                            throw IllegalStateException("Trang quá lớn")
+                        }
+                        out.write(buf, 0, n)
+                    }
+                    stream.close()
+                }
+                return@withContext HttpFetchResult(
+                    url = currentUrl,
+                    status = status,
+                    data = String(out.toByteArray(), charset),
+                    protocol = "https-url-connection",
+                    contentType = contentType
+                )
+            } finally {
+                conn.disconnect()
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        throw IllegalStateException("Không tải được qua HttpsURLConnection.")
+    }
+
     fun shutdown() {
+        webViewFetcher.destroyAll()
         executor.shutdownNow()
         try { cronetEngine?.shutdown() } catch (_: Throwable) {}
         cronetEngine = null
@@ -268,6 +390,16 @@ class CronetHttpClient(context: Context) {
         const val WIKIMEDIA_UA = "TamTinhAndroid (https://github.com/linmystory/Voice-speak)"
         const val BROWSER_UA =
             "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+        private fun isNonRetryableClientError(status: Int): Boolean =
+            status == 400 || status == 401 || status == 404 || status == 410
+
+        private fun shouldCascadeToNextTier(res: HttpFetchResult): Boolean {
+            if (res.status != 200) return true
+            if (res.data.isBlank()) return true
+            if (WebViewFetcher.isChallengePage(res.data)) return true
+            return false
+        }
 
         fun defaultHeadersFor(url: String): Map<String, String> {
             val host = try { Uri.parse(url).host?.lowercase(Locale.ROOT).orEmpty() } catch (_: Throwable) { "" }

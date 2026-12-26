@@ -3,10 +3,15 @@ package com.docdoc.app
 import android.content.Context
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
+import java.net.HttpURLConnection
+import java.net.URL
 
 data class NewsPaper(
     val name: String,
@@ -49,14 +54,19 @@ class NewsCatalog(
         if (!remoteJsonUrl.startsWith("https://", ignoreCase = true)) return@withContext false
         val res = try {
             http.fetch(remoteJsonUrl)
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            DiagEventTracker.error(appCtx, "papers_sync", t)
             return@withContext false
         }
-        if (res.status != 200) return@withContext false
+        if (res.status != 200) {
+            DiagEventTracker.event(appCtx, "papers_sync", "HTTP ${res.status} from $remoteJsonUrl")
+            return@withContext false
+        }
         val parsed = parsePapersJson(res.data)
         if (parsed.isEmpty()) return@withContext false
         store.putString(KEY_PAPERS_JSON, res.data)
         papers = parsed
+        DiagEventTracker.event(appCtx, "papers_sync", "Updated ${parsed.size} papers")
         true
     }
 
@@ -65,26 +75,70 @@ class NewsCatalog(
             if (paperIndex >= 0 && idx != paperIndex) null
             else p.feeds[categoryIndex]?.let { p.name to it }
         }
-        val items = mutableListOf<NewsItem>()
-        for ((name, url) in targets) {
-            try {
-                val res = http.fetch(url)
-                if (res.status == 200) {
-                    items.addAll(parseRss(res.data, name))
-                }
-            } catch (t: Throwable) {
-                DiagEventTracker.error(appCtx, "news", t)
-            }
+        if (targets.isEmpty()) {
+            DiagEventTracker.event(appCtx, "news", "No feeds for paper=$paperIndex cat=$categoryIndex")
+            return@withContext emptyList()
         }
-        items
+        coroutineScope {
+            targets.map { (name, url) ->
+                async(Dispatchers.IO) { fetchSingleFeed(name, url) }
+            }.awaitAll().flatten()
+        }
+    }
+
+    private suspend fun fetchSingleFeed(name: String, url: String): List<NewsItem> {
+        val rssHeaders = mapOf(
+            "Accept" to "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "User-Agent" to "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        )
+        var body = ""
+        var status = 0
+        try {
+            val res = http.fetch(url, headers = rssHeaders, timeoutMs = 12_000L)
+            status = res.status
+            body = res.data
+            if (status == 200 && body.isNotBlank()) {
+                val parsed = parseRss(body, name)
+                if (parsed.isNotEmpty()) {
+                    DiagEventTracker.event(appCtx, "news", "$name HTTP 200 (${parsed.size} items, ${res.protocol})")
+                    return parsed
+                }
+            }
+            DiagEventTracker.event(appCtx, "news", "$name Cronet HTTP $status len=${body.length}, trying fallback")
+        } catch (t: Throwable) {
+            DiagEventTracker.error(appCtx, "news_cronet", t)
+        }
+
+        // Fallback bằng HttpsURLConnection nếu Cronet bị chặn/lỗi hoặc trả rỗng
+        return try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                instanceFollowRedirects = true
+                rssHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            conn.disconnect()
+            val parsed = if (code in 200..299 && text.isNotBlank()) parseRss(text, name) else emptyList()
+            DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=${parsed.size}")
+            parsed
+        } catch (t: Throwable) {
+            DiagEventTracker.error(appCtx, "news_fallback", t)
+            emptyList()
+        }
     }
 
     fun parseRss(xml: String, sourceName: String): List<NewsItem> {
         val out = mutableListOf<NewsItem>()
+        val trimmedXml = xml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+        if (trimmedXml.isEmpty()) return out
         try {
             val parser = Xml.newPullParser()
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-            parser.setInput(StringReader(xml))
+            parser.setInput(StringReader(trimmedXml))
             var event = parser.eventType
             var inItem = false
             var tag = ""
@@ -96,7 +150,7 @@ class NewsCatalog(
             while (event != XmlPullParser.END_DOCUMENT) {
                 when (event) {
                     XmlPullParser.START_TAG -> {
-                        tag = parser.name.lowercase()
+                        tag = parser.name?.lowercase().orEmpty()
                         if (tag == "item" || tag == "entry") {
                             inItem = true
                             title = ""
@@ -108,7 +162,7 @@ class NewsCatalog(
                             if (!href.isNullOrBlank()) link = href.trim()
                         }
                     }
-                    XmlPullParser.TEXT -> {
+                    XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
                         if (inItem) {
                             val t = parser.text ?: ""
                             when (tag) {
@@ -120,11 +174,16 @@ class NewsCatalog(
                         }
                     }
                     XmlPullParser.END_TAG -> {
-                        val endTag = parser.name.lowercase()
+                        val endTag = parser.name?.lowercase().orEmpty()
                         if (endTag == "item" || endTag == "entry") {
-                            val cleanUrl = link.trim()
+                            val rawUrl = link.trim()
+                            val cleanUrl = when {
+                                rawUrl.startsWith("https://", ignoreCase = true) -> rawUrl
+                                rawUrl.startsWith("http://", ignoreCase = true) -> "https://" + rawUrl.substring(7)
+                                else -> ""
+                            }
                             val cleanTitle = DocumentReader.stripHtml(title).trim()
-                            if (cleanTitle.isNotEmpty() && cleanUrl.startsWith("https://", ignoreCase = true)) {
+                            if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
                                 out.add(
                                     NewsItem(
                                         title = cleanTitle,

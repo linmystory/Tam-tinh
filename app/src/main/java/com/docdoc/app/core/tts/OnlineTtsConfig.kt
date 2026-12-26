@@ -3,8 +3,8 @@ package com.docdoc.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 data class OnlineVoiceOption(
@@ -157,7 +157,7 @@ class OnlineTtsConfig(
     }
 
     private fun currentMonth(): String =
-        SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
+        YearMonth.now().format(MONTH_FMT)
 
     companion object {
         private const val KEY_PROVIDER = "online_provider"
@@ -165,6 +165,7 @@ class OnlineTtsConfig(
         private const val KEY_CACHE_MB = "online_cache_mb"
         private const val KEY_USAGE_MONTH = "online_usage_month"
         private const val KEY_USAGE_CHARS = "online_usage_chars"
+        private val MONTH_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM", Locale.US)
         private val REGION_REGEX = Regex("^[a-z0-9]+$")
     }
 }

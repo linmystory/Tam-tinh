@@ -14,8 +14,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -45,6 +46,9 @@ object DiagLogger {
     private const val MAX_LOG_BYTES = 512L * 1024L
     private const val TRIM_KEEP_BYTES = 384 * 1024
     private val FILE_LOCK = Any()
+    private val LOG_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+    private val ZIP_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US)
+    private val INFO_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z", Locale.US)
 
     @Volatile
     private var handlerInstalled = false
@@ -70,7 +74,7 @@ object DiagLogger {
                 try {
                     val sw = StringWriter()
                     throwable.printStackTrace(PrintWriter(sw))
-                    val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
+                    val now = LocalDateTime.now().format(LOG_TS_FMT)
                     val entry = "=== CRASH $now | Thread: ${thread.name} ===\n${sanitize(sw.toString())}\n"
                     appendToFile(nativeLogFile(appCtx), entry)
                 } catch (_: Throwable) {
@@ -83,7 +87,7 @@ object DiagLogger {
     fun logNative(ctx: Context?, tag: String, message: String) {
         if (ctx == null) return
         try {
-            val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
+            val now = LocalDateTime.now().format(LOG_TS_FMT)
             appendToFile(nativeLogFile(ctx.applicationContext), "[$now] [$tag] ${sanitize(message)}\n")
         } catch (_: Throwable) {
         }
@@ -91,7 +95,7 @@ object DiagLogger {
 
     fun logApp(ctx: Context?, message: String) {
         if (ctx == null || message.isEmpty()) return
-        val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
+        val now = LocalDateTime.now().format(LOG_TS_FMT)
         appendToFile(appLogFile(ctx.applicationContext), "[$now] ${sanitize(message)}\n")
     }
 
@@ -110,7 +114,7 @@ object DiagLogger {
     }
 
     fun exportZip(ctx: Context): DiagExportResult {
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val stamp = LocalDateTime.now().format(ZIP_TS_FMT)
         val fileName = "tam-tinh-native-log-$stamp.zip"
         val zipBytes = buildZipBytes(ctx)
         val uri = saveZipToDownloads(ctx, fileName, zipBytes)
@@ -164,7 +168,7 @@ object DiagLogger {
 
     private fun buildDeviceInfo(ctx: Context): String {
         val sb = StringBuilder()
-        val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date())
+        val now = ZonedDateTime.now().format(INFO_TS_FMT)
         val pkgInfo = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0) } catch (_: Throwable) { null }
         sb.appendLine("Tam Tinh Native — Báo cáo chẩn đoán (Giai đoạn 1)")
         sb.appendLine("Thời điểm xuất: $now")

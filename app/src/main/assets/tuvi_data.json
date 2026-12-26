@@ -1,0 +1,538 @@
+{
+  "NAP_AM_30": [
+    [
+      "Hải Trung Kim",
+      "Kim"
+    ],
+    [
+      "Lư Trung Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Đại Lâm Mộc",
+      "Mộc"
+    ],
+    [
+      "Lộ Bàng Thổ",
+      "Thổ"
+    ],
+    [
+      "Kiếm Phong Kim",
+      "Kim"
+    ],
+    [
+      "Sơn Đầu Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Giản Hạ Thủy",
+      "Thủy"
+    ],
+    [
+      "Thành Đầu Thổ",
+      "Thổ"
+    ],
+    [
+      "Bạch Lạp Kim",
+      "Kim"
+    ],
+    [
+      "Dương Liễu Mộc",
+      "Mộc"
+    ],
+    [
+      "Tuyền Trung Thủy",
+      "Thủy"
+    ],
+    [
+      "Ốc Thượng Thổ",
+      "Thổ"
+    ],
+    [
+      "Tích Lịch Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Tùng Bách Mộc",
+      "Mộc"
+    ],
+    [
+      "Trường Lưu Thủy",
+      "Thủy"
+    ],
+    [
+      "Sa Trung Kim",
+      "Kim"
+    ],
+    [
+      "Sơn Hạ Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Bình Địa Mộc",
+      "Mộc"
+    ],
+    [
+      "Bích Thượng Thổ",
+      "Thổ"
+    ],
+    [
+      "Kim Bạch Kim",
+      "Kim"
+    ],
+    [
+      "Phúc Đăng Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Thiên Hà Thủy",
+      "Thủy"
+    ],
+    [
+      "Đại Trạch Thổ",
+      "Thổ"
+    ],
+    [
+      "Thoa Xuyến Kim",
+      "Kim"
+    ],
+    [
+      "Tang Đố Mộc",
+      "Mộc"
+    ],
+    [
+      "Đại Khê Thủy",
+      "Thủy"
+    ],
+    [
+      "Sa Trung Thổ",
+      "Thổ"
+    ],
+    [
+      "Thiên Thượng Hỏa",
+      "Hỏa"
+    ],
+    [
+      "Thạch Lựu Mộc",
+      "Mộc"
+    ],
+    [
+      "Đại Hải Thủy",
+      "Thủy"
+    ]
+  ],
+  "PALACE_NAMES": [
+    "Mệnh",
+    "Phụ Mẫu",
+    "Phúc Đức",
+    "Điền Trạch",
+    "Quan Lộc",
+    "Nô Bộc",
+    "Thiên Di",
+    "Tật Ách",
+    "Tài Bạch",
+    "Tử Tức",
+    "Phu Thê",
+    "Huynh Đệ"
+  ],
+  "STAR_DESC": {
+    "Tử Vi": "Đế tinh, chủ uy quyền, lãnh đạo, che chở.",
+    "Thiên Cơ": "Mưu trí, linh hoạt, khéo tính toán, biến hóa.",
+    "Thái Dương": "Quang minh, nhiệt huyết, danh tiếng, quý nhân nam.",
+    "Vũ Khúc": "Tài tinh, cương trực, thực tế, giỏi quản lý tiền bạc.",
+    "Thiên Đồng": "Phúc tinh, hiền hòa, lạc quan, thích tự do.",
+    "Liêm Trinh": "Cương nghị, nguyên tắc, nóng nảy nhưng trọng nghĩa.",
+    "Thiên Phủ": "Lệnh tinh kho tàng, ổn định, bảo thủ, giữ của.",
+    "Thái Âm": "Phú tinh, dịu dàng, tinh tế, điền sản, quý nhân nữ.",
+    "Tham Lang": "Đào hoa, đa tài, giao tế rộng, ham muốn học hỏi.",
+    "Cự Môn": "Ám tinh, giỏi ăn nói, phản biện, hay vướng thị phi.",
+    "Thiên Tướng": "Ấn tinh, ngay thẳng, hay giúp người, trọng danh dự.",
+    "Thiên Lương": "Ấm tinh, nhân từ, che chở, hợp nghề thầy/tư vấn.",
+    "Thất Sát": "Tướng tinh, quyết đoán, dũng mãnh, đời nhiều biến động.",
+    "Phá Quân": "Hao tinh, tiên phong phá cũ lập mới, tính cách mạnh."
+  },
+  "CUC_INFO": {
+    "2": "Thủy Nhị Cục",
+    "3": "Mộc Tam Cục",
+    "4": "Kim Tứ Cục",
+    "5": "Thổ Ngũ Cục",
+    "6": "Hỏa Lục Cục"
+  },
+  "CUC_TABLE": [
+    [
+      2,
+      6,
+      3,
+      5,
+      4,
+      6
+    ],
+    [
+      6,
+      5,
+      4,
+      3,
+      2,
+      5
+    ],
+    [
+      5,
+      3,
+      2,
+      4,
+      6,
+      3
+    ],
+    [
+      3,
+      4,
+      6,
+      2,
+      5,
+      4
+    ],
+    [
+      4,
+      2,
+      5,
+      6,
+      3,
+      2
+    ]
+  ],
+  "LOC_TON_POS": [
+    2,
+    3,
+    5,
+    6,
+    5,
+    6,
+    8,
+    9,
+    11,
+    0
+  ],
+  "KHOI_POS": [
+    1,
+    0,
+    11,
+    11,
+    1,
+    0,
+    1,
+    6,
+    3,
+    3
+  ],
+  "VIET_POS": [
+    7,
+    8,
+    9,
+    9,
+    7,
+    8,
+    7,
+    2,
+    5,
+    5
+  ],
+  "TU_HOA": [
+    [
+      "Liêm Trinh",
+      "Phá Quân",
+      "Vũ Khúc",
+      "Thái Dương"
+    ],
+    [
+      "Thiên Cơ",
+      "Thiên Lương",
+      "Tử Vi",
+      "Thái Âm"
+    ],
+    [
+      "Thiên Đồng",
+      "Thiên Cơ",
+      "Văn Xương",
+      "Liêm Trinh"
+    ],
+    [
+      "Thái Âm",
+      "Thiên Đồng",
+      "Thiên Cơ",
+      "Cự Môn"
+    ],
+    [
+      "Tham Lang",
+      "Thái Âm",
+      "Hữu Bật",
+      "Thiên Cơ"
+    ],
+    [
+      "Vũ Khúc",
+      "Tham Lang",
+      "Thiên Lương",
+      "Văn Khúc"
+    ],
+    [
+      "Thái Dương",
+      "Vũ Khúc",
+      "Thái Âm",
+      "Thiên Đồng"
+    ],
+    [
+      "Cự Môn",
+      "Thái Dương",
+      "Văn Khúc",
+      "Văn Xương"
+    ],
+    [
+      "Thiên Lương",
+      "Tử Vi",
+      "Tả Phụ",
+      "Vũ Khúc"
+    ],
+    [
+      "Phá Quân",
+      "Cự Môn",
+      "Thái Âm",
+      "Tham Lang"
+    ]
+  ],
+  "TAM_HOP": [
+    {
+      "group": "Thân – Tý – Thìn",
+      "chis": [
+        8,
+        0,
+        4
+      ],
+      "tamTai": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "group": "Dần – Ngọ – Tuất",
+      "chis": [
+        2,
+        6,
+        10
+      ],
+      "tamTai": [
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "group": "Hợi – Mão – Mùi",
+      "chis": [
+        11,
+        3,
+        7
+      ],
+      "tamTai": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "group": "Tỵ – Dậu – Sửu",
+      "chis": [
+        5,
+        9,
+        1
+      ],
+      "tamTai": [
+        11,
+        0,
+        1
+      ]
+    }
+  ],
+  "TU_HANH_XUNG": [
+    [
+      0,
+      6,
+      3,
+      9
+    ],
+    [
+      2,
+      8,
+      5,
+      11
+    ],
+    [
+      4,
+      10,
+      1,
+      7
+    ]
+  ],
+  "LUC_HOP": {
+    "0": 1,
+    "1": 0,
+    "2": 11,
+    "3": 10,
+    "4": 9,
+    "5": 8,
+    "6": 7,
+    "7": 6,
+    "8": 5,
+    "9": 4,
+    "10": 3,
+    "11": 2
+  },
+  "LUC_HAI": {
+    "0": 7,
+    "1": 6,
+    "2": 5,
+    "3": 4,
+    "4": 3,
+    "5": 2,
+    "6": 1,
+    "7": 0,
+    "8": 11,
+    "9": 10,
+    "10": 9,
+    "11": 8
+  },
+  "CAN_HOP": {
+    "0": 5,
+    "1": 6,
+    "2": 7,
+    "3": 8,
+    "4": 9,
+    "5": 0,
+    "6": 1,
+    "7": 2,
+    "8": 3,
+    "9": 4
+  },
+  "HOANG_OC_6": [
+    "Nhất Cát (Tốt)",
+    "Nhì Nghi (Tốt)",
+    "Tam Địa Sát (Xấu)",
+    "Tứ Tấn Tài (Tốt)",
+    "Ngũ Thọ Tử (Xấu)",
+    "Lục Hoang Ốc (Xấu)"
+  ],
+  "SAO_NAM": [
+    "La Hầu (Xấu)",
+    "Thổ Tú (Trung)",
+    "Thủy Diệu (Tốt)",
+    "Thái Bạch (Xấu)",
+    "Thái Dương (Tốt)",
+    "Vân Hớn (Trung)",
+    "Kế Đô (Xấu)",
+    "Thái Âm (Tốt)",
+    "Mộc Đức (Tốt)"
+  ],
+  "SAO_NU": [
+    "Kế Đô (Xấu)",
+    "Vân Hớn (Trung)",
+    "Mộc Đức (Tốt)",
+    "Thái Âm (Tốt)",
+    "Thổ Tú (Trung)",
+    "La Hầu (Xấu)",
+    "Thái Dương (Tốt)",
+    "Thái Bạch (Xấu)",
+    "Thủy Diệu (Tốt)"
+  ],
+  "KUA_NAME": {
+    "1": "Khảm (Thủy)",
+    "2": "Khôn (Thổ)",
+    "3": "Chấn (Mộc)",
+    "4": "Tốn (Mộc)",
+    "6": "Càn (Kim)",
+    "7": "Đoài (Kim)",
+    "8": "Cấn (Thổ)",
+    "9": "Ly (Hỏa)"
+  },
+  "BAT_TRACH_TABLE": {
+    "1": [
+      "Phục Vị",
+      "Ngũ Quỷ",
+      "Thiên Y",
+      "Sinh Khí",
+      "Diên Niên",
+      "Tuyệt Mệnh",
+      "Họa Hại",
+      "Lục Sát"
+    ],
+    "2": [
+      "Tuyệt Mệnh",
+      "Sinh Khí",
+      "Họa Hại",
+      "Ngũ Quỷ",
+      "Lục Sát",
+      "Phục Vị",
+      "Thiên Y",
+      "Diên Niên"
+    ],
+    "3": [
+      "Thiên Y",
+      "Lục Sát",
+      "Phục Vị",
+      "Diên Niên",
+      "Sinh Khí",
+      "Họa Hại",
+      "Tuyệt Mệnh",
+      "Ngũ Quỷ"
+    ],
+    "4": [
+      "Sinh Khí",
+      "Tuyệt Mệnh",
+      "Diên Niên",
+      "Phục Vị",
+      "Thiên Y",
+      "Ngũ Quỷ",
+      "Lục Sát",
+      "Họa Hại"
+    ],
+    "6": [
+      "Lục Sát",
+      "Thiên Y",
+      "Ngũ Quỷ",
+      "Họa Hại",
+      "Tuyệt Mệnh",
+      "Diên Niên",
+      "Sinh Khí",
+      "Phục Vị"
+    ],
+    "7": [
+      "Họa Hại",
+      "Diên Niên",
+      "Tuyệt Mệnh",
+      "Lục Sát",
+      "Ngũ Quỷ",
+      "Thiên Y",
+      "Phục Vị",
+      "Sinh Khí"
+    ],
+    "8": [
+      "Ngũ Quỷ",
+      "Phục Vị",
+      "Lục Sát",
+      "Tuyệt Mệnh",
+      "Họa Hại",
+      "Sinh Khí",
+      "Diên Niên",
+      "Thiên Y"
+    ],
+    "9": [
+      "Diên Niên",
+      "Họa Hại",
+      "Sinh Khí",
+      "Thiên Y",
+      "Phục Vị",
+      "Lục Sát",
+      "Ngũ Quỷ",
+      "Tuyệt Mệnh"
+    ]
+  },
+  "_ghiChuHocThuat": "Tứ Hóa và Thiên Khôi/Thiên Việt can Canh đang theo phái Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang): Dương Vũ Âm Đồng và Khôi Sửu / Việt Mùi. Một số phái khác dùng Dương Vũ Phủ Đồng hoặc Khôi Ngọ / Việt Dần."
+}

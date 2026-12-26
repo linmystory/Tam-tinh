@@ -102,6 +102,52 @@ class StoryLibrary(
         }
     }
 
+    suspend fun browseCategory(sourceId: String, categorySlug: String): List<StorySearchItem> {
+        val slug = categorySlug.trim().lowercase()
+        val path = when (sourceId) {
+            "tf" -> when (slug) {
+                "hot" -> "/danh-sach/truyen-hot/"
+                "moi" -> "/danh-sach/truyen-moi/"
+                "full" -> "/danh-sach/truyen-full/"
+                else -> "/the-loai/$slug/"
+            }
+            "mtc" -> when (slug) {
+                "hot" -> "/danh-sach/truyen-hot/"
+                "full" -> "/danh-sach/truyen-full/"
+                "tien-hiep-hay" -> "/danh-sach/truyen-tien-hiep-hay/"
+                "kiem-hiep-hay" -> "/danh-sach/kiem-hiep-hay/"
+                else -> "/the-loai/$slug/"
+            }
+            "ttv" -> if (slug == "moi") "/tong-hop?sort=moi" else "/the-loai/$slug"
+            "mth" -> when (slug) {
+                "hot" -> "/danh-sach/truyen-hot/"
+                "moi" -> "/danh-sach/truyen-moi/"
+                "full" -> "/danh-sach/truyen-full/"
+                else -> "/the-loai/$slug/"
+            }
+            else -> throw IllegalArgumentException("Nguồn truyện không hợp lệ: $sourceId")
+        }
+        val res = fetchWithFallback(sourceId, path)
+        val baseHost = Regex("^https://[^/]+").find(res.url)?.value.orEmpty()
+        val linkRe = Regex("(?i)<a[^>]*href=\"([^\"]+)\"[^>]*title=\"([^\"]{3,120})\"")
+        val seen = HashSet<String>()
+        return buildList {
+            for (m in linkRe.findAll(res.data)) {
+                val rawHref = m.groupValues[1].trim()
+                val title = DocumentReader.stripHtml(m.groupValues[2]).trim()
+                if (title.length < 3 || rawHref.contains("javascript:") || rawHref.contains("/the-loai/") || rawHref.contains("/danh-sach/")) continue
+                val full = when {
+                    rawHref.startsWith("https://") -> rawHref
+                    rawHref.startsWith("/") -> "$baseHost$rawHref"
+                    else -> continue
+                }
+                if (!seen.add(full)) continue
+                add(StorySearchItem(sourceId, title, full))
+                if (size >= 30) break
+            }
+        }
+    }
+
     suspend fun fetchChapters(storyUrl: String): List<StoryChapterItem> {
         val res = http.fetch(storyUrl, quicHints = quicHints())
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))

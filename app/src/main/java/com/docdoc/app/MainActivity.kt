@@ -13,7 +13,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +50,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+
+data class ChapterSaveItem(
+    val title: String,
+    val text: String? = null,
+    val loader: (suspend () -> String)? = null
+)
 
 enum class AppScreen(val title: String) {
     NEWS("Báo"),
@@ -59,6 +81,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var gutenbergClient: GutenbergClient
     private lateinit var foreignBooksClient: ForeignBooksClient
     private lateinit var storyLibrary: StoryLibrary
+    private lateinit var listenedBooksStore: ListenedBooksStore
     private lateinit var compassEngine: CompassEngine
 
     private var compassStatus by mutableStateOf("Chưa bật")
@@ -84,7 +107,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh Native v2.0.5 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh v4.3.0 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
@@ -100,6 +123,7 @@ class MainActivity : ComponentActivity() {
         gutenbergClient = GutenbergClient(cronetClient)
         foreignBooksClient = ForeignBooksClient(cronetClient)
         storyLibrary = StoryLibrary(store, cronetClient)
+        listenedBooksStore = ListenedBooksStore(store)
         cronetClient.registerQuicHosts(storyLibrary.quicHints())
         lifecycleScope.launch(Dispatchers.IO) {
             newsCatalog.refreshFromRemote("$REMOTE_STATUS_BASE/papers.json")
@@ -133,6 +157,7 @@ class MainActivity : ComponentActivity() {
                     gutenbergClient = gutenbergClient,
                     foreignBooksClient = foreignBooksClient,
                     storyLibrary = storyLibrary,
+                    listenedBooksStore = listenedBooksStore,
                     ttsManager = ttsManager,
                     compassStatus = compassStatus,
                     compassAzimuth = compassAzimuth,
@@ -205,6 +230,7 @@ private fun TamTinhNativeApp(
     gutenbergClient: GutenbergClient,
     foreignBooksClient: ForeignBooksClient,
     storyLibrary: StoryLibrary,
+    listenedBooksStore: ListenedBooksStore,
     ttsManager: TtsEngineManager,
     compassStatus: String,
     compassAzimuth: Int,
@@ -226,6 +252,10 @@ private fun TamTinhNativeApp(
     var menuExpanded by remember { mutableStateOf(false) }
     var shareTitle by remember { mutableStateOf("") }
     var shareBody by remember { mutableStateOf("") }
+    var saveItems by remember { mutableStateOf<List<ChapterSaveItem>>(emptyList()) }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    val selectedSaveIdx = remember { mutableStateListOf<Int>() }
+    var isExporting by remember { mutableStateOf(false) }
     val uiScope = rememberCoroutineScope()
 
     val primaryTabs = listOf(AppScreen.NEWS, AppScreen.BOOKS, AppScreen.TEXT, AppScreen.WEB)
@@ -238,13 +268,91 @@ private fun TamTinhNativeApp(
         AppScreen.DIAG
     )
 
+    fun startExport(picked: List<ChapterSaveItem>) {
+        val engine = ttsManager.engineInstance()
+        if (engine == null) {
+            Toast.makeText(context, "Bộ đọc chưa sẵn sàng để xuất âm thanh.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        isExporting = true
+        val startMsg = if (picked.size == 1) "Đang lưu âm thanh: ${picked[0].title}..." else "Bắt đầu xuất ${picked.size} mục..."
+        Toast.makeText(context, startMsg, Toast.LENGTH_SHORT).show()
+        uiScope.launch(Dispatchers.IO) {
+            var okCount = 0
+            var lastPath = ""
+            picked.forEachIndexed { i, item ->
+                try {
+                    val body = item.text ?: item.loader?.invoke().orEmpty()
+                    if (body.isNotBlank()) {
+                        lastPath = AudioExporter.exportToDownloads(
+                            context = context,
+                            tts = engine,
+                            title = item.title.take(40),
+                            text = body,
+                            rate = speechRate,
+                            pitch = speechPitch,
+                            onFinishedRestoreListener = { ttsManager.restoreProgressListener() }
+                        )
+                        okCount++
+                    }
+                    if (picked.size > 1) {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(context, "Đã xử lý ${i + 1}/${picked.size}: ${item.title}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } catch (t: Throwable) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Lỗi '${item.title}': ${t.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                isExporting = false
+                val doneMsg = if (picked.size == 1 && okCount == 1) {
+                    "Đã lưu âm thanh: $lastPath"
+                } else {
+                    "Hoàn tất: đã lưu $okCount/${picked.size} tệp WAV vào Downloads/TamTinh."
+                }
+                Toast.makeText(context, doneMsg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (currentScreen in primaryTabs) "Tam Tinh" else currentScreen.title) },
                 actions = {
+                    TextButton(
+                        onClick = {
+                            clickSound()
+                            val singleOnlyScreen = currentScreen == AppScreen.NEWS ||
+                                currentScreen == AppScreen.WEB ||
+                                currentScreen == AppScreen.RITUALS
+                            when {
+                                saveItems.isEmpty() -> {
+                                    Toast.makeText(context, "Chưa có nội dung hoặc chương nào để lưu âm thanh.", Toast.LENGTH_SHORT).show()
+                                }
+                                singleOnlyScreen || saveItems.size == 1 -> {
+                                    startExport(listOf(saveItems.first()))
+                                }
+                                else -> {
+                                    selectedSaveIdx.clear()
+                                    selectedSaveIdx.addAll(saveItems.indices)
+                                    showSaveDialog = true
+                                }
+                            }
+                        },
+                        enabled = !isExporting,
+                        modifier = Modifier.semantics { contentDescription = "Lưu âm thanh" }
+                    ) {
+                        Text(if (isExporting) "Đang lưu..." else "Lưu âm thanh")
+                    }
                     Box {
-                        IconButton(onClick = { clickSound(); menuExpanded = true }) {
+                        IconButton(
+                            onClick = { clickSound(); menuExpanded = true },
+                            modifier = Modifier.semantics { contentDescription = "Tùy chọn khác" }
+                        ) {
                             Text("⋮", style = MaterialTheme.typography.titleLarge)
                         }
                         DropdownMenu(
@@ -321,16 +429,32 @@ private fun TamTinhNativeApp(
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when (currentScreen) {
-                AppScreen.NEWS -> NewsScreen(newsCatalog, articleExtractor, ttsManager, speechRate, speechPitch) { t, b -> shareTitle = t; shareBody = b }
-                AppScreen.BOOKS -> BooksScreen(wikisourceClient, gutenbergClient, foreignBooksClient, storyLibrary, ttsManager, speechRate, speechPitch)
-                AppScreen.TEXT -> TextScreen(ttsManager, speechRate, speechPitch)
-                AppScreen.WEB -> WebScreen(articleExtractor, ttsManager, speechRate, speechPitch)
+                AppScreen.NEWS -> NewsScreen(
+                    newsCatalog, articleExtractor, ttsManager, speechRate, speechPitch,
+                    onArticleLoaded = { t, b -> shareTitle = t; shareBody = b },
+                    onSaveItemsChanged = { saveItems = it }
+                )
+                AppScreen.BOOKS -> BooksScreen(
+                    wikisourceClient, gutenbergClient, foreignBooksClient, storyLibrary, ttsManager, speechRate, speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    listenedBooksStore = listenedBooksStore,
+                    onSaveItemsChanged = { saveItems = it }
+                )
+                AppScreen.TEXT -> TextScreen(
+                    ttsManager, speechRate, speechPitch,
+                    onSaveItemsChanged = { saveItems = it }
+                )
+                AppScreen.WEB -> WebScreen(
+                    articleExtractor, ttsManager, speechRate, speechPitch,
+                    onSaveItemsChanged = { saveItems = it }
+                )
                 AppScreen.COMPASS -> CompassScreen(
-                    compassStatus, compassAzimuth, compassPosture, compassFieldUt, compassRunning, onToggleCompass
+                    compassStatus, compassAzimuth, compassPosture, compassFieldUt, compassRunning, onToggleCompass,
+                    ttsManager, speechRate, speechPitch
                 )
                 AppScreen.ICHING -> IChingScreen(ttsManager, speechRate, speechPitch)
                 AppScreen.TUVI -> TuViScreen()
-                AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
+                AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq) { saveItems = it }
                 AppScreen.SETTINGS -> SettingsScreen(
                     onlineConfig = onlineConfig,
                     ttsManager = ttsManager,
@@ -339,10 +463,75 @@ private fun TamTinhNativeApp(
                     speechPitch = speechPitch,
                     onPitchChange = onPitchChange,
                     keepAwake = keepAwake,
-                    onKeepAwakeChange = onKeepAwakeChange
+                    onKeepAwakeChange = onKeepAwakeChange,
+                    listenedBooksStore = listenedBooksStore
                 )
                 AppScreen.DIAG -> DiagScreen()
             }
         }
+    }
+
+    if (showSaveDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isExporting) showSaveDialog = false },
+            title = { Text("Chọn chương / mục để lưu âm thanh (WAV)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = {
+                            clickSound()
+                            selectedSaveIdx.clear()
+                            selectedSaveIdx.addAll(saveItems.indices)
+                        }) { Text("Chọn tất cả (${saveItems.size})") }
+                        TextButton(onClick = {
+                            clickSound()
+                            selectedSaveIdx.clear()
+                        }) { Text("Bỏ chọn") }
+                    }
+                    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                        itemsIndexed(saveItems) { idx, item ->
+                            val checked = idx in selectedSaveIdx
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        clickSound()
+                                        if (checked) selectedSaveIdx.remove(idx) else selectedSaveIdx.add(idx)
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { nowChecked ->
+                                        clickSound()
+                                        if (nowChecked) {
+                                            if (idx !in selectedSaveIdx) selectedSaveIdx.add(idx)
+                                        } else {
+                                            selectedSaveIdx.remove(idx)
+                                        }
+                                    }
+                                )
+                                Text(item.title, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = selectedSaveIdx.isNotEmpty() && !isExporting,
+                    onClick = {
+                        clickSound()
+                        val picked = selectedSaveIdx.sorted().mapNotNull { saveItems.getOrNull(it) }
+                        showSaveDialog = false
+                        startExport(picked)
+                    }
+                ) { Text("Lưu ${selectedSaveIdx.size} mục (WAV)") }
+            },
+            dismissButton = {
+                TextButton(onClick = { clickSound(); showSaveDialog = false }) { Text("Đóng") }
+            }
+        )
     }
 }

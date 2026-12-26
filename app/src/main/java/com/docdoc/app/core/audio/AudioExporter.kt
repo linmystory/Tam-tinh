@@ -8,37 +8,66 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Xuất văn bản đang đọc thành tệp âm thanh WAV lưu vào Downloads/TamTinh/.
+ * Xuất toàn bộ văn bản/chương đang đọc thành một tệp âm thanh WAV lưu vào Downloads/TamTinh/.
+ * Tự động chia nhỏ theo ranh giới câu và ghép nối dữ liệu PCM để không bị cắt ở 4.000 ký tự.
  */
 object AudioExporter {
+    private val STAMP_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US)
+
     suspend fun exportToDownloads(
         context: Context,
         tts: TextToSpeech,
         title: String,
         text: String,
         rate: Float = 1.0f,
-        pitch: Float = 1.0f
+        pitch: Float = 1.0f,
+        onFinishedRestoreListener: (() -> Unit)? = null
     ): String {
         val clean = text.trim()
         require(clean.isNotEmpty()) { "Chưa có nội dung để lưu âm thanh." }
         val appCtx = context.applicationContext
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val stamp = LocalDateTime.now().format(STAMP_FMT)
         val safeTitle = title.replace(Regex("[^a-zA-Z0-9\u00C0-\u1EF9 _-]"), "")
             .trim().replace(Regex("\\s+"), "_").take(36).ifEmpty { "tam_tinh" }
         val fileName = "${safeTitle}_$stamp.wav"
-        val tempFile = File(appCtx.cacheDir, fileName)
+        val safeMax = try {
+            (TextToSpeech.getMaxSpeechInputLength() - 200).coerceIn(1000, TtsEngineManager.DEFAULT_CHUNK_MAX)
+        } catch (_: Throwable) {
+            TtsEngineManager.DEFAULT_CHUNK_MAX
+        }
+        val chunks = TtsEngineManager.splitIntoChunks(clean, safeMax)
+        val chunkFiles = ArrayList<File>(chunks.size)
+        val mergedFile = File(appCtx.cacheDir, fileName)
 
         try {
             tts.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
             tts.setPitch(pitch.coerceIn(0.5f, 2.0f))
-            synthesizeAwait(tts, clean.take(4000), tempFile)
+
+            chunks.forEachIndexed { idx, chunk ->
+                val part = File(appCtx.cacheDir, "${safeTitle}_${stamp}_part$idx.wav")
+                chunkFiles.add(part)
+                synthesizeAwait(tts, chunk, part, idx)
+            }
+
+            if (chunkFiles.size == 1) {
+                if (!chunkFiles[0].renameTo(mergedFile)) {
+                    chunkFiles[0].inputStream().use { inp ->
+                        mergedFile.outputStream().use { out -> inp.copyTo(out) }
+                    }
+                }
+            } else {
+                mergeWavFiles(chunkFiles, mergedFile)
+            }
 
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
@@ -51,7 +80,7 @@ object AudioExporter {
                 ?: throw IllegalStateException("Không tạo được tệp trong Downloads/TamTinh/.")
             try {
                 resolver.openOutputStream(uri)?.use { out ->
-                    tempFile.inputStream().use { inp -> inp.copyTo(out) }
+                    mergedFile.inputStream().use { inp -> inp.copyTo(out) }
                 } ?: throw IllegalStateException("Không mở được luồng ghi âm thanh.")
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             } catch (t: Throwable) {
@@ -60,13 +89,75 @@ object AudioExporter {
             }
             return "Downloads/TamTinh/$fileName"
         } finally {
-            try { tempFile.delete() } catch (_: Throwable) {}
+            chunkFiles.forEach { try { it.delete() } catch (_: Throwable) {} }
+            try { mergedFile.delete() } catch (_: Throwable) {}
+            onFinishedRestoreListener?.invoke()
         }
     }
 
-    private suspend fun synthesizeAwait(tts: TextToSpeech, text: String, outFile: File) =
+    /** Ghép nhiều tệp WAV cùng định dạng PCM bằng cách giữ header đầu và cập nhật RIFF/data size. */
+    private fun mergeWavFiles(parts: List<File>, outFile: File) {
+        val valid = parts.filter { it.exists() && it.length() > 44 }
+        require(valid.isNotEmpty()) { "Không có dữ liệu âm thanh hợp lệ để ghép." }
+
+        var totalDataBytes = 0L
+        outFile.outputStream().use { out ->
+            valid.forEachIndexed { idx, file ->
+                val dataOffset = findDataChunkOffset(file)
+                val bytes = file.readBytes()
+                if (idx == 0) {
+                    val headerLen = dataOffset.coerceAtMost(bytes.size)
+                    out.write(bytes, 0, headerLen)
+                }
+                if (dataOffset < bytes.size) {
+                    val payloadLen = bytes.size - dataOffset
+                    out.write(bytes, dataOffset, payloadLen)
+                    totalDataBytes += payloadLen
+                }
+            }
+        }
+        // Cập nhật RIFF size và data chunk size trong header WAV
+        RandomAccessFile(outFile, "rw").use { raf ->
+            val fileLen = raf.length()
+            if (fileLen >= 44) {
+                val riffSize = (fileLen - 8L).coerceAtMost(0xFFFFFFFFL).toInt()
+                raf.seek(4)
+                raf.write(intToLe(riffSize))
+                val dataSizeOffset = findDataSizeFieldOffset(outFile)
+                if (dataSizeOffset in 12 until (fileLen - 4)) {
+                    raf.seek(dataSizeOffset.toLong())
+                    raf.write(intToLe(totalDataBytes.coerceAtMost(0xFFFFFFFFL).toInt()))
+                }
+            }
+        }
+    }
+
+    private fun findDataChunkOffset(file: File): Int {
+        val sizeOffset = findDataSizeFieldOffset(file)
+        return if (sizeOffset >= 0) sizeOffset + 4 else 44
+    }
+
+    private fun findDataSizeFieldOffset(file: File): Int {
+        val header = ByteArray(minOf(file.length().toInt(), 4096))
+        file.inputStream().use { it.read(header) }
+        for (i in 12 until header.size - 8) {
+            if (header[i] == 'd'.code.toByte() &&
+                header[i + 1] == 'a'.code.toByte() &&
+                header[i + 2] == 't'.code.toByte() &&
+                header[i + 3] == 'a'.code.toByte()
+            ) {
+                return i + 4
+            }
+        }
+        return -1
+    }
+
+    private fun intToLe(value: Int): ByteArray =
+        ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(value).array()
+
+    private suspend fun synthesizeAwait(tts: TextToSpeech, text: String, outFile: File, partIdx: Int) =
         suspendCancellableCoroutine<Unit> { cont ->
-            val uid = "export_${System.currentTimeMillis()}"
+            val uid = "export_${System.currentTimeMillis()}_$partIdx"
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) {

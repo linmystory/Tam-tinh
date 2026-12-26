@@ -1,8 +1,13 @@
 package com.docdoc.app
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.util.Log
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -13,9 +18,21 @@ data class TtsEngineInfo(
     val voiceCount: Int
 )
 
+data class TtsVoiceInfo(
+    val name: String,
+    val label: String,
+    val localeTag: String,
+    val isVietnamese: Boolean,
+    val isNetwork: Boolean
+)
+
 /**
- * Lớp điều phối TTS thuần Android (Giai đoạn 1 — thay thế dần phần cầu nối Capacitor của TtsFileSaverPlugin.kt).
- * Kết nối trực tiếp với TtsKeepAliveService, OnlineTts, SpeedAudioPlayer và SoftwareSpeed.
+ * Lớp điều phối TTS thuần Android với đầy đủ cơ chế chống khựng/mất tiếng đầu như bản cũ:
+ * - AudioAttributes dùng chung (USAGE_MEDIA + CONTENT_TYPE_SPEECH).
+ * - Giữ AudioFocus xuyên suốt phiên đọc (không xin/nhả lại giữa từng câu).
+ * - Giữ PARTIAL_WAKE_LOCK và bật TtsKeepAliveService (mediaPlayback) khi đọc dài/tắt màn hình.
+ * - Phát khoảng lặng làm nóng (playSilentUtterance 250ms) ở đầu phiên đọc để đánh thức luồng âm thanh.
+ * - Tự động chia đoạn theo ranh giới câu/đoạn (<= 3.500 ký tự) và xếp hàng liên tục (QUEUE_ADD) không tạo khoảng trống round-trip.
  */
 class TtsEngineManager(
     context: Context,
@@ -25,35 +42,37 @@ class TtsEngineManager(
     private val appCtx = context.applicationContext
     private val seq = AtomicInteger(0)
 
+    private val speechAudioAttrs: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
     @Volatile private var tts: TextToSpeech? = null
     @Volatile var ready: Boolean = false
         private set
     @Volatile var currentEngine: String = ""
         private set
+    @Volatile var currentVoiceName: String = ""
+        private set
+    @Volatile private var activeFinalUtteranceId: String? = null
+    @Volatile private var activeListenerInstalled: Boolean = false
+    @Volatile private var audioFocusRequest: AudioFocusRequest? = null
+    @Volatile private var wakeLock: PowerManager.WakeLock? = null
 
     fun init(enginePackage: String? = null) {
         shutdown()
+        TtsKeepAliveService.onStopRequested = { stop() }
         val listener = TextToSpeech.OnInitListener { status ->
             val ok = status == TextToSpeech.SUCCESS
             ready = ok
             val engine = tts
             if (ok && engine != null) {
                 try {
+                    engine.setAudioAttributes(speechAudioAttrs)
                     engine.language = Locale.forLanguageTag("vi-VN")
-                    currentEngine = engine.defaultEngine.orEmpty()
-                    engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {}
-                        override fun onDone(utteranceId: String?) {
-                            onSpeakFinished(utteranceId.orEmpty(), true)
-                        }
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) {
-                            onSpeakFinished(utteranceId.orEmpty(), false)
-                        }
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            onSpeakFinished(utteranceId.orEmpty(), false)
-                        }
-                    })
+                    currentEngine = enginePackage?.takeIf { it.isNotBlank() } ?: engine.defaultEngine.orEmpty()
+                    currentVoiceName = engine.voice?.name.orEmpty()
+                    installProgressListener(engine)
                 } catch (t: Throwable) {
                     Log.w(TAG, "Không cấu hình được TTS: ${t.message}")
                     DiagLogger.logNative(appCtx, TAG, "TTS config failed: ${t.message}")
@@ -66,6 +85,113 @@ class TtsEngineManager(
         } else {
             TextToSpeech(appCtx, listener, enginePackage)
         }
+    }
+
+    private fun installProgressListener(engine: TextToSpeech) {
+        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                val id = utteranceId.orEmpty()
+                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+                    activeFinalUtteranceId = null
+                    releaseSessionLocks()
+                    onSpeakFinished(id, true)
+                }
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                val id = utteranceId.orEmpty()
+                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+                    activeFinalUtteranceId = null
+                    releaseSessionLocks()
+                    onSpeakFinished(id, false)
+                }
+            }
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                val id = utteranceId.orEmpty()
+                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+                    activeFinalUtteranceId = null
+                    releaseSessionLocks()
+                    onSpeakFinished(id, false)
+                }
+            }
+        })
+        activeListenerInstalled = true
+    }
+
+    private fun acquireSessionLocks(warmup: Boolean) {
+        try {
+            if (warmup || audioFocusRequest == null) {
+                val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                if (am != null) {
+                    val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(speechAudioAttrs)
+                        .setAcceptsDelayedFocusGain(false)
+                        .setOnAudioFocusChangeListener { change ->
+                            if (change == AudioManager.AUDIOFOCUS_LOSS) {
+                                stop()
+                            }
+                        }
+                        .build()
+                    val res = am.requestAudioFocus(req)
+                    if (res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                        audioFocusRequest = req
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Không xin được AudioFocus: ${t.message}")
+        }
+        try {
+            val pm = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (pm != null) {
+                val held = wakeLock
+                if (held != null && held.isHeld) {
+                    held.acquire(WAKE_LOCK_TIMEOUT_MS)
+                } else {
+                    val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TamTinh:TtsSpeak")
+                    wl.setReferenceCounted(false)
+                    wl.acquire(WAKE_LOCK_TIMEOUT_MS)
+                    wakeLock = wl
+                }
+            }
+        } catch (_: Throwable) {}
+        try {
+            TtsKeepAliveService.start(appCtx)
+        } catch (_: Throwable) {}
+    }
+
+    private fun releaseSessionLocks() {
+        try {
+            val req = audioFocusRequest
+            audioFocusRequest = null
+            if (req != null) {
+                val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                am?.abandonAudioFocusRequest(req)
+            }
+        } catch (_: Throwable) {}
+        try {
+            val wl = wakeLock
+            if (wl != null && wl.isHeld) wl.release()
+        } catch (_: Throwable) {}
+        try {
+            TtsKeepAliveService.stop()
+        } catch (_: Throwable) {}
+    }
+
+    /** Gọi lại sau khi AudioExporter xuất tệp để khôi phục listener đọc. */
+    fun restoreProgressListener() {
+        val engine = tts ?: return
+        if (ready) {
+            try {
+                installProgressListener(engine)
+            } catch (_: Throwable) {}
+        }
+    }
+
+    /** Chuyển sang một bộ đọc (TTS engine) khác trên thiết bị. */
+    fun switchEngine(enginePackage: String) {
+        init(enginePackage.ifBlank { null })
     }
 
     fun listEngines(): List<TtsEngineInfo> {
@@ -83,16 +209,98 @@ class TtsEngineManager(
         }
     }
 
-    fun speak(text: String, rate: Float = 1.0f, pitch: Float = 1.0f): String? {
+    /** Liệt kê giọng nói trong bộ đọc hiện tại, xếp tiếng Việt lên đầu. */
+    fun listVoices(vietnameseFirst: Boolean = true): List<TtsVoiceInfo> {
+        val engine = tts ?: return emptyList()
+        if (!ready) return emptyList()
+        return try {
+            val rawVoices: Set<Voice> = engine.voices ?: return emptyList()
+            val mapped = rawVoices.map { v ->
+                val langTag = v.locale?.toLanguageTag().orEmpty()
+                val isVi = langTag.startsWith("vi", ignoreCase = true) ||
+                    v.locale?.language.equals("vi", ignoreCase = true)
+                val netLabel = if (v.isNetworkConnectionRequired) "mạng" else "offline"
+                val nice = "${v.name} ($langTag · $netLabel)"
+                TtsVoiceInfo(
+                    name = v.name,
+                    label = nice,
+                    localeTag = langTag,
+                    isVietnamese = isVi,
+                    isNetwork = v.isNetworkConnectionRequired
+                )
+            }
+            if (vietnameseFirst) {
+                mapped.sortedWith(compareByDescending<TtsVoiceInfo> { it.isVietnamese }.thenBy { it.label })
+            } else {
+                mapped.sortedBy { it.label }
+            }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    /** Chọn giọng nói theo tên trong bộ đọc hiện tại. */
+    fun setVoiceByName(voiceName: String): Boolean {
+        val engine = tts ?: return false
+        if (!ready || voiceName.isBlank()) return false
+        return try {
+            val target = engine.voices?.firstOrNull { it.name == voiceName } ?: return false
+            val res = engine.setVoice(target)
+            if (res == TextToSpeech.SUCCESS) {
+                currentVoiceName = target.name
+                true
+            } else {
+                false
+            }
+        } catch (t: Throwable) {
+            DiagLogger.logNative(appCtx, TAG, "setVoice failed: ${t.message}")
+            false
+        }
+    }
+
+    /**
+     * Đọc văn bản với hàng đợi nối tiếp không khựng:
+     * @param warmup true cho lần bắt đầu đọc mới (đánh thức audio route 250ms tránh mất âm đầu);
+     *               false khi chuyển tiếp tự động sang chương kế tiếp để nối mạch mượt.
+     */
+    fun speak(
+        text: String,
+        rate: Float = 1.0f,
+        pitch: Float = 1.0f,
+        warmup: Boolean = true
+    ): String? {
         val engine = tts ?: return null
         if (!ready || text.isBlank()) return null
-        val uid = "tt_${seq.incrementAndGet()}"
+        val safeMax = try {
+            (TextToSpeech.getMaxSpeechInputLength() - 200).coerceIn(1000, DEFAULT_CHUNK_MAX)
+        } catch (_: Throwable) {
+            DEFAULT_CHUNK_MAX
+        }
+        val chunks = splitIntoChunks(text, safeMax)
+        if (chunks.isEmpty()) return null
+
+        val batchId = seq.incrementAndGet()
+        val finalUid = "tt_${batchId}_${chunks.lastIndex}"
+        activeFinalUtteranceId = finalUid
+
         return try {
+            if (!activeListenerInstalled) installProgressListener(engine)
+            acquireSessionLocks(warmup)
             engine.setSpeechRate(rate.coerceIn(0.5f, 3.0f))
             engine.setPitch(pitch.coerceIn(0.5f, 2.0f))
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, uid)
-            uid
+
+            if (warmup) {
+                engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
+            }
+            chunks.forEachIndexed { idx, chunk ->
+                val mode = if (idx == 0 && !warmup) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                val uid = "tt_${batchId}_$idx"
+                engine.speak(chunk, mode, null, uid)
+            }
+            finalUid
         } catch (t: Throwable) {
+            activeFinalUtteranceId = null
+            releaseSessionLocks()
             DiagLogger.logNative(appCtx, TAG, "speak failed: ${t.message}")
             null
         }
@@ -101,11 +309,19 @@ class TtsEngineManager(
     fun engineInstance(): TextToSpeech? = if (ready) tts else null
 
     fun stop() {
+        activeFinalUtteranceId = null
         try { tts?.stop() } catch (_: Throwable) {}
+        releaseSessionLocks()
     }
 
     fun shutdown() {
         ready = false
+        activeFinalUtteranceId = null
+        activeListenerInstalled = false
+        releaseSessionLocks()
+        if (TtsKeepAliveService.onStopRequested != null) {
+            TtsKeepAliveService.onStopRequested = null
+        }
         val old = tts
         tts = null
         if (old != null) {
@@ -116,5 +332,70 @@ class TtsEngineManager(
 
     companion object {
         private const val TAG = "TtsEngineManager"
+        const val DEFAULT_CHUNK_MAX = 3500
+        private const val WARMUP_SILENCE_MS = 250L
+        private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
+
+        /**
+         * Chia văn bản dài thành các đoạn <= maxChunkLen theo ưu tiên:
+         * xuống dòng -> kết thúc câu (. ! ? ; : …) -> khoảng trắng -> cắt cứng.
+         */
+        fun splitIntoChunks(raw: String, maxChunkLen: Int = DEFAULT_CHUNK_MAX): List<String> {
+            val text = raw.trim()
+            if (text.isEmpty()) return emptyList()
+            val limit = maxChunkLen.coerceAtLeast(200)
+            if (text.length <= limit) return listOf(text)
+
+            val out = ArrayList<String>()
+            var pos = 0
+            val len = text.length
+            while (pos < len) {
+                while (pos < len && text[pos].isWhitespace()) pos++
+                if (pos >= len) break
+                val remaining = len - pos
+                if (remaining <= limit) {
+                    val tail = text.substring(pos).trim()
+                    if (tail.isNotEmpty()) out.add(tail)
+                    break
+                }
+                val endMax = pos + limit
+                val minBreak = pos + (limit / 2)
+                var cut = -1
+
+                // 1) Ưu tiên xuống dòng
+                for (i in endMax downTo minBreak) {
+                    if (text[i - 1] == '\n') {
+                        cut = i
+                        break
+                    }
+                }
+                // 2) Ranh giới câu
+                if (cut == -1) {
+                    for (i in endMax downTo minBreak) {
+                        val c = text[i - 1]
+                        if (c == '.' || c == '!' || c == '?' || c == ';' || c == '…') {
+                            cut = i
+                            break
+                        }
+                    }
+                }
+                // 3) Khoảng trắng gần nhất
+                if (cut == -1) {
+                    for (i in endMax downTo minBreak) {
+                        if (text[i - 1].isWhitespace()) {
+                            cut = i
+                            break
+                        }
+                    }
+                }
+                // 4) Cắt cứng nếu một từ/chuỗi liên tục quá dài
+                if (cut == -1) cut = endMax
+
+                val piece = text.substring(pos, cut).trim()
+                if (piece.isNotEmpty()) out.add(piece)
+                pos = cut
+            }
+            return out
+        }
     }
 }

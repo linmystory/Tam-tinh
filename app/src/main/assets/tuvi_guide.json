@@ -1,0 +1,195 @@
+{
+  "TRUC_DETAIL": {
+    "Kiến": {
+      "tone": "Trung bình thiên tốt",
+      "good": "Xuất hành, khai trương nhỏ, cầu tài, giao kết, nhập học, nhận chức, trồng cây.",
+      "avoid": "Động thổ lớn, đào giếng, an táng, cưới hỏi long trọng (vì khí mới khởi còn chưa vững)."
+    },
+    "Trừ": {
+      "tone": "Cát",
+      "good": "Giải trừ, cúng tế, khám chữa bệnh, dọn dẹp, tu sửa, cắt bỏ việc cũ, tẩy uế.",
+      "avoid": "Khai trương mở rộng, kết hôn, xuất tiền lớn, ký hợp đồng dài hạn."
+    },
+    "Mãn": {
+      "tone": "Cát (viên mãn)",
+      "good": "Cưới hỏi, khai trương, cầu tài, giao dịch, mở kho, tế tự, đặt máy móc.",
+      "avoid": "Kiện tụng, uống thuốc mới hoặc khởi công đào xới sâu."
+    },
+    "Bình": {
+      "tone": "Trung bình (ổn định)",
+      "good": "Sửa sang đường sá, đắp nền, hòa giải, giao tiếp thường nhật, an vị nhẹ.",
+      "avoid": "Khai trương quy mô lớn, xuất quân, tranh chấp, động thổ đại sự."
+    },
+    "Định": {
+      "tone": "Cát (bền vững)",
+      "good": "Đính hôn, cưới hỏi, ký kết, nhập trạch, lập kế hoạch dài hạn, cầu an, mua bán.",
+      "avoid": "Kiện tụng, xuất hành xa vội vàng, chữa bệnh mãn tính bằng phẫu thuật."
+    },
+    "Chấp": {
+      "tone": "Trung bình",
+      "good": "Xây dựng, tu tạo, gieo trồng, ký giữ cam kết, lập khế ước, cầu con.",
+      "avoid": "Xuất hành xa, dọn nhà, mở kho xuất hàng lớn, khai trương đột phá."
+    },
+    "Phá": {
+      "tone": "Hung (phá tán)",
+      "good": "Phá dỡ công trình cũ, dọn bỏ đồ hư, chữa bệnh tiêu trừ, kết thúc việc bế tắc.",
+      "avoid": "Cưới hỏi, khai trương, động thổ xây mới, nhập trạch, ký hợp đồng quan trọng."
+    },
+    "Nguy": {
+      "tone": "Hung (dễ trắc trở)",
+      "good": "Cúng tế, cầu an, phòng bị, rà soát rủi ro, học tập tĩnh tâm.",
+      "avoid": "Đi xa đường thủy/đường núi, leo cao, đầu tư mạo hiểm, cưới hỏi, khai trương."
+    },
+    "Thành": {
+      "tone": "Đại cát (thành tựu)",
+      "good": "Khai trương, cưới hỏi, nhập trạch, động thổ, ký kết, cầu tài, nhận việc, đi học.",
+      "avoid": "Kiện tụng, tranh chấp (vì dễ kéo dài dai dẳng)."
+    },
+    "Thu": {
+      "tone": "Trung bình thiên tốt",
+      "good": "Thu hoạch, thu hồi công nợ, nhập kho, mua tích lũy, học hỏi, sửa chữa.",
+      "avoid": "Khai trương mới, chôn cất, xuất tiền cho vay lớn, cưới hỏi."
+    },
+    "Khai": {
+      "tone": "Đại cát (khai mở)",
+      "good": "Khai trương, xuất hành, nhập học, động thổ, nhậm chức, cầu tài, ký hợp đồng, cưới hỏi.",
+      "avoid": "An táng, phá dỡ, làm việc cần giấu kín."
+    },
+    "Bế": {
+      "tone": "Hung (khép kín)",
+      "good": "Đắp đê, lấp hố, tu bổ kín, chôn cất, tích trữ, nghỉ ngơi, tĩnh tâm.",
+      "avoid": "Khai trương, xuất hành xa, cưới hỏi, nhậm chức, chữa mắt."
+    }
+  },
+  "STAR28_DETAIL": {
+    "Giác": "Mộc Giao (cát): Thuận lợi cho cưới hỏi, khai trương, thi cử, tạo tác; tránh việc an táng gấp gáp.",
+    "Cang": "Kim Long (hung): Khí mạnh dễ sinh nóng nảy; tránh cưới hỏi, động thổ, xuất hành xa; hợp việc nhỏ.",
+    "Đê": "Thổ Lạc (hung): Dễ hao tán nếu làm việc lớn; nên hoãn cưới hỏi, khai trương, khởi công.",
+    "Phòng": "Nhật Thố (cát): Rất tốt cho cưới hỏi, xây dựng, nhập trạch, khai trương, cầu tài, gặp quý nhân.",
+    "Tâm": "Nguyệt Hồ (hung): Dễ sinh hiểu lầm, thị phi; kỵ đại sự, cưới hỏi, động thổ, kiện tụng.",
+    "Vĩ": "Hỏa Hổ (cát): Lợi cho hôn nhân, khai trương, tạo tác, xuất hành, thu thập tài lộc.",
+    "Cơ": "Thủy Báo (cát): Tốt cho khai trương, sửa chữa, mở kho, đi xa, cầu tài; khí thông suốt.",
+    "Đẩu": "Mộc Giải (cát): Thuận lợi giao thương, xây cất, cưới hỏi, nhập trạch, học hành.",
+    "Ngưu": "Kim Ngưu (hung): Tượng chậm trễ, khó thành nhanh; tránh cưới hỏi, khai trương, mở rộng.",
+    "Nữ": "Thổ Bức (hung): Dễ gặp trở ngại tình cảm hoặc giấy tờ; nên hạn chế ký kết lớn, cưới hỏi.",
+    "Hư": "Nhật Thử (hung): Tượng hư hao; tránh động thổ, xây nhà, cưới hỏi, đầu tư lớn.",
+    "Nguy": "Nguyệt Yến (hung): Khí bất ổn; kỵ đi xa nguy hiểm, khai trương, đặt nền móng lớn.",
+    "Thất": "Hỏa Trư (cát): Tốt cho cưới hỏi, khai trương, xây dựng, cầu tài, giao dịch buôn bán.",
+    "Bích": "Thủy Du (cát): Lợi văn chương, thi cử, cưới hỏi, nhập trạch, tu sửa nhà cửa.",
+    "Khuê": "Mộc Lang (hung): Dễ vướng khẩu thiệt, giấy tờ; hạn chế khai trương, cưới hỏi, xuất hành xa.",
+    "Lâu": "Kim Cẩu (cát): Tốt cho khởi công, cưới hỏi, cầu tài, nhập trạch, gặp gỡ đối tác.",
+    "Vị": "Thổ Trĩ (cát): Vượng tích lũy, mở kho, cưới hỏi, làm ăn, tạo tác công trình.",
+    "Mão": "Nhật Kê (hung): Khí dễ xáo trộn; kỵ cưới hỏi, động thổ, kiện tụng.",
+    "Tất": "Nguyệt Ô (cát): Đại cát cho hôn nhân, khai trương, xây cất, nhập trạch, cầu tự, đi xa.",
+    "Chủy": "Hỏa Hầu (hung): Tượng hao tán, bất hòa; tránh ký kết, cưới hỏi, khởi công lớn.",
+    "Sâm": "Thủy Viên (cát): Thuận buôn bán, xuất hành, học hành, gặp quý nhân, làm việc thiện.",
+    "Tỉnh": "Mộc Hãn (cát): Tốt cho gieo trồng, học tập, khai trương, cầu tài; kỵ việc đào xới quá sâu.",
+    "Quỷ": "Kim Dương (hung): Dễ gặp rủi ro ngoài dự kiến; kỵ cưới hỏi, xuất hành lớn, động thổ.",
+    "Liễu": "Thổ Chương (hung): Tượng vướng mắc, buồn phiền; tránh việc vui lớn, cưới hỏi, khai trương.",
+    "Tinh": "Nhật Mã (hung): Dễ phát sinh tranh cãi, thay đổi đột ngột; hạn chế ký kết, cưới hỏi.",
+    "Trương": "Nguyệt Lộc (cát): Đại lợi cho khai trương, cưới hỏi, nhập trạch, xây nhà, cầu tài.",
+    "Dực": "Hỏa Xà (hung): Nên giữ an toàn, tránh động thổ, cưới hỏi, kiện tụng, tranh hơn thua.",
+    "Chẩn": "Thủy Dẫn (cát): Tốt cho xuất hành, cưới hỏi, khai trương, tu sửa, học hành, cầu an."
+  },
+  "LUCDIEU_DETAIL": {
+    "Đại An": "Ngày yên ổn, cát lành; mọi việc tiến hành tuần tự dễ thuận, hợp xuất hành, cầu an, làm việc bền vững.",
+    "Lưu Niên": "Việc dễ chậm trễ, kéo dài hoặc phát sinh chờ đợi; nên chuẩn bị kỹ giấy tờ, tránh vội vàng chốt việc lớn.",
+    "Tốc Hỷ": "Tin vui đến nhanh, lợi gặp gỡ, giao thiệp, cầu tài nhỏ; nên làm vào buổi sáng cho khí tươi mới.",
+    "Xích Khẩu": "Dễ có khẩu thiệt, tranh cãi hoặc hiểu lầm; nên ăn nói chừng mực, kiểm tra kỹ hợp đồng.",
+    "Tiểu Cát": "Cát nhỏ mà bền, hợp hòa giải, giao dịch, gặp quý nhân, mua bán thuận hòa.",
+    "Không Vong": "Khí rỗng, dễ công dã tràng nếu mưu đại sự; nên tĩnh tâm, dọn dẹp, tránh đặt cược lớn."
+  },
+  "PALACE_DETAIL": {
+    "Mệnh": "Gốc của lá số: khí chất bẩm sinh, tư duy, phong cách hành động và cách bạn đối diện thử thách.",
+    "Phụ Mẫu": "Mối duyên, sự nâng đỡ và ảnh hưởng từ cha mẹ, người bề trên, thầy cô và bối cảnh gia đình gốc.",
+    "Phúc Đức": "Đời sống tinh thần, tâm thế an lạc, nếp nhà và nguồn phúc phần nâng đỡ khi gặp khúc quanh.",
+    "Điền Trạch": "Nhà cửa, đất đai, nơi an cư lạc nghiệp và khả năng tích lũy tài sản bền vững.",
+    "Quan Lộc": "Con đường sự nghiệp, môi trường làm việc, khả năng đảm trách và hướng phát triển chuyên môn.",
+    "Nô Bộc": "Bạn bè, đồng nghiệp, cộng sự, cấp dưới và chất lượng mạng lưới hỗ trợ quanh bạn.",
+    "Thiên Di": "Khí thế khi ra ngoài xã hội, đi xa, giao thiệp rộng và cách người khác nhìn nhận bạn.",
+    "Tật Ách": "Sức đề kháng, thói quen sinh hoạt cần giữ gìn và cách cơ thể phản ứng với căng thẳng.",
+    "Tài Bạch": "Cách kiếm tiền, quản lý dòng tiền, thói quen chi tiêu và kênh tạo nguồn lực phù hợp.",
+    "Tử Tức": "Con cái, thế hệ sau, sự kế thừa và các mối quan hệ chăm sóc, đào tạo.",
+    "Phu Thê": "Cách yêu thương, chọn bạn đời, sự đồng hành và những điểm cần dung hòa trong hôn nhân.",
+    "Huynh Đệ": "Anh chị em, người đồng trang lứa thân cận và tinh thần tương trợ trong gia đình."
+  },
+  "MAIN_STAR_DETAIL": {
+    "Tử Vi": "Đế tinh (Thổ): Chủ tôn quý, lãnh đạo, bao dung và trọng thể diện. Ở cung tốt dễ có uy tín, gặp người phò trợ; nếu gặp sát tinh nên tránh bảo thủ.",
+    "Thiên Cơ": "Thiện tinh (Mộc): Chủ mưu trí, linh hoạt, phân tích và ứng biến nhanh. Hợp việc hoạch định, kỹ thuật, tư vấn; cần tránh lo nghĩ quá nhiều.",
+    "Thái Dương": "Quý tinh (Hỏa): Chủ quang minh, nhiệt huyết, cống hiến và danh tiếng. Tốt cho ngoại giao, giáo dục, công việc xã hội; lưu ý giữ sức khi gánh vác nhiều.",
+    "Vũ Khúc": "Tài tinh (Kim): Chủ quyết đoán, thực tế, kỷ luật và nhạy bén tài chính. Rất lợi kinh doanh, quản trị; cần mềm mỏng hơn trong giao tiếp tình cảm.",
+    "Thiên Đồng": "Phúc tinh (Thủy): Chủ ôn hòa, sáng tạo, thích hưởng sự an vui và đổi mới nhẹ nhàng. Dễ hòa đồng, có duyên nghệ thuật; nên rèn tính kiên định khi gặp việc khó.",
+    "Liêm Trinh": "Tù/Quý tinh (Hỏa): Chủ nguyên tắc, tự trọng, cầu toàn và sức hút cá nhân. Hợp quản lý, pháp chế, thiết kế; khi áp lực cần tiết chế nóng nảy.",
+    "Thiên Phủ": "Lệnh tinh (Thổ): Chủ kho lộc, ổn trọng, cẩn thận và giữ thành quả giỏi. Ít ưa rủi ro liều lĩnh; phát huy mạnh trong quản lý tài sản và điều phối.",
+    "Thái Âm": "Phú tinh (Thủy): Chủ tinh tế, giàu cảm xúc, tích lũy bền bỉ và hướng về gia đình. Hợp tài chính, bất động sản, nghệ thuật; nên tránh cả nghĩ.",
+    "Tham Lang": "Đào hoa/Dục tinh (Thủy-Mộc): Chủ đa tài, giao thiệp rộng, tò mò và thích trải nghiệm. Hợp kinh doanh, truyền thông, sáng tạo; cần giữ kỷ luật để không phân tán.",
+    "Cự Môn": "Ám tinh (Thủy): Chủ lý luận, phản biện sắc sảo, tìm hiểu gốc rễ vấn đề. Rất hợp nghề nói, luật, nghiên cứu; lưu ý chọn lời để tránh thị phi.",
+    "Thiên Tướng": "Ấn tinh (Thủy): Chủ công minh, trọng tín nghĩa, thích giúp đỡ và giữ trật tự. Hợp làm cánh tay phải, điều hành, dịch vụ chuyên nghiệp.",
+    "Thiên Lương": "Ấm tinh (Mộc): Chủ che chở, nhân hậu, trọng đạo lý và thích sự an toàn. Hợp y tế, giáo dục, tư vấn, công việc mang tính phụng sự.",
+    "Thất Sát": "Tướng tinh (Kim): Chủ dũng mãnh, độc lập, dám đột phá và chịu được áp lực lớn. Hợp mở đường, điều hành dự án khó; nên học cách lắng nghe.",
+    "Phá Quân": "Hao tinh (Thủy): Chủ tiên phong cải tổ, đập cũ xây mới, không thích rập khuôn. Mạnh ở giai đoạn chuyển đổi; cần kế hoạch dự phòng để tránh hao tổn."
+  },
+  "TU_HOA_DETAIL": {
+    "Hóa Lộc": "Tài khí, thuận duyên và cơ hội sinh sôi ngay tại cung này; việc dễ trôi chảy hơn nhưng vẫn cần biết giữ chừng mực.",
+    "Hóa Quyền": "Ý chí tự chủ, năng lực quyết đoán và trách nhiệm cao tại cung này; phát huy tốt nếu đi cùng sự lắng nghe.",
+    "Hóa Khoa": "Danh tiếng lành, trí tuệ sáng suốt và sức hóa giải trắc trở; gặp khó dễ tìm được cách tháo gỡ êm đẹp.",
+    "Hóa Kỵ": "Nút thắt tâm lý, vướng mắc hoặc dễ phát sinh hiểu lầm tại cung này; nhận diện sớm để chậm lại, kiểm tra kỹ sẽ giảm được rủi ro."
+  },
+  "TRANG_SINH_DETAIL": {
+    "Tràng Sinh": "Khởi sinh tươi mới: năng lượng dồi dào, hợp bắt đầu và học hỏi nền tảng.",
+    "Mộc Dục": "Giai đoạn gột rửa và hoàn thiện: dễ đổi ý hoặc nhạy cảm, cần chọn lọc môi trường.",
+    "Quan Đới": "Vươn lên trưởng thành: có chí tiến thủ, bắt đầu định hình vai trò và vị thế.",
+    "Lâm Quan": "Khí thế vững vàng: năng lực chín muồi, dễ đảm nhận trách nhiệm thực chất.",
+    "Đế Vượng": "Đỉnh cao khí lực: chủ động mạnh mẽ, cần tránh chủ quan hoặc quá cứng rắn.",
+    "Suy": "Chuyển sang trầm lắng: hợp củng cố chiều sâu, giữ nhịp ổn định hơn là bung sức quá mức.",
+    "Bệnh": "Dễ mệt mỏi hoặc thiếu tập trung: cần chú ý nghỉ ngơi, chăm chút chi tiết nhỏ.",
+    "Tử": "Khí thu lại, tĩnh tại: hợp chiêm nghiệm, sắp xếp lại trật tự trước khi mở chu kỳ mới.",
+    "Mộ": "Tích lũy và gìn giữ: giỏi cất giữ kinh nghiệm, tài sản; đôi khi hơi kín đáo.",
+    "Tuyệt": "Điểm tận cùng của một chu kỳ: dễ có bước ngoặt dứt khoát để sang trang mới.",
+    "Thai": "Manh nha ý tưởng mới: tiềm năng chưa lộ rõ, cần kiên nhẫn nuôi dưỡng.",
+    "Dưỡng": "Chăm bón và chuẩn bị: bồi đắp nguồn lực, chờ đúng thời điểm để phát triển."
+  },
+  "CUC_DETAIL": {
+    "Thủy Nhị Cục": "Khởi đại vận sớm từ 2 tuổi; tính chất linh hoạt, thích nghi nhanh và sâu lắng.",
+    "Mộc Tam Cục": "Khởi đại vận từ 3 tuổi; khí vươn lên, coi trọng sự phát triển và nhân nghĩa.",
+    "Kim Tứ Cục": "Khởi đại vận từ 4 tuổi; mạch lạc, quyết đoán, trọng nguyên tắc và hiệu quả.",
+    "Thổ Ngũ Cục": "Khởi đại vận từ 5 tuổi; bền bỉ, trầm ổn, lấy nền móng chắc chắn làm gốc.",
+    "Hỏa Lục Cục": "Khởi đại vận từ 6 tuổi; nhiệt tình, tốc độ, bùng nổ mạnh khi gặp đúng cơ hội."
+  },
+  "CUU_DIEU_DETAIL": {
+    "Thủy Diệu": "Phúc lộc tinh (Thủy): Tốt cho đi xa, cầu tài và gặp người giúp. Lưu ý giữ gìn lời nói, cẩn trọng sông nước vào tháng 4 và tháng 8 âm lịch.",
+    "Mộc Đức": "Cát tinh (Mộc): Hanh thông công danh, tài lộc và gia đạo yên vui. Nên cẩn thận sức khỏe vùng mắt vào tháng 10 và tháng 12 âm lịch.",
+    "Thổ Tú": "Trung tính (Thổ): Dễ có tâm trạng lo âu hoặc hiểu lầm nhỏ. Chú ý giữ hòa khí, cẩn trọng tháng 4 và tháng 8 âm lịch.",
+    "Vân Hớn": "Trung tính (Hỏa): Tính khí dễ nóng nảy, dễ vướng khẩu thiệt giấy tờ. Nên điềm tĩnh vào tháng 2 và tháng 8 âm lịch.",
+    "La Hầu": "Hung tinh (Kim): Chủ thị phi, tranh chấp và chi phí phát sinh; chú trọng giữ sức khỏe tai mắt, tinh thần vào tháng 1 và tháng 7 âm lịch.",
+    "Kế Đô": "Hung tinh (Thổ): Dễ buồn phiền, hao tài hoặc đi xa bất lợi. Giữ tâm an, kiểm soát chi tiêu và cẩn thận tháng 3 và tháng 9 âm lịch.",
+    "Thái Âm": "Cát tinh (Thủy): Rất tốt cho tài chính, bất động sản, học hành và tin vui gia đạo. Chú ý sức khỏe nhẹ vào tháng 11 âm lịch.",
+    "Thái Bạch": "Hung tinh (Kim): Hay gặp hao tán tiền bạc hoặc áp lực cạnh tranh. Nên lập dự phòng, tránh đầu tư mạo hiểm vào tháng 2, 5 và 8 âm lịch.",
+    "Thái Dương": "Đại cát tinh (Hỏa): Sáng suốt, hanh thông công việc, mở rộng quan hệ và cầu tài thuận lợi. Chỉ cần giữ nhịp làm việc vừa phải vào tháng 6 và tháng 10 âm lịch."
+  },
+  "KIM_LAU_DETAIL": {
+    "Không phạm Kim Lâu": "Tuổi mụ không phạm Kim Lâu trong năm xem, thuận lợi hơn nếu dự định cưới hỏi hoặc xây cất theo phong tục.",
+    "Phạm Kim Lâu Thân": "Kỵ cho chính bản thân người đứng tuổi khi làm nhà hoặc đại sự; dân gian thường khuyên mượn tuổi hoặc lùi lịch.",
+    "Phạm Kim Lâu Thê": "Lưu ý tác động đến người bạn đời / hôn phối; nên bàn bạc kỹ hoặc cân nhắc mượn tuổi nếu làm nhà.",
+    "Phạm Kim Lâu Tử": "Lưu ý đến con cái và người nhỏ trong nhà; khi làm việc lớn nên chuẩn bị chu đáo, tránh gấp gáp.",
+    "Phạm Kim Lâu Súc": "Dân gian kiêng kỵ liên quan đến chăn nuôi, tài sản hoặc làm ăn kinh tế; nên thận trọng khi chi lớn."
+  },
+  "HOANG_OC_DETAIL": {
+    "Nhất Cát": "Cung tốt (Nhất Kiết/Cát an cư): Làm nhà thuận lợi, chốn ở yên ổn, gia đạo bình an. Tính theo tuổi mụ âm lịch.",
+    "Nhì Nghi": "Cung tốt (Nhì Nghi tấn địa): Hưng vượng, thuận lợi tích lũy và phát triển cơ nghiệp lâu dài.",
+    "Tam Địa Sát": "Cung xấu: Dân gian kiêng vì e ngại ảnh hưởng sức khỏe gia chủ và hao tốn; thường tránh hoặc mượn tuổi.",
+    "Tứ Tấn Tài": "Cung tốt: Phúc lộc tiến tới, thích hợp khởi tạo nơi ở mới hoặc mở rộng làm ăn.",
+    "Ngũ Thọ Tử": "Cung xấu nhất trong 6 cung: Tượng chia rẽ, bất hòa gia đạo; dân gian kiêng khởi công làm nhà.",
+    "Lục Hoang Ốc": "Cung xấu (nhà hoang thiếu sinh khí): Dễ gặp trắc trở, khó thành tựu như ý khi động thổ xây mới."
+  },
+  "DU_TINH_COMPAT_DETAIL": {
+    "Sinh Khí": "Đại cát trong phối hợp: Hai bên dễ tiếp năng lượng, thúc đẩy nhau phát triển công việc và tài lộc.",
+    "Thiên Y": "Cát tinh nâng đỡ: Dễ cảm thông, chăm sóc và giúp nhau vượt qua giai đoạn khó khăn.",
+    "Diên Niên": "Cát tinh bền vững: Hợp đồng hành dài hạn, giữ sự ổn định và chung nhịp sinh hoạt.",
+    "Phục Vị": "Trung cát ổn định: Tương đồng về nếp nghĩ, dễ hòa thuận nhưng nên chủ động tạo điểm mới.",
+    "Tuyệt Mệnh": "Hung trong phối hợp: Dễ lệch nhịp lớn hoặc tranh chấp khi áp lực cao. Cách hóa giải theo Bát Trạch: chọn hướng nhà/bàn làm việc theo nguyên tắc tọa hung hướng cát và thống nhất ranh giới rõ ràng.",
+    "Ngũ Quỷ": "Hung nhẹ–trung: Dễ phát sinh hiểu lầm vì giao tiếp nóng vội. Nên trao đổi minh bạch bằng giấy tờ hoặc lời nói nhẹ nhàng.",
+    "Lục Sát": "Hung nhẹ: Dễ bận tâm chuyện bên ngoài hoặc nghi ngại nhỏ. Cần giữ sự tin cậy và lắng nghe đều đặn.",
+    "Họa Hại": "Hung nhẹ: Dễ vướng phiền toái vặt vãnh; nên nhường nhịn trong chuyện nhỏ để bảo toàn hòa khí."
+  }
+}

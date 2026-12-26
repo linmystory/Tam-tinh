@@ -1,22 +1,29 @@
 package com.docdoc.app
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,9 +32,65 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@Composable
+private fun <T> SettingsDropdownButton(
+    label: String,
+    selectedText: String,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit
+) {
+    val clickSound = rememberClickSound()
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = {
+                clickSound()
+                expanded = true
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$label: $selectedText",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(" ▼")
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .heightIn(max = 320.dp)
+        ) {
+            options.forEach { (value, text) ->
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        clickSound()
+                        expanded = false
+                        onSelect(value)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onlineConfig: OnlineTtsConfig,
@@ -37,16 +100,41 @@ fun SettingsScreen(
     speechPitch: Float,
     onPitchChange: (Float) -> Unit,
     keepAwake: Boolean,
-    onKeepAwakeChange: (Boolean) -> Unit
+    onKeepAwakeChange: (Boolean) -> Unit,
+    listenedBooksStore: ListenedBooksStore? = null
 ) {
     val scope = rememberCoroutineScope()
     val clickSound = rememberClickSound()
+
+    // 1. Trạng thái Bộ đọc (TTS engine) & Giọng nói (voice) TRÊN THIẾT BỊ
+    var engines by remember { mutableStateOf(ttsManager.listEngines()) }
+    var selectedEnginePkg by remember { mutableStateOf(ttsManager.currentEngine) }
+    var voices by remember { mutableStateOf(ttsManager.listVoices(vietnameseFirst = true)) }
+    var selectedVoiceName by remember { mutableStateOf(ttsManager.currentVoiceName) }
+    var onlyVietnamese by remember { mutableStateOf(true) }
+    var deviceTtsNote by remember { mutableStateOf("") }
+
+    // 2. Trạng thái Giọng đọc ONLINE (tùy chọn)
     var provider by remember { mutableStateOf(onlineConfig.getProvider().ifBlank { "google" }) }
     var apiKey by remember(provider) { mutableStateOf(onlineConfig.getApiKey(provider)) }
     var region by remember { mutableStateOf(onlineConfig.getAzureRegion()) }
+    var onlineVoices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var selectedOnlineVoice by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Khóa API được mã hóa AES-256-GCM bằng Android Keystore.") }
     var usage by remember { mutableStateOf(onlineConfig.getUsageChars()) }
-    val engines = remember { ttsManager.listEngines() }
+
+    LaunchedEffect(selectedEnginePkg) {
+        // Đợi nhẹ để engine mới khởi tạo xong rồi nạp lại danh sách giọng nói
+        delay(450)
+        engines = ttsManager.listEngines()
+        voices = ttsManager.listVoices(vietnameseFirst = true)
+        if (selectedVoiceName.isBlank() || voices.none { it.name == selectedVoiceName }) {
+            selectedVoiceName = ttsManager.currentVoiceName.ifBlank {
+                voices.firstOrNull { it.isVietnamese }?.name
+                    ?: voices.firstOrNull()?.name.orEmpty()
+            }
+        }
+    }
 
     val rateLevels = listOf(
         0.5f to "0.5x - Rất chậm",
@@ -70,6 +158,19 @@ fun SettingsScreen(
         2.0f to "2.0 - Cao nhất"
     )
 
+    val displayedVoices = remember(voices, onlyVietnamese) {
+        if (onlyVietnamese) {
+            val vi = voices.filter { it.isVietnamese }
+            if (vi.isNotEmpty()) vi else voices
+        } else {
+            voices
+        }
+    }
+    val activeEngineLabel = engines.firstOrNull { it.name == selectedEnginePkg }?.label
+        ?: selectedEnginePkg.ifBlank { "Mặc định hệ thống" }
+    val activeVoiceLabel = displayedVoices.firstOrNull { it.name == selectedVoiceName }?.label
+        ?: selectedVoiceName.ifBlank { "Mặc định của bộ đọc" }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -77,9 +178,7 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Cài đặt", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-
-        // Một nút gạt duy nhất gọn gàng, đưa luôn chú thích vào bên trong (không tách tiêu đề riêng)
+        // Một nút gạt duy nhất gọn gàng, đưa luôn chú thích vào bên trong
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -110,15 +209,82 @@ fun SettingsScreen(
             }
         }
 
+        // PHẦN A: CHỌN BỘ ĐỌC (TTS ENGINE) TRÊN THIẾT BỊ
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Bộ đọc trên thiết bị (${engines.size})", fontWeight = FontWeight.SemiBold)
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("1. Bộ đọc trên thiết bị (${engines.size})", fontWeight = FontWeight.SemiBold)
                 if (engines.isEmpty()) {
-                    Text("Đang khởi tạo hoặc không lấy được danh sách.", style = MaterialTheme.typography.bodySmall)
+                    Text("Đang khởi tạo hoặc không lấy được danh sách bộ đọc.", style = MaterialTheme.typography.bodySmall)
                 } else {
-                    engines.forEach { e ->
-                        Text("${e.label} (${e.name})", style = MaterialTheme.typography.bodySmall)
-                    }
+                    SettingsDropdownButton(
+                        label = "Bộ đọc",
+                        selectedText = activeEngineLabel,
+                        options = engines.map { it.name to "${it.label} (${it.name})" },
+                        onSelect = { pkg ->
+                            selectedEnginePkg = pkg
+                            selectedVoiceName = ""
+                            deviceTtsNote = "Đang chuyển bộ đọc sang $pkg..."
+                            ttsManager.switchEngine(pkg)
+                            scope.launch {
+                                delay(700)
+                                voices = ttsManager.listVoices(vietnameseFirst = true)
+                                selectedVoiceName = ttsManager.currentVoiceName
+                                deviceTtsNote = "Đã chuyển bộ đọc (${voices.size} giọng khả dụng)."
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        // PHẦN B: CHỌN GIỌNG NÓI BÊN TRONG BỘ ĐỌC ĐANG CHỌN
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("2. Giọng nói trong bộ đọc (${displayedVoices.size})", fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Ưu tiên chỉ hiện giọng tiếng Việt", style = MaterialTheme.typography.bodySmall)
+                    Switch(
+                        checked = onlyVietnamese,
+                        onCheckedChange = {
+                            clickSound()
+                            onlyVietnamese = it
+                        }
+                    )
+                }
+                if (displayedVoices.isEmpty()) {
+                    Text("Chưa nạp được danh sách giọng nói cho bộ đọc này.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    SettingsDropdownButton(
+                        label = "Giọng nói",
+                        selectedText = activeVoiceLabel,
+                        options = displayedVoices.map { it.name to it.label },
+                        onSelect = { vName ->
+                            val ok = ttsManager.setVoiceByName(vName)
+                            selectedVoiceName = vName
+                            deviceTtsNote = if (ok) "Đã chọn giọng: $vName" else "Không đổi được giọng này trên máy."
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickOutlinedButton(text = "Nghe thử giọng", onClick = {
+                        ttsManager.speak(
+                            "Xin chào, đây là giọng đọc thử của ứng dụng Tam Tinh.",
+                            rate = speechRate,
+                            pitch = speechPitch
+                        )
+                    })
+                    ClickOutlinedButton(text = "Làm mới", onClick = {
+                        engines = ttsManager.listEngines()
+                        voices = ttsManager.listVoices(vietnameseFirst = true)
+                        deviceTtsNote = "Đã làm mới: ${engines.size} bộ đọc, ${voices.size} giọng."
+                    })
+                }
+                if (deviceTtsNote.isNotBlank()) {
+                    Text(deviceTtsNote, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -126,9 +292,9 @@ fun SettingsScreen(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tốc độ đọc (${String.format("%.2gx", speechRate)})", fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     rateLevels.forEach { (value, label) ->
                         FilterChip(
@@ -144,9 +310,9 @@ fun SettingsScreen(
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Cao độ giọng nói (${String.format("%.2g", speechPitch)})", fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     pitchLevels.forEach { (value, label) ->
                         FilterChip(
@@ -159,14 +325,15 @@ fun SettingsScreen(
             }
         }
 
+        // PHẦN C: GIỌNG ĐỌC ONLINE (TÙY CHỌN — TÁCH RIÊNG HOÀN TOÀN VỚI BỘ ĐỌC TRÊN THIẾT BỊ)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Giọng đọc Online (tùy chọn)", fontWeight = FontWeight.SemiBold)
+                Text("3. Giọng đọc Online (tùy chọn, dùng API riêng)", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("google" to "Google Cloud", "azure" to "Azure Speech").forEach { (id, label) ->
                         FilterChip(
                             selected = provider == id,
-                            onClick = { clickSound(); provider = id },
+                            onClick = { clickSound(); provider = id; onlineVoices = emptyList(); selectedOnlineVoice = "" },
                             label = { Text(label) }
                         )
                     }
@@ -198,11 +365,15 @@ fun SettingsScreen(
                             status = "Lỗi lưu khóa: ${t.message}"
                         }
                     })
-                    ClickOutlinedButton(text = "Kiểm tra giọng", onClick = {
-                        status = "Đang tải danh sách giọng..."
+                    ClickOutlinedButton(text = "Tải giọng Online", onClick = {
+                        status = "Đang tải danh sách giọng Online..."
                         scope.launch {
                             try {
-                                val list = onlineConfig.fetchVoices(provider)
+                                val list = onlineConfig.fetchVoices(provider).map { v -> "${v.label} (${v.id})" }
+                                onlineVoices = list
+                                if (selectedOnlineVoice.isBlank() && list.isNotEmpty()) {
+                                    selectedOnlineVoice = list.first()
+                                }
                                 status = "Kết nối thành công: ${list.size} giọng tiếng Việt."
                                 usage = onlineConfig.getUsageChars()
                             } catch (t: Throwable) {
@@ -211,8 +382,59 @@ fun SettingsScreen(
                         }
                     })
                 }
+                if (onlineVoices.isNotEmpty()) {
+                    SettingsDropdownButton(
+                        label = "Giọng Online",
+                        selectedText = selectedOnlineVoice.ifBlank { onlineVoices.first() },
+                        options = onlineVoices.map { it to it },
+                        onSelect = { selectedOnlineVoice = it }
+                    )
+                }
                 Text("Ký tự đã dùng tháng này: $usage", style = MaterialTheme.typography.bodySmall)
                 Text(status, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        // PHẦN D: SÁCH & TRUYỆN ĐÃ NGHE (chỉ lưu sách & truyện; Báo, Văn bản, Trang web không lưu)
+        if (listenedBooksStore != null) {
+            var listenedBooks by remember { mutableStateOf(listenedBooksStore.list()) }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("4. Sách & truyện đã nghe (${listenedBooks.size})", fontWeight = FontWeight.SemiBold)
+                    if (listenedBooks.isEmpty()) {
+                        Text(
+                            "Chưa có sách hoặc truyện nào. Báo, văn bản và trang web không được lưu.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        listenedBooks.forEach { bk ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(bk.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        "${bk.sourceLabel} · ${bk.lastChapterTitle} (${bk.lastChapterIndex + 1}/${bk.totalChapters}) · đã nghe ${bk.heardChapters.size} chương",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                OutlinedButton(onClick = {
+                                    clickSound()
+                                    listenedBooksStore.remove(bk.key)
+                                    listenedBooks = listenedBooksStore.list()
+                                }) {
+                                    Text("Xóa")
+                                }
+                            }
+                        }
+                        ClickOutlinedButton(text = "Xóa tất cả sách đã nghe", onClick = {
+                            listenedBooksStore.clearAll()
+                            listenedBooks = emptyList()
+                        })
+                    }
+                }
             }
         }
     }

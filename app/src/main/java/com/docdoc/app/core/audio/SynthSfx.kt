@@ -3,74 +3,213 @@ package com.docdoc.app
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Tổng hợp âm thanh offline thuần Android bằng AudioTrack (thay thế www/sfx.js).
- * - Không cần tệp MP3/WAV kèm theo, không dùng rung.
- * - Hỗ trợ: chuông đồng Tây Tạng cho La bàn 8 hướng & tiếng tung đồng xu cho Kinh Dịch.
+ * Tổng hợp âm thanh chuông xoay đồng & đồng xu offline thuần Android bằng AudioTrack.
+ * Khớp 100% thông số www/sfx.js:
+ * - Tứ Chính (Bắc, Đông, Nam, Tây): 1 tiếng chuông tròn ngân.
+ * - Tứ Duy (Đông Bắc, Đông Nam, Tây Nam, Tây Bắc): 2 tiếng lướt cách nhau 95 ms.
+ * - Tiếng gõ dùi mềm chạm thành chuông (mallet attack).
+ * - Cảnh báo Đại Không Vong: 2 tiếng chuông đồng trầm đục rõ rệt (196 Hz -> 174,61 Hz).
+ * - Chống chồng tiếng khi xoay la bàn nhanh bằng bộ đếm thế hệ & ngắt AudioTrack cũ.
  */
 object SynthSfx {
     private const val SAMPLE_RATE = 22_050
 
-    fun playSingingBowl(baseFreqHz: Double = 288.0, durationMs: Int = 950, volume: Float = 0.35f) {
-        thread(isDaemon = true, name = "sfx-bowl") {
-            val totalSamples = (SAMPLE_RATE * (durationMs / 1000.0)).toInt().coerceAtLeast(1)
-            val pcm = ShortArray(totalSamples)
-            val harmonics = listOf(1.0 to 0.55, 2.71 to 0.25, 4.92 to 0.14, 6.23 to 0.06)
-            for (i in 0 until totalSamples) {
-                val t = i.toDouble() / SAMPLE_RATE
-                val attack = (t / 0.012).coerceAtMost(1.0)
-                val env = attack * exp(-t * 3.4)
-                var sample = 0.0
-                for ((mult, amp) in harmonics) {
-                    sample += amp * sin(2.0 * PI * baseFreqHz * mult * t)
+    private data class DirectionProfile(
+        val name: String,
+        val freqs: DoubleArray,
+        val durSec: Double,
+        val detuneHz: Double
+    )
+
+    private data class BowlPartial(
+        val ratio: Double,
+        val amp: Double,
+        val decayMul: Double,
+        val beat: Boolean
+    )
+
+    private val DIRECTION_PROFILES = arrayOf(
+        DirectionProfile("Bắc",      doubleArrayOf(329.63),         0.62, 1.15), // Mi4 trầm ấm (1 tiếng)
+        DirectionProfile("Đông Bắc", doubleArrayOf(329.63, 440.00), 0.30, 1.35), // lướt Bắc -> Đông (2 tiếng)
+        DirectionProfile("Đông",     doubleArrayOf(440.00),         0.56, 1.40), // La4 sáng rõ (1 tiếng)
+        DirectionProfile("Đông Nam", doubleArrayOf(440.00, 587.33), 0.30, 1.55), // lướt Đông -> Nam (2 tiếng)
+        DirectionProfile("Nam",      doubleArrayOf(587.33),         0.54, 1.65), // Rê5 ấm cao (1 tiếng)
+        DirectionProfile("Tây Nam",  doubleArrayOf(587.33, 659.25), 0.30, 1.75), // lướt Nam -> Tây (2 tiếng)
+        DirectionProfile("Tây",      doubleArrayOf(659.25),         0.52, 1.85), // Mi5 thanh gọn (1 tiếng)
+        DirectionProfile("Tây Bắc",  doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // lướt Tây -> trầm (2 tiếng)
+    )
+
+    private val BOWL_PARTIALS = listOf(
+        BowlPartial(1.00, 0.52, 1.00, beat = true),
+        BowlPartial(2.71, 0.24, 0.68, beat = false),
+        BowlPartial(4.92, 0.14, 0.45, beat = false),
+        BowlPartial(6.23, 0.10, 0.32, beat = false)
+    )
+
+    private val WARN_PARTIALS = listOf(
+        BowlPartial(1.00, 1.00, 1.00, beat = true),
+        BowlPartial(2.38, 0.32, 0.55, beat = false)
+    )
+
+    private val playGen = AtomicInteger(0)
+    private val activeTrack = AtomicReference<AudioTrack?>(null)
+
+    private fun mixSingingBowl(
+        buf: DoubleArray,
+        baseFreqHz: Double,
+        startSec: Double,
+        durSec: Double,
+        gainPeak: Double,
+        detuneHz: Double,
+        partials: List<BowlPartial> = BOWL_PARTIALS
+    ) {
+        val startIdx = (startSec * SAMPLE_RATE).toInt().coerceAtLeast(0)
+        val durSamples = (durSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
+        val endIdx = min(buf.size, startIdx + durSamples + (0.04 * SAMPLE_RATE).toInt())
+
+        // Tiếng gõ dùi mềm chạm thành chuông đồng
+        val malletSamples = min(buf.size - startIdx, (0.032 * SAMPLE_RATE).toInt())
+        for (k in 0 until malletSamples) {
+            val t = k.toDouble() / SAMPLE_RATE
+            val malletEnv = exp(-t * 140.0)
+            val malletTone = sin(2.0 * PI * min(2200.0, baseFreqHz * 2.2) * t)
+            val malletNoise = (Random.nextDouble() * 2.0 - 1.0) * 0.25
+            buf[startIdx + k] += (malletTone * 0.65 + malletNoise) * malletEnv * gainPeak * 0.32
+        }
+
+        // Bội âm chuông xoay đồng với độ ngân & nhịp phách (beating) tự nhiên
+        for (i in startIdx until endIdx) {
+            val dt = (i - startIdx).toDouble() / SAMPLE_RATE
+            var sum = 0.0
+            for (p in partials) {
+                val pDur = durSec * p.decayMul
+                if (dt > pDur + 0.03) continue
+                val fBase = baseFreqHz * p.ratio
+                val attack = (dt / 0.008).coerceAtMost(1.0)
+                val decay = exp(-dt * (3.6 / p.decayMul.coerceAtLeast(0.25)))
+                val env = attack * decay
+                val osc = if (p.beat) {
+                    0.5 * (sin(2.0 * PI * fBase * dt) + sin(2.0 * PI * (fBase + detuneHz) * dt))
+                } else {
+                    sin(2.0 * PI * fBase * dt)
                 }
-                val v = (sample * env * volume * Short.MAX_VALUE).toInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                pcm[i] = v.toShort()
+                sum += osc * env * p.amp
             }
-            playPcmMono(pcm)
+            buf[i] += sum * gainPeak
         }
     }
 
-    fun playCompassDirectionChime(directionIndex: Int) {
-        // 8 tần số Ngũ cung ấm cho 8 hướng Bắc -> Tây Bắc
-        val freqs = doubleArrayOf(261.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66)
-        val f = freqs[((directionIndex % 8) + 8) % 8]
-        playSingingBowl(baseFreqHz = f, durationMs = 700, volume = 0.28f)
+    private fun toPcm16(buf: DoubleArray): ShortArray {
+        val pcm = ShortArray(buf.size)
+        for (i in buf.indices) {
+            val v = (buf[i] * Short.MAX_VALUE).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            pcm[i] = v.toShort()
+        }
+        return pcm
     }
 
+    fun playSingingBowl(baseFreqHz: Double = 329.63, durationMs: Int = 620, volume: Float = 0.32f) {
+        val durSec = (durationMs / 1000.0).coerceIn(0.15, 2.5)
+        val gen = playGen.incrementAndGet()
+        thread(isDaemon = true, name = "sfx-bowl") {
+            val totalSamples = (SAMPLE_RATE * (durSec + 0.08)).toInt()
+            val buf = DoubleArray(totalSamples)
+            mixSingingBowl(buf, baseFreqHz, 0.0, durSec, volume.toDouble(), 1.25)
+            playPcmMono(toPcm16(buf), gen)
+        }
+    }
+
+    /** Chuông xoay đồng theo 8 hướng: Tứ Chính 1 tiếng, Tứ Duy 2 tiếng lướt cách nhau 95 ms. */
+    fun playCompassDirectionChime(directionIndex: Int) {
+        val idx = ((directionIndex % 8) + 8) % 8
+        val prof = DIRECTION_PROFILES[idx]
+        val gen = playGen.incrementAndGet()
+        thread(isDaemon = true, name = "sfx-dir-$idx") {
+            val totalSec = (prof.freqs.size - 1) * 0.095 + prof.durSec + 0.12
+            val buf = DoubleArray((SAMPLE_RATE * totalSec).toInt())
+            prof.freqs.forEachIndexed { i, freq ->
+                mixSingingBowl(
+                    buf = buf,
+                    baseFreqHz = freq,
+                    startSec = i * 0.095,
+                    durSec = prof.durSec,
+                    gainPeak = 0.34,
+                    detuneHz = prof.detuneHz,
+                    partials = BOWL_PARTIALS
+                )
+            }
+            playPcmMono(toPcm16(buf), gen)
+        }
+    }
+
+    /** Cảnh báo Đại Không Vong: hai tiếng chuông đồng trầm đục rõ rệt (196 Hz -> 174,61 Hz). */
+    fun playWarningTone() {
+        val gen = playGen.incrementAndGet()
+        thread(isDaemon = true, name = "sfx-warn") {
+            val totalSec = 0.17 + 0.36 + 0.12
+            val buf = DoubleArray((SAMPLE_RATE * totalSec).toInt())
+            mixSingingBowl(buf, 196.0,  0.0,  0.28, 0.32, 2.2, WARN_PARTIALS)
+            mixSingingBowl(buf, 174.61, 0.17, 0.36, 0.32, 2.4, WARN_PARTIALS)
+            playPcmMono(toPcm16(buf), gen)
+        }
+    }
+
+    /** Chuỗi lắc 3 đồng xu kim loại khi gieo quẻ Kinh Dịch. */
     fun playCoinToss() {
+        val gen = playGen.incrementAndGet()
         thread(isDaemon = true, name = "sfx-coin") {
-            val totalSamples = (SAMPLE_RATE * 0.42).toInt()
-            val pcm = ShortArray(totalSamples)
-            val hits = listOf(0.0 to 2150.0, 0.11 to 2680.0, 0.23 to 3120.0)
+            val totalSamples = (SAMPLE_RATE * 0.45).toInt()
+            val buf = DoubleArray(totalSamples)
+            val hits = listOf(
+                0.00 to 2450.0,
+                0.06 to 2980.0,
+                0.12 to 2680.0,
+                0.19 to 3150.0,
+                0.26 to 2550.0,
+                0.33 to 2860.0
+            )
             for (i in 0 until totalSamples) {
                 val t = i.toDouble() / SAMPLE_RATE
                 var sample = 0.0
                 for ((start, freq) in hits) {
                     val dt = t - start
-                    if (dt >= 0.0) {
+                    if (dt >= 0.0 && dt < 0.18) {
                         val env = exp(-dt * 28.0)
-                        val shimmer = sin(2.0 * PI * freq * dt) + 0.45 * sin(2.0 * PI * freq * 1.63 * dt)
-                        val noise = (Random.nextDouble() * 2.0 - 1.0) * 0.12 * exp(-dt * 55.0)
-                        sample += env * (shimmer * 0.4 + noise)
+                        val shimmer = sin(2.0 * PI * freq * dt) +
+                            0.45 * sin(2.0 * PI * freq * 2.13 * dt) +
+                            0.25 * sin(2.0 * PI * freq * 3.47 * dt)
+                        val noise = (Random.nextDouble() * 2.0 - 1.0) * 0.10 * exp(-dt * 55.0)
+                        sample += env * (shimmer * 0.22 + noise)
                     }
                 }
-                val v = (sample * 0.35 * Short.MAX_VALUE).toInt()
-                    .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                pcm[i] = v.toShort()
+                buf[i] = sample * 0.55
             }
-            playPcmMono(pcm)
+            playPcmMono(toPcm16(buf), gen)
         }
     }
 
-    private fun playPcmMono(pcm: ShortArray) {
+    private fun stopCurrentTrack() {
+        val prev = activeTrack.getAndSet(null) ?: return
+        try { prev.pause() } catch (_: Throwable) {}
+        try { prev.flush() } catch (_: Throwable) {}
+        try { prev.stop() } catch (_: Throwable) {}
+        try { prev.release() } catch (_: Throwable) {}
+    }
+
+    private fun playPcmMono(pcm: ShortArray, gen: Int) {
+        if (gen != playGen.get()) return
+        stopCurrentTrack()
         val bytes = pcm.size * 2
         val track = try {
             AudioTrack.Builder()
@@ -93,14 +232,28 @@ object SynthSfx {
         } catch (_: Throwable) {
             return
         }
+        if (gen != playGen.get()) {
+            try { track.release() } catch (_: Throwable) {}
+            return
+        }
+        activeTrack.set(track)
         try {
             track.write(pcm, 0, pcm.size)
             track.play()
-            Thread.sleep((pcm.size * 1000L / SAMPLE_RATE) + 80L)
+            val totalWaitMs = (pcm.size * 1000L / SAMPLE_RATE) + 60L
+            var waited = 0L
+            while (waited < totalWaitMs && gen == playGen.get()) {
+                Thread.sleep(25L)
+                waited += 25L
+            }
         } catch (_: Throwable) {
         } finally {
-            try { track.stop() } catch (_: Throwable) {}
-            try { track.release() } catch (_: Throwable) {}
+            if (activeTrack.compareAndSet(track, null)) {
+                try { track.stop() } catch (_: Throwable) {}
+                try { track.release() } catch (_: Throwable) {}
+            } else {
+                try { track.release() } catch (_: Throwable) {}
+            }
         }
     }
 }

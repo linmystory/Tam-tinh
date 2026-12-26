@@ -1,12 +1,50 @@
 package com.docdoc.app
 
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
+
+data class LunarDate(
+    val day: Int,
+    val month: Int,
+    val year: Int,
+    val leap: Boolean,
+    val jd: Int
+)
+
+data class DayAlmanacInfo(
+    val lunar: LunarDate,
+    val yearCanChi: String,
+    val monthCanChi: String,
+    val dayCanChi: String,
+    val hourCanChi: String,
+    val yearCanIdx: Int,
+    val yearChiIdx: Int,
+    val dayCanIdx: Int,
+    val dayChiIdx: Int,
+    val dayNapAm: String,
+    val dayElement: String,
+    val yearNapAm: String,
+    val yearElement: String,
+    val tietKhi24: String,
+    val trucName: String,
+    val star28Name: String,
+    val star28Nature: String,
+    val lucDieuName: String,
+    val gioHoangDao: List<String>
+)
+
 /**
- * Công thức Lịch pháp & Xem tuổi cổ học thuần Android (chuyển từ www/tuvi.js & www/tuvi_guide.js).
+ * Công thức Lịch pháp & Xem tuổi cổ học thuần Android (Hồ Ngọc Đức, UTC+7).
+ * Chuyển nguyên văn 100% từ www/tuvi.js & www/tuvi_guide.js.
  */
 object LunarCalendar {
     val CAN = listOf("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
     val CHI = listOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
-
+    val HOUR_RANGES = listOf(
+        "23h–1h", "1h–3h", "3h–5h", "5h–7h", "7h–9h", "9h–11h",
+        "11h–13h", "13h–15h", "15h–17h", "17h–19h", "19h–21h", "21h–23h"
+    )
     private val HOANG_OC = listOf(
         "Nhất Cát (Tốt)",
         "Nhì Nghi (Tốt)",
@@ -15,11 +53,244 @@ object LunarCalendar {
         "Ngũ Thọ Tử (Xấu)",
         "Lục Hoang Ốc (Xấu)"
     )
+    private val TRUC_12 = listOf(
+        "Kiến", "Trừ", "Mãn", "Bình", "Định", "Chấp",
+        "Phá", "Nguy", "Thành", "Thu", "Khai", "Bế"
+    )
+    private val LUC_DIEU_6 = listOf(
+        "Đại An", "Lưu Niên", "Tốc Hỷ", "Xích Khẩu", "Tiểu Cát", "Không Vong"
+    )
+    private val TIET_KHI_24 = listOf(
+        "Xuân phân", "Thanh minh", "Cốc vũ", "Lập hạ", "Tiểu mãn", "Mang chủng",
+        "Hạ chí", "Tiểu thử", "Đại thử", "Lập thu", "Xử thử", "Bạch lộ",
+        "Thu phân", "Hàn lộ", "Sương giáng", "Lập đông", "Tiểu tuyết", "Đại tuyết",
+        "Đông chí", "Tiểu hàn", "Đại hàn", "Lập xuân", "Vũ thủy", "Kinh trập"
+    )
+    private val STARS_28 = listOf(
+        "Giác" to "Cát", "Cang" to "Hung", "Đê" to "Hung", "Phòng" to "Cát",
+        "Tâm" to "Hung", "Vĩ" to "Cát", "Cơ" to "Cát", "Đẩu" to "Cát",
+        "Ngưu" to "Hung", "Nữ" to "Hung", "Hư" to "Hung", "Nguy" to "Hung",
+        "Thất" to "Cát", "Bích" to "Cát", "Khuê" to "Hung", "Lâu" to "Cát",
+        "Vị" to "Cát", "Mão" to "Hung", "Tất" to "Cát", "Chủy" to "Hung",
+        "Sâm" to "Cát", "Tỉnh" to "Cát", "Quỷ" to "Hung", "Liễu" to "Hung",
+        "Tinh" to "Hung", "Trương" to "Cát", "Dực" to "Hung", "Chẩn" to "Cát"
+    )
+    private val NAP_AM_30 = listOf(
+        "Hải Trung Kim" to "Kim", "Lư Trung Hỏa" to "Hỏa", "Đại Lâm Mộc" to "Mộc",
+        "Lộ Bàng Thổ" to "Thổ", "Kiếm Phong Kim" to "Kim", "Sơn Đầu Hỏa" to "Hỏa",
+        "Giản Hạ Thủy" to "Thủy", "Thành Đầu Thổ" to "Thổ", "Bạch Lạp Kim" to "Kim",
+        "Dương Liễu Mộc" to "Mộc", "Tuyền Trung Thủy" to "Thủy", "Ốc Thượng Thổ" to "Thổ",
+        "Tích Lịch Hỏa" to "Hỏa", "Tùng Bách Mộc" to "Mộc", "Trường Lưu Thủy" to "Thủy",
+        "Sa Trung Kim" to "Kim", "Sơn Hạ Hỏa" to "Hỏa", "Bình Địa Mộc" to "Mộc",
+        "Bích Thượng Thổ" to "Thổ", "Kim Bạch Kim" to "Kim", "Phú Đăng Hỏa" to "Hỏa",
+        "Thiên Hà Thủy" to "Thủy", "Đại Trạch Thổ" to "Thổ", "Thoa Xuyến Kim" to "Kim",
+        "Tang Đố Mộc" to "Mộc", "Đại Khê Thủy" to "Thủy", "Sa Trung Thổ" to "Thổ",
+        "Thiên Thượng Hỏa" to "Hỏa", "Thạch Lựu Mộc" to "Mộc", "Đại Hải Thủy" to "Thủy"
+    )
+
+    fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
+        val a = (14 - mm) / 12
+        val y = yy + 4800 - a
+        val m = mm + 12 * a - 3
+        var jd = dd + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045
+        if (jd < 2299161) {
+            jd = dd + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083
+        }
+        return jd
+    }
+
+    private fun getNewMoonDay(k: Int, tz: Double): Int {
+        val t = k / 1236.85
+        val t2 = t * t
+        val t3 = t2 * t
+        val dr = PI / 180.0
+        var jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3
+        jd1 += 0.00033 * sin((166.56 + 132.87 * t - 0.009173 * t2) * dr)
+        val m = 359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3
+        val mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3
+        val f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3
+        var c1 = (0.1734 - 0.000393 * t) * sin(m * dr) + 0.0021 * sin(2 * dr * m)
+        c1 = c1 - 0.4068 * sin(mpr * dr) + 0.0161 * sin(dr * 2 * mpr)
+        c1 -= 0.0004 * sin(dr * 3 * mpr)
+        c1 = c1 + 0.0104 * sin(dr * 2 * f) - 0.0051 * sin(dr * (m + mpr))
+        c1 = c1 - 0.0074 * sin(dr * (m - mpr)) + 0.0004 * sin(dr * (2 * f + m))
+        c1 = c1 - 0.0004 * sin(dr * (2 * f - m)) - 0.0006 * sin(dr * (2 * f + mpr))
+        c1 = c1 + 0.0010 * sin(dr * (2 * f - mpr)) + 0.0005 * sin(dr * (2 * mpr + m))
+        val deltat = if (t < -11.0) {
+            0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
+        } else {
+            -0.000278 + 0.000265 * t + 0.000262 * t2
+        }
+        return floor(jd1 + c1 - deltat + 0.5 + tz / 24.0).toInt()
+    }
+
+    private fun getSunLongitudeDeg(jdn: Int, tz: Double = 7.0): Double {
+        val t = (jdn - 2451545.5 - tz / 24.0) / 36525.0
+        val t2 = t * t
+        val dr = PI / 180.0
+        val m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2
+        val l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2
+        var dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * sin(dr * m)
+        dl += (0.019993 - 0.000101 * t) * sin(dr * 2 * m) + 0.000290 * sin(dr * 3 * m)
+        var deg = l0 + dl
+        deg -= 360.0 * floor(deg / 360.0)
+        return deg
+    }
+
+    private fun getSunLongitude(jdn: Int, tz: Double): Int {
+        val deg = getSunLongitudeDeg(jdn, tz)
+        return floor(deg / 30.0).toInt()
+    }
+
+    private fun getLunarMonth11(yy: Int, tz: Double): Int {
+        val off = jdFromDate(31, 12, yy) - 2415021
+        val k = floor(off / 29.530588853).toInt()
+        var nm = getNewMoonDay(k, tz)
+        if (getSunLongitude(nm, tz) >= 9) nm = getNewMoonDay(k - 1, tz)
+        return nm
+    }
+
+    private fun getLeapMonthOffset(a11: Int, tz: Double): Int {
+        val k = floor((a11 - 2415021.076998695) / 29.530588853 + 0.5).toInt()
+        var last: Int
+        var i = 1
+        var arc = getSunLongitude(getNewMoonDay(k + i, tz), tz)
+        do {
+            last = arc
+            i++
+            arc = getSunLongitude(getNewMoonDay(k + i, tz), tz)
+        } while (arc != last && i < 14)
+        return i - 1
+    }
+
+    fun solarToLunar(dd: Int, mm: Int, yy: Int, tz: Double = 7.0): LunarDate {
+        val dayNumber = jdFromDate(dd, mm, yy)
+        val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
+        var monthStart = getNewMoonDay(k + 1, tz)
+        if (monthStart > dayNumber) monthStart = getNewMoonDay(k, tz)
+        var a11 = getLunarMonth11(yy, tz)
+        var b11 = a11
+        var lunarYear: Int
+        if (a11 >= monthStart) {
+            lunarYear = yy
+            a11 = getLunarMonth11(yy - 1, tz)
+        } else {
+            lunarYear = yy + 1
+            b11 = getLunarMonth11(yy + 1, tz)
+        }
+        val lunarDay = dayNumber - monthStart + 1
+        val diff = floor((monthStart - a11) / 29.0).toInt()
+        var lunarLeap = false
+        var lunarMonth = diff + 11
+        if (b11 - a11 > 365) {
+            val leapMonthDiff = getLeapMonthOffset(a11, tz)
+            if (diff >= leapMonthDiff) {
+                lunarMonth = diff + 10
+                if (diff == leapMonthDiff) lunarLeap = true
+            }
+        }
+        if (lunarMonth > 12) lunarMonth -= 12
+        if (lunarMonth >= 11 && diff < 4) lunarYear -= 1
+        return LunarDate(lunarDay, lunarMonth, lunarYear, lunarLeap, dayNumber)
+    }
 
     fun canIndex(year: Int): Int = (((year + 6) % 10) + 10) % 10
     fun chiIndex(year: Int): Int = (((year + 8) % 12) + 12) % 12
-
     fun canChiYear(year: Int): String = "${CAN[canIndex(year)]} ${CHI[chiIndex(year)]}"
+
+    fun napAmOfYear(lunarYear: Int): Pair<String, String> {
+        val cycle60 = (((lunarYear - 4) % 60) + 60) % 60
+        return NAP_AM_30[cycle60 / 2]
+    }
+
+    fun napAmOfDay(jdn: Int): Pair<String, String> {
+        val cycle60 = (((jdn + 49) % 60) + 60) % 60
+        return NAP_AM_30[cycle60 / 2]
+    }
+
+    fun monthCanChi(lunarMonth: Int, yearCanIdx: Int): String {
+        val canIdx = (((yearCanIdx * 2 + 2) + (lunarMonth - 1)) % 10 + 10) % 10
+        val chiIdx = (lunarMonth + 1) % 12
+        return "${CAN[canIdx]} ${CHI[chiIdx]}"
+    }
+
+    fun dayCanChiPair(jdn: Int): Pair<Int, Int> {
+        val canIdx = (((jdn + 9) % 10) + 10) % 10
+        val chiIdx = (((jdn + 1) % 12) + 12) % 12
+        return canIdx to chiIdx
+    }
+
+    fun hourCanChi(hourChiIdx: Int, dayCanIdx: Int): String {
+        val safeHour = ((hourChiIdx % 12) + 12) % 12
+        val canIdx = (((dayCanIdx % 5) * 2 + safeHour) % 10 + 10) % 10
+        return "${CAN[canIdx]} ${CHI[safeHour]}"
+    }
+
+    fun lucDieuOf(lunarMonth: Int, lunarDay: Int): String {
+        val idx = (((lunarMonth - 1) + (lunarDay - 1)) % 6 + 6) % 6
+        return LUC_DIEU_6[idx]
+    }
+
+    fun gioHoangDao(dayChiIdx: Int): List<String> {
+        val start = (((dayChiIdx - 2) + 12) % 6) * 2
+        val offsets = listOf(0, 1, 4, 5, 7, 10)
+        return offsets.map { (start + it) % 12 }.sorted().map { "${CHI[it]} (${HOUR_RANGES[it]})" }
+    }
+
+    fun evaluateDay(dd: Int, mm: Int, yy: Int, hourChiIdx: Int = 0): DayAlmanacInfo {
+        val lunar = solarToLunar(dd, mm, yy, 7.0)
+        val yCan = canIndex(lunar.year)
+        val yChi = chiIndex(lunar.year)
+        val (dCan, dChi) = dayCanChiPair(lunar.jd)
+        val deg = getSunLongitudeDeg(lunar.jd, 7.0)
+        val termMonthIdx = floor(((deg + 45.0) % 360.0) / 30.0).toInt()
+        val monthBranchIdx = (termMonthIdx + 2) % 12
+        val tiet24 = TIET_KHI_24[floor(deg / 15.0).toInt() % 24]
+        val trucIdx = (dChi - monthBranchIdx + 12) % 12
+        val starIdx = (((lunar.jd - 2461401 + 16) % 28) + 28) % 28 // 26/12/2026 (JDN 2461401) = Vị Thổ Trĩ (Cát, index 16)
+        val (starName, starNature) = STARS_28[starIdx]
+        val (yNapAm, yElem) = napAmOfYear(lunar.year)
+        val (dNapAm, dElem) = napAmOfDay(lunar.jd)
+        return DayAlmanacInfo(
+            lunar = lunar,
+            yearCanChi = "${CAN[yCan]} ${CHI[yChi]}",
+            monthCanChi = monthCanChi(lunar.month, yCan),
+            dayCanChi = "${CAN[dCan]} ${CHI[dChi]}",
+            hourCanChi = hourCanChi(hourChiIdx, dCan),
+            yearCanIdx = yCan,
+            yearChiIdx = yChi,
+            dayCanIdx = dCan,
+            dayChiIdx = dChi,
+            dayNapAm = dNapAm,
+            dayElement = dElem,
+            yearNapAm = yNapAm,
+            yearElement = yElem,
+            tietKhi24 = tiet24,
+            trucName = TRUC_12[trucIdx],
+            star28Name = starName,
+            star28Nature = starNature,
+            lucDieuName = lucDieuOf(lunar.month, lunar.day),
+            gioHoangDao = gioHoangDao(dChi)
+        )
+    }
+
+    /** Tính số Quái (Cung Phi Bát Trạch) từ năm sinh âm lịch và giới tính. */
+    fun kuaNumber(lunarYear: Int, isMale: Boolean): Int {
+        var s = lunarYear.toString().filter(Char::isDigit).sumOf { it - '0' }
+        while (s >= 10) {
+            s = s.toString().sumOf { it - '0' }
+        }
+        val k = if (isMale) {
+            var r = 11 - s
+            while (r > 9) r -= 9
+            if (r == 5) 2 else r
+        } else {
+            var r = 4 + s
+            while (r > 9) r -= 9
+            if (r == 5) 8 else r
+        }
+        return if (k == 0) 9 else k
+    }
 
     /** Tuổi mụ (tuổi âm). */
     fun tuoiMu(birthYear: Int, targetYear: Int): Int = (targetYear - birthYear) + 1
@@ -33,7 +304,7 @@ object LunarCalendar {
         else -> null
     }
 
-    /** Kiểm tra Hoang Ốc đúng phép đếm vòng 6 cung (đã sửa lỗi công thức từ v5.4.x). */
+    /** Kiểm tra Hoang Ốc đúng phép đếm vòng 6 cung. */
     fun checkHoangOc(tuoiMu: Int): String {
         val chuc = (tuoiMu / 10).coerceAtLeast(1)
         val donVi = tuoiMu % 10
@@ -51,5 +322,12 @@ object LunarCalendar {
             5, 9, 1 -> tChi in listOf(11, 0, 1)  // Tỵ - Dậu - Sửu -> Hợi - Tý - Sửu
             else -> tChi in listOf(5, 6, 7)      // Hợi - Mão - Mùi -> Tỵ - Ngọ - Mùi
         }
+    }
+
+    fun maxDaysInMonth(month: Int, year: Int): Int = when (month) {
+        1, 3, 5, 7, 8, 10, 12 -> 31
+        4, 6, 9, 11 -> 30
+        2 -> if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) 29 else 28
+        else -> 30
     }
 }
