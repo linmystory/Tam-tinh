@@ -18,10 +18,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Thiết lập Gradle 9.9.4
+      - name: Đọc phiên bản Gradle từ gradle-wrapper.properties
+        id: gradle_ver
+        run: |
+          ver=$(grep -E '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | sed -E 's/.*gradle-([0-9]+\.[0-9]+(\.[0-9]+)?)-(bin|all)\.zip.*/\1/')
+          if [ -z "$ver" ]; then
+            echo "Không đọc được phiên bản Gradle từ gradle/wrapper/gradle-wrapper.properties" >&2
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "Phiên bản Gradle phát hiện: $ver"
+
+      - name: Thiết lập Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: "9.9.4"
+          gradle-version: ${{ steps.gradle_ver.outputs.version }}
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
