@@ -1,0 +1,72 @@
+name: Tự động giải nén ZIP
+
+on:
+  push:
+    paths:
+      - "*.zip"
+      - "*.ZIP"
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Đường dẫn tệp ZIP (để trống = tự tìm ở thư mục gốc)"
+        required: false
+        default: ""
+      sync_mode:
+        description: "Xử lý file dư trong repo"
+        type: choice
+        options:
+          - xoa
+          - xem-truoc
+          - khong
+        default: xoa
+      force_delete:
+        description: "Cho phép xoá hàng loạt nếu vượt ngưỡng an toàn"
+        type: boolean
+        default: false
+      delete_zip:
+        description: "Xoá tệp ZIP sau khi giải nén thành công"
+        type: boolean
+        default: true
+      delete_old_zips:
+        description: "Xoá các tệp ZIP cũ còn sót ở thư mục gốc"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: giai-nen-zip
+  cancel-in-progress: false
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.REPO_PAT || github.token }}
+
+      - name: Giải nén tệp ZIP và đồng bộ mã nguồn
+        env:
+          REPO_PAT: ${{ secrets.REPO_PAT }}
+          INPUT_ZIP_PATH: ${{ inputs.zip_path }}
+          INPUT_SYNC: ${{ inputs.sync_mode || 'xoa' }}
+          INPUT_FORCE_DELETE: ${{ inputs.force_delete || 'false' }}
+          INPUT_DELETE_ZIP: ${{ inputs.delete_zip == '' && 'true' || inputs.delete_zip }}
+          INPUT_DELETE_OLD: ${{ inputs.delete_old_zips == '' && 'true' || inputs.delete_old_zips }}
+        run: python3 scripts/giai_nen_zip.py
+
+      - name: Lưu thay đổi vào repo
+        run: |
+          git config user.name "zip-bot"
+          git config user.email "zip-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi mới."
+            exit 0
+          fi
+          git commit -m "Cập nhật mã nguồn từ tệp ZIP"
+          git pull --rebase && git push

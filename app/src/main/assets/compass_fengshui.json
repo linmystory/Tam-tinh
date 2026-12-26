@@ -1,0 +1,1226 @@
+{
+  "starMeaning": {
+    "Sinh Khí": "Tài lộc, sự nghiệp, vượng khí",
+    "Thiên Y": "Sức khỏe, bình an, gặp quý nhân",
+    "Diên Niên": "Gia đạo hòa thuận, ổn định bền lâu",
+    "Phục Vị": "Tinh thần vững vàng, bình yên, thi cử",
+    "Tuyệt Mệnh": "Hao tài, trắc trở lớn (nên tránh)",
+    "Ngũ Quỷ": "Thị phi, bất hòa, dễ phát sinh rắc rối",
+    "Lục Sát": "Xáo trộn tình cảm, gia đạo kém yên",
+    "Họa Hại": "Việc nhỏ dễ trở ngại, phòng tiểu nhân"
+  },
+  "starDetail": {
+    "Sinh Khí": {
+      "classicName": "Tham Lang",
+      "element": "Mộc",
+      "rank": "Thượng cát (Đại cát)",
+      "meaning": "Chủ về sinh trưởng mạnh, tài lộc dồi dào, công danh hanh thông và quý nhân nâng đỡ. Là cát tinh đứng đầu trong 4 cung tốt của Bát Trạch.",
+      "advice": "Ưu tiên làm hướng cửa chính (Môn), bàn làm việc, phòng khách hoặc hướng bếp nhìn về (tọa hung hướng cát)."
+    },
+    "Thiên Y": {
+      "classicName": "Cự Môn",
+      "element": "Thổ",
+      "rank": "Trung cát (Cát tinh thứ nhì)",
+      "meaning": "Chủ về sức khỏe bền bỉ, tinh thần thư thái, gặp thầy thuốc giỏi hoặc quý nhân giúp đỡ lúc khó khăn, tích lũy tài sản ổn định.",
+      "advice": "Rất tốt cho phòng ngủ người lớn tuổi/chủ nhà (Chủ), cửa chính hoặc hướng bếp quay về."
+    },
+    "Diên Niên": {
+      "classicName": "Vũ Khúc",
+      "element": "Kim",
+      "rank": "Thứ cát (Phước Đức)",
+      "meaning": "Chủ về hòa thuận vợ chồng, gắn kết gia đạo, quan hệ xã giao bền chặt và giữ được nền tảng kinh tế lâu dài.",
+      "advice": "Rất hợp đặt cửa chính, phòng ngủ vợ chồng, phòng khách hoặc khu sinh hoạt chung của gia đình."
+    },
+    "Phục Vị": {
+      "classicName": "Tả Phù",
+      "element": "Mộc",
+      "rank": "Tiểu cát",
+      "meaning": "Chủ về bình ổn, củng cố nội lực, tinh thần vững vàng, thuận lợi cho học hành, thi cử và giữ nếp sống yên ổn.",
+      "advice": "Phù hợp làm hướng bàn học, góc đọc sách, bàn thờ hoặc phòng nghỉ ngơi cần sự tĩnh lặng."
+    },
+    "Họa Hại": {
+      "classicName": "Lộc Tồn",
+      "element": "Thổ",
+      "rank": "Thứ hung (nhẹ nhất trong 4 cung xấu)",
+      "meaning": "Chủ về việc nhỏ hay phát sinh trục trặc, dễ gặp hiểu lầm hoặc tiểu nhân quấy nhiễu, hao tâm tổn sức vặt.",
+      "advice": "Hạn chế mở cửa chính hay đặt đầu giường. Hợp dùng làm tọa bếp (để miệng bếp quay về hướng tốt), kho đồ hoặc khu phụ."
+    },
+    "Lục Sát": {
+      "classicName": "Văn Khúc",
+      "element": "Thủy",
+      "rank": "Thứ hung",
+      "meaning": "Chủ về xáo trộn tình cảm, gia đạo kém yên, dễ bất hòa nội bộ hoặc lo nghĩ mất tập trung.",
+      "advice": "Tránh đặt phòng ngủ vợ chồng hoặc cửa chính. Có thể bố trí làm tọa bếp, nhà vệ sinh hoặc khu vực kỹ thuật/lưu trữ."
+    },
+    "Ngũ Quỷ": {
+      "classicName": "Liêm Trinh",
+      "element": "Hỏa",
+      "rank": "Đại hung",
+      "meaning": "Chủ về tranh chấp, thị phi lớn, dễ xảy ra bất hòa căng thẳng, ảnh hưởng giấc ngủ và tài chính.",
+      "advice": "Không nên mở cửa chính, đặt bàn thờ hay phòng ngủ. Theo Dương Trạch Tam Yếu, hợp đặt tọa bếp (áp chế hung khí) hoặc nhà vệ sinh."
+    },
+    "Tuyệt Mệnh": {
+      "classicName": "Phá Quân",
+      "element": "Kim",
+      "rank": "Đại hung (nặng nhất trong 4 cung xấu)",
+      "meaning": "Chủ về trắc trở lớn về sức khỏe, tài vận và tinh thần bất an nếu sinh hoạt thường xuyên ở hướng này.",
+      "advice": "Kỵ nhất khi làm cửa chính, phòng chủ hoặc bàn thờ. Nên dùng làm tọa bếp (nhìn về hướng cát), kho hoặc khu phụ kín đáo."
+    }
+  },
+  "quaiInfo": [
+    {
+      "dir": "Bắc",
+      "name": "Khảm",
+      "element": "Thủy",
+      "range": "337,5°–22,5°"
+    },
+    {
+      "dir": "Đông Bắc",
+      "name": "Cấn",
+      "element": "Thổ",
+      "range": "22,5°–67,5°"
+    },
+    {
+      "dir": "Đông",
+      "name": "Chấn",
+      "element": "Mộc",
+      "range": "67,5°–112,5°"
+    },
+    {
+      "dir": "Đông Nam",
+      "name": "Tốn",
+      "element": "Mộc",
+      "range": "112,5°–157,5°"
+    },
+    {
+      "dir": "Nam",
+      "name": "Ly",
+      "element": "Hỏa",
+      "range": "157,5°–202,5°"
+    },
+    {
+      "dir": "Tây Nam",
+      "name": "Khôn",
+      "element": "Thổ",
+      "range": "202,5°–247,5°"
+    },
+    {
+      "dir": "Tây",
+      "name": "Đoài",
+      "element": "Kim",
+      "range": "247,5°–292,5°"
+    },
+    {
+      "dir": "Tây Bắc",
+      "name": "Càn",
+      "element": "Kim",
+      "range": "292,5°–337,5°"
+    }
+  ],
+  "sons24": [
+    {
+      "deg": 0,
+      "name": "Tý",
+      "range": "352,5°–7,5°",
+      "meta": {
+        "name": "Tý",
+        "element": "Thủy",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 0,
+        "dir": "Bắc",
+        "quai": {
+          "dir": "Bắc",
+          "name": "Khảm",
+          "element": "Thủy",
+          "range": "337,5°–22,5°"
+        },
+        "pair": {
+          "huong": "Tý",
+          "toa": "Ngọ",
+          "label": "Hướng Tý – Tọa Ngọ"
+        },
+        "meta": {
+          "name": "Tý",
+          "element": "Thủy",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "352,5°–7,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 0° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°).",
+          "Sơn vị: Hướng Tý – Tọa Ngọ · Phạm vi sơn Tý: 352,5°–7,5° · Hành Thủy · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 0° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°). Sơn vị: Hướng Tý – Tọa Ngọ · Phạm vi sơn Tý: 352,5°–7,5° · Hành Thủy · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 15,
+      "name": "Quý",
+      "range": "7,5°–22,5°",
+      "meta": {
+        "name": "Quý",
+        "element": "Thủy",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 15,
+        "dir": "Bắc",
+        "quai": {
+          "dir": "Bắc",
+          "name": "Khảm",
+          "element": "Thủy",
+          "range": "337,5°–22,5°"
+        },
+        "pair": {
+          "huong": "Quý",
+          "toa": "Đinh",
+          "label": "Hướng Quý – Tọa Đinh"
+        },
+        "meta": {
+          "name": "Quý",
+          "element": "Thủy",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "7,5°–22,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 15° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°).",
+          "Sơn vị: Hướng Quý – Tọa Đinh · Phạm vi sơn Quý: 7,5°–22,5° · Hành Thủy · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 15° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°). Sơn vị: Hướng Quý – Tọa Đinh · Phạm vi sơn Quý: 7,5°–22,5° · Hành Thủy · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 30,
+      "name": "Sửu",
+      "range": "22,5°–37,5°",
+      "meta": {
+        "name": "Sửu",
+        "element": "Thổ",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 30,
+        "dir": "Đông Bắc",
+        "quai": {
+          "dir": "Đông Bắc",
+          "name": "Cấn",
+          "element": "Thổ",
+          "range": "22,5°–67,5°"
+        },
+        "pair": {
+          "huong": "Sửu",
+          "toa": "Mùi",
+          "label": "Hướng Sửu – Tọa Mùi"
+        },
+        "meta": {
+          "name": "Sửu",
+          "element": "Thổ",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "22,5°–37,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 30° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°).",
+          "Sơn vị: Hướng Sửu – Tọa Mùi · Phạm vi sơn Sửu: 22,5°–37,5° · Hành Thổ · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 30° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°). Sơn vị: Hướng Sửu – Tọa Mùi · Phạm vi sơn Sửu: 22,5°–37,5° · Hành Thổ · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 45,
+      "name": "Cấn",
+      "range": "37,5°–52,5°",
+      "meta": {
+        "name": "Cấn",
+        "element": "Thổ",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 45,
+        "dir": "Đông Bắc",
+        "quai": {
+          "dir": "Đông Bắc",
+          "name": "Cấn",
+          "element": "Thổ",
+          "range": "22,5°–67,5°"
+        },
+        "pair": {
+          "huong": "Cấn",
+          "toa": "Khôn",
+          "label": "Hướng Cấn – Tọa Khôn"
+        },
+        "meta": {
+          "name": "Cấn",
+          "element": "Thổ",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "37,5°–52,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 45° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°).",
+          "Sơn vị: Hướng Cấn – Tọa Khôn · Phạm vi sơn Cấn: 37,5°–52,5° · Hành Thổ · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 45° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°). Sơn vị: Hướng Cấn – Tọa Khôn · Phạm vi sơn Cấn: 37,5°–52,5° · Hành Thổ · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 60,
+      "name": "Dần",
+      "range": "52,5°–67,5°",
+      "meta": {
+        "name": "Dần",
+        "element": "Mộc",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 60,
+        "dir": "Đông Bắc",
+        "quai": {
+          "dir": "Đông Bắc",
+          "name": "Cấn",
+          "element": "Thổ",
+          "range": "22,5°–67,5°"
+        },
+        "pair": {
+          "huong": "Dần",
+          "toa": "Thân",
+          "label": "Hướng Dần – Tọa Thân"
+        },
+        "meta": {
+          "name": "Dần",
+          "element": "Mộc",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "52,5°–67,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 60° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°).",
+          "Sơn vị: Hướng Dần – Tọa Thân · Phạm vi sơn Dần: 52,5°–67,5° · Hành Mộc · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 60° — Hướng Đông Bắc (Quái Cấn · hành Thổ, dải 22,5°–67,5°). Sơn vị: Hướng Dần – Tọa Thân · Phạm vi sơn Dần: 52,5°–67,5° · Hành Mộc · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 75,
+      "name": "Giáp",
+      "range": "67,5°–82,5°",
+      "meta": {
+        "name": "Giáp",
+        "element": "Mộc",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 75,
+        "dir": "Đông",
+        "quai": {
+          "dir": "Đông",
+          "name": "Chấn",
+          "element": "Mộc",
+          "range": "67,5°–112,5°"
+        },
+        "pair": {
+          "huong": "Giáp",
+          "toa": "Canh",
+          "label": "Hướng Giáp – Tọa Canh"
+        },
+        "meta": {
+          "name": "Giáp",
+          "element": "Mộc",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "67,5°–82,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 75° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°).",
+          "Sơn vị: Hướng Giáp – Tọa Canh · Phạm vi sơn Giáp: 67,5°–82,5° · Hành Mộc · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 75° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°). Sơn vị: Hướng Giáp – Tọa Canh · Phạm vi sơn Giáp: 67,5°–82,5° · Hành Mộc · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 90,
+      "name": "Mão",
+      "range": "82,5°–97,5°",
+      "meta": {
+        "name": "Mão",
+        "element": "Mộc",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 90,
+        "dir": "Đông",
+        "quai": {
+          "dir": "Đông",
+          "name": "Chấn",
+          "element": "Mộc",
+          "range": "67,5°–112,5°"
+        },
+        "pair": {
+          "huong": "Mão",
+          "toa": "Dậu",
+          "label": "Hướng Mão – Tọa Dậu"
+        },
+        "meta": {
+          "name": "Mão",
+          "element": "Mộc",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "82,5°–97,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 90° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°).",
+          "Sơn vị: Hướng Mão – Tọa Dậu · Phạm vi sơn Mão: 82,5°–97,5° · Hành Mộc · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 90° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°). Sơn vị: Hướng Mão – Tọa Dậu · Phạm vi sơn Mão: 82,5°–97,5° · Hành Mộc · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 105,
+      "name": "Ất",
+      "range": "97,5°–112,5°",
+      "meta": {
+        "name": "Ất",
+        "element": "Mộc",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 105,
+        "dir": "Đông",
+        "quai": {
+          "dir": "Đông",
+          "name": "Chấn",
+          "element": "Mộc",
+          "range": "67,5°–112,5°"
+        },
+        "pair": {
+          "huong": "Ất",
+          "toa": "Tân",
+          "label": "Hướng Ất – Tọa Tân"
+        },
+        "meta": {
+          "name": "Ất",
+          "element": "Mộc",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "97,5°–112,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 105° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°).",
+          "Sơn vị: Hướng Ất – Tọa Tân · Phạm vi sơn Ất: 97,5°–112,5° · Hành Mộc · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 105° — Hướng Đông (Quái Chấn · hành Mộc, dải 67,5°–112,5°). Sơn vị: Hướng Ất – Tọa Tân · Phạm vi sơn Ất: 97,5°–112,5° · Hành Mộc · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 120,
+      "name": "Thìn",
+      "range": "112,5°–127,5°",
+      "meta": {
+        "name": "Thìn",
+        "element": "Thổ",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 120,
+        "dir": "Đông Nam",
+        "quai": {
+          "dir": "Đông Nam",
+          "name": "Tốn",
+          "element": "Mộc",
+          "range": "112,5°–157,5°"
+        },
+        "pair": {
+          "huong": "Thìn",
+          "toa": "Tuất",
+          "label": "Hướng Thìn – Tọa Tuất"
+        },
+        "meta": {
+          "name": "Thìn",
+          "element": "Thổ",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "112,5°–127,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 120° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°).",
+          "Sơn vị: Hướng Thìn – Tọa Tuất · Phạm vi sơn Thìn: 112,5°–127,5° · Hành Thổ · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 120° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°). Sơn vị: Hướng Thìn – Tọa Tuất · Phạm vi sơn Thìn: 112,5°–127,5° · Hành Thổ · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 135,
+      "name": "Tốn",
+      "range": "127,5°–142,5°",
+      "meta": {
+        "name": "Tốn",
+        "element": "Mộc",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 135,
+        "dir": "Đông Nam",
+        "quai": {
+          "dir": "Đông Nam",
+          "name": "Tốn",
+          "element": "Mộc",
+          "range": "112,5°–157,5°"
+        },
+        "pair": {
+          "huong": "Tốn",
+          "toa": "Càn",
+          "label": "Hướng Tốn – Tọa Càn"
+        },
+        "meta": {
+          "name": "Tốn",
+          "element": "Mộc",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "127,5°–142,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 135° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°).",
+          "Sơn vị: Hướng Tốn – Tọa Càn · Phạm vi sơn Tốn: 127,5°–142,5° · Hành Mộc · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 135° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°). Sơn vị: Hướng Tốn – Tọa Càn · Phạm vi sơn Tốn: 127,5°–142,5° · Hành Mộc · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 150,
+      "name": "Tỵ",
+      "range": "142,5°–157,5°",
+      "meta": {
+        "name": "Tỵ",
+        "element": "Hỏa",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 150,
+        "dir": "Đông Nam",
+        "quai": {
+          "dir": "Đông Nam",
+          "name": "Tốn",
+          "element": "Mộc",
+          "range": "112,5°–157,5°"
+        },
+        "pair": {
+          "huong": "Tỵ",
+          "toa": "Hợi",
+          "label": "Hướng Tỵ – Tọa Hợi"
+        },
+        "meta": {
+          "name": "Tỵ",
+          "element": "Hỏa",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "142,5°–157,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 150° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°).",
+          "Sơn vị: Hướng Tỵ – Tọa Hợi · Phạm vi sơn Tỵ: 142,5°–157,5° · Hành Hỏa · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 150° — Hướng Đông Nam (Quái Tốn · hành Mộc, dải 112,5°–157,5°). Sơn vị: Hướng Tỵ – Tọa Hợi · Phạm vi sơn Tỵ: 142,5°–157,5° · Hành Hỏa · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 165,
+      "name": "Bính",
+      "range": "157,5°–172,5°",
+      "meta": {
+        "name": "Bính",
+        "element": "Hỏa",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 165,
+        "dir": "Nam",
+        "quai": {
+          "dir": "Nam",
+          "name": "Ly",
+          "element": "Hỏa",
+          "range": "157,5°–202,5°"
+        },
+        "pair": {
+          "huong": "Bính",
+          "toa": "Nhâm",
+          "label": "Hướng Bính – Tọa Nhâm"
+        },
+        "meta": {
+          "name": "Bính",
+          "element": "Hỏa",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "157,5°–172,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 165° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°).",
+          "Sơn vị: Hướng Bính – Tọa Nhâm · Phạm vi sơn Bính: 157,5°–172,5° · Hành Hỏa · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 165° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°). Sơn vị: Hướng Bính – Tọa Nhâm · Phạm vi sơn Bính: 157,5°–172,5° · Hành Hỏa · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 180,
+      "name": "Ngọ",
+      "range": "172,5°–187,5°",
+      "meta": {
+        "name": "Ngọ",
+        "element": "Hỏa",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 180,
+        "dir": "Nam",
+        "quai": {
+          "dir": "Nam",
+          "name": "Ly",
+          "element": "Hỏa",
+          "range": "157,5°–202,5°"
+        },
+        "pair": {
+          "huong": "Ngọ",
+          "toa": "Tý",
+          "label": "Hướng Ngọ – Tọa Tý"
+        },
+        "meta": {
+          "name": "Ngọ",
+          "element": "Hỏa",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "172,5°–187,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 180° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°).",
+          "Sơn vị: Hướng Ngọ – Tọa Tý · Phạm vi sơn Ngọ: 172,5°–187,5° · Hành Hỏa · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 180° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°). Sơn vị: Hướng Ngọ – Tọa Tý · Phạm vi sơn Ngọ: 172,5°–187,5° · Hành Hỏa · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 195,
+      "name": "Đinh",
+      "range": "187,5°–202,5°",
+      "meta": {
+        "name": "Đinh",
+        "element": "Hỏa",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 195,
+        "dir": "Nam",
+        "quai": {
+          "dir": "Nam",
+          "name": "Ly",
+          "element": "Hỏa",
+          "range": "157,5°–202,5°"
+        },
+        "pair": {
+          "huong": "Đinh",
+          "toa": "Quý",
+          "label": "Hướng Đinh – Tọa Quý"
+        },
+        "meta": {
+          "name": "Đinh",
+          "element": "Hỏa",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "187,5°–202,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 195° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°).",
+          "Sơn vị: Hướng Đinh – Tọa Quý · Phạm vi sơn Đinh: 187,5°–202,5° · Hành Hỏa · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 195° — Hướng Nam (Quái Ly · hành Hỏa, dải 157,5°–202,5°). Sơn vị: Hướng Đinh – Tọa Quý · Phạm vi sơn Đinh: 187,5°–202,5° · Hành Hỏa · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 210,
+      "name": "Mùi",
+      "range": "202,5°–217,5°",
+      "meta": {
+        "name": "Mùi",
+        "element": "Thổ",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 210,
+        "dir": "Tây Nam",
+        "quai": {
+          "dir": "Tây Nam",
+          "name": "Khôn",
+          "element": "Thổ",
+          "range": "202,5°–247,5°"
+        },
+        "pair": {
+          "huong": "Mùi",
+          "toa": "Sửu",
+          "label": "Hướng Mùi – Tọa Sửu"
+        },
+        "meta": {
+          "name": "Mùi",
+          "element": "Thổ",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "202,5°–217,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 210° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°).",
+          "Sơn vị: Hướng Mùi – Tọa Sửu · Phạm vi sơn Mùi: 202,5°–217,5° · Hành Thổ · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 210° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°). Sơn vị: Hướng Mùi – Tọa Sửu · Phạm vi sơn Mùi: 202,5°–217,5° · Hành Thổ · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 225,
+      "name": "Khôn",
+      "range": "217,5°–232,5°",
+      "meta": {
+        "name": "Khôn",
+        "element": "Thổ",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 225,
+        "dir": "Tây Nam",
+        "quai": {
+          "dir": "Tây Nam",
+          "name": "Khôn",
+          "element": "Thổ",
+          "range": "202,5°–247,5°"
+        },
+        "pair": {
+          "huong": "Khôn",
+          "toa": "Cấn",
+          "label": "Hướng Khôn – Tọa Cấn"
+        },
+        "meta": {
+          "name": "Khôn",
+          "element": "Thổ",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "217,5°–232,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 225° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°).",
+          "Sơn vị: Hướng Khôn – Tọa Cấn · Phạm vi sơn Khôn: 217,5°–232,5° · Hành Thổ · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 225° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°). Sơn vị: Hướng Khôn – Tọa Cấn · Phạm vi sơn Khôn: 217,5°–232,5° · Hành Thổ · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 240,
+      "name": "Thân",
+      "range": "232,5°–247,5°",
+      "meta": {
+        "name": "Thân",
+        "element": "Kim",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 240,
+        "dir": "Tây Nam",
+        "quai": {
+          "dir": "Tây Nam",
+          "name": "Khôn",
+          "element": "Thổ",
+          "range": "202,5°–247,5°"
+        },
+        "pair": {
+          "huong": "Thân",
+          "toa": "Dần",
+          "label": "Hướng Thân – Tọa Dần"
+        },
+        "meta": {
+          "name": "Thân",
+          "element": "Kim",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "232,5°–247,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 240° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°).",
+          "Sơn vị: Hướng Thân – Tọa Dần · Phạm vi sơn Thân: 232,5°–247,5° · Hành Kim · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 240° — Hướng Tây Nam (Quái Khôn · hành Thổ, dải 202,5°–247,5°). Sơn vị: Hướng Thân – Tọa Dần · Phạm vi sơn Thân: 232,5°–247,5° · Hành Kim · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 255,
+      "name": "Canh",
+      "range": "247,5°–262,5°",
+      "meta": {
+        "name": "Canh",
+        "element": "Kim",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 255,
+        "dir": "Tây",
+        "quai": {
+          "dir": "Tây",
+          "name": "Đoài",
+          "element": "Kim",
+          "range": "247,5°–292,5°"
+        },
+        "pair": {
+          "huong": "Canh",
+          "toa": "Giáp",
+          "label": "Hướng Canh – Tọa Giáp"
+        },
+        "meta": {
+          "name": "Canh",
+          "element": "Kim",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "247,5°–262,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 255° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°).",
+          "Sơn vị: Hướng Canh – Tọa Giáp · Phạm vi sơn Canh: 247,5°–262,5° · Hành Kim · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 255° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°). Sơn vị: Hướng Canh – Tọa Giáp · Phạm vi sơn Canh: 247,5°–262,5° · Hành Kim · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 270,
+      "name": "Dậu",
+      "range": "262,5°–277,5°",
+      "meta": {
+        "name": "Dậu",
+        "element": "Kim",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 270,
+        "dir": "Tây",
+        "quai": {
+          "dir": "Tây",
+          "name": "Đoài",
+          "element": "Kim",
+          "range": "247,5°–292,5°"
+        },
+        "pair": {
+          "huong": "Dậu",
+          "toa": "Mão",
+          "label": "Hướng Dậu – Tọa Mão"
+        },
+        "meta": {
+          "name": "Dậu",
+          "element": "Kim",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "262,5°–277,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 270° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°).",
+          "Sơn vị: Hướng Dậu – Tọa Mão · Phạm vi sơn Dậu: 262,5°–277,5° · Hành Kim · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 270° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°). Sơn vị: Hướng Dậu – Tọa Mão · Phạm vi sơn Dậu: 262,5°–277,5° · Hành Kim · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 285,
+      "name": "Tân",
+      "range": "277,5°–292,5°",
+      "meta": {
+        "name": "Tân",
+        "element": "Kim",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 285,
+        "dir": "Tây",
+        "quai": {
+          "dir": "Tây",
+          "name": "Đoài",
+          "element": "Kim",
+          "range": "247,5°–292,5°"
+        },
+        "pair": {
+          "huong": "Tân",
+          "toa": "Ất",
+          "label": "Hướng Tân – Tọa Ất"
+        },
+        "meta": {
+          "name": "Tân",
+          "element": "Kim",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "277,5°–292,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 285° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°).",
+          "Sơn vị: Hướng Tân – Tọa Ất · Phạm vi sơn Tân: 277,5°–292,5° · Hành Kim · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 285° — Hướng Tây (Quái Đoài · hành Kim, dải 247,5°–292,5°). Sơn vị: Hướng Tân – Tọa Ất · Phạm vi sơn Tân: 277,5°–292,5° · Hành Kim · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 300,
+      "name": "Tuất",
+      "range": "292,5°–307,5°",
+      "meta": {
+        "name": "Tuất",
+        "element": "Thổ",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 300,
+        "dir": "Tây Bắc",
+        "quai": {
+          "dir": "Tây Bắc",
+          "name": "Càn",
+          "element": "Kim",
+          "range": "292,5°–337,5°"
+        },
+        "pair": {
+          "huong": "Tuất",
+          "toa": "Thìn",
+          "label": "Hướng Tuất – Tọa Thìn"
+        },
+        "meta": {
+          "name": "Tuất",
+          "element": "Thổ",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "292,5°–307,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 300° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°).",
+          "Sơn vị: Hướng Tuất – Tọa Thìn · Phạm vi sơn Tuất: 292,5°–307,5° · Hành Thổ · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 300° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°). Sơn vị: Hướng Tuất – Tọa Thìn · Phạm vi sơn Tuất: 292,5°–307,5° · Hành Thổ · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 315,
+      "name": "Càn",
+      "range": "307,5°–322,5°",
+      "meta": {
+        "name": "Càn",
+        "element": "Kim",
+        "dragon": "Thiên Nguyên Long"
+      },
+      "info": {
+        "deg": 315,
+        "dir": "Tây Bắc",
+        "quai": {
+          "dir": "Tây Bắc",
+          "name": "Càn",
+          "element": "Kim",
+          "range": "292,5°–337,5°"
+        },
+        "pair": {
+          "huong": "Càn",
+          "toa": "Tốn",
+          "label": "Hướng Càn – Tọa Tốn"
+        },
+        "meta": {
+          "name": "Càn",
+          "element": "Kim",
+          "dragon": "Thiên Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "307,5°–322,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 315° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°).",
+          "Sơn vị: Hướng Càn – Tọa Tốn · Phạm vi sơn Càn: 307,5°–322,5° · Hành Kim · Thiên Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 315° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°). Sơn vị: Hướng Càn – Tọa Tốn · Phạm vi sơn Càn: 307,5°–322,5° · Hành Kim · Thiên Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 330,
+      "name": "Hợi",
+      "range": "322,5°–337,5°",
+      "meta": {
+        "name": "Hợi",
+        "element": "Thủy",
+        "dragon": "Nhân Nguyên Long"
+      },
+      "info": {
+        "deg": 330,
+        "dir": "Tây Bắc",
+        "quai": {
+          "dir": "Tây Bắc",
+          "name": "Càn",
+          "element": "Kim",
+          "range": "292,5°–337,5°"
+        },
+        "pair": {
+          "huong": "Hợi",
+          "toa": "Tỵ",
+          "label": "Hướng Hợi – Tọa Tỵ"
+        },
+        "meta": {
+          "name": "Hợi",
+          "element": "Thủy",
+          "dragon": "Nhân Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "322,5°–337,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 330° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°).",
+          "Sơn vị: Hướng Hợi – Tọa Tỵ · Phạm vi sơn Hợi: 322,5°–337,5° · Hành Thủy · Nhân Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 330° — Hướng Tây Bắc (Quái Càn · hành Kim, dải 292,5°–337,5°). Sơn vị: Hướng Hợi – Tọa Tỵ · Phạm vi sơn Hợi: 322,5°–337,5° · Hành Thủy · Nhân Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    },
+    {
+      "deg": 345,
+      "name": "Nhâm",
+      "range": "337,5°–352,5°",
+      "meta": {
+        "name": "Nhâm",
+        "element": "Thủy",
+        "dragon": "Địa Nguyên Long"
+      },
+      "info": {
+        "deg": 345,
+        "dir": "Bắc",
+        "quai": {
+          "dir": "Bắc",
+          "name": "Khảm",
+          "element": "Thủy",
+          "range": "337,5°–22,5°"
+        },
+        "pair": {
+          "huong": "Nhâm",
+          "toa": "Bính",
+          "label": "Hướng Nhâm – Tọa Bính"
+        },
+        "meta": {
+          "name": "Nhâm",
+          "element": "Thủy",
+          "dragon": "Địa Nguyên Long"
+        },
+        "kv": {
+          "level": "chinh",
+          "label": "Chính hướng (lệch tâm 0.0° — khí thuần)",
+          "driftFromCenter": 0
+        },
+        "range": "337,5°–352,5°",
+        "fortune": null,
+        "starInfo": null,
+        "lines": [
+          "Góc đang xem: 345° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°).",
+          "Sơn vị: Hướng Nhâm – Tọa Bính · Phạm vi sơn Nhâm: 337,5°–352,5° · Hành Thủy · Địa Nguyên Long.",
+          "Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải).",
+          "Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn.",
+          "Nguồn tham khảo cổ thư (phạm vi công cộng): Bát Trạch Minh Cảnh, Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và La Kinh Thấu Giải (Vương Đạo Hanh, 1823)."
+        ],
+        "speechText": "Góc đang xem: 345° — Hướng Bắc (Quái Khảm · hành Thủy, dải 337,5°–22,5°). Sơn vị: Hướng Nhâm – Tọa Bính · Phạm vi sơn Nhâm: 337,5°–352,5° · Hành Thủy · Địa Nguyên Long. Độ thuần tuyến: Chính hướng (lệch tâm 0.0° — khí thuần). Trục đo nằm gọn trong ±3° quanh tâm sơn (Chính hướng) — khí thuần nhất, dễ lập hướng theo Địa Bàn Chính Châm (La Kinh Thấu Giải). Chọn đầy đủ ngày/tháng/năm sinh và giới tính ở phía trên để luận giải sao Bát Trạch đúng với bản mệnh của bạn."
+      }
+    }
+  ]
+}

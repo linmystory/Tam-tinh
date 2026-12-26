@@ -1,0 +1,51 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.docdoc.app"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.docdoc.app"
+        minSdk = 35
+        targetSdk = 37
+        versionCode = 2
+        versionName = "2.0.3"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.19.0")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+
+    implementation(platform("androidx.compose:compose-bom:2026.08.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+
+    // Lõi mạng Cronet + bản vá tránh trùng namespace org.chromium.net trên AGP 9
+    implementation("com.google.android.gms:play-services-cronet:18.1.1")
+    implementation("org.chromium.net:cronet-api:143.7445.0")
+
+    // ML Kit OCR cho PdfOcr.kt
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
+}
