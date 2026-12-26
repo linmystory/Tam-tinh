@@ -1,0 +1,226 @@
+{
+ "papers": [
+  [
+   "VnExpress",
+   {
+    "1": "https://vnexpress.net/rss/tin-moi-nhat.rss",
+    "2": "https://vnexpress.net/rss/thoi-su.rss",
+    "3": "https://vnexpress.net/rss/the-gioi.rss",
+    "4": "https://vnexpress.net/rss/kinh-doanh.rss",
+    "5": "https://vnexpress.net/rss/phap-luat.rss",
+    "6": "https://vnexpress.net/rss/giao-duc.rss",
+    "7": "https://vnexpress.net/rss/suc-khoe.rss",
+    "8": "https://vnexpress.net/rss/gia-dinh.rss",
+    "9": "https://vnexpress.net/rss/the-thao.rss",
+    "10": "https://vnexpress.net/rss/giai-tri.rss",
+    "11": "https://vnexpress.net/rss/khoa-hoc-cong-nghe.rss",
+    "12": "https://vnexpress.net/rss/oto-xe-may.rss",
+    "13": "https://vnexpress.net/rss/tam-su.rss",
+    "20": "https://vnexpress.net/rss/du-lich.rss"
+   }
+  ],
+  [
+   "Tuổi Trẻ",
+   {
+    "0": "https://tuoitre.vn/home.rss",
+    "2": "https://tuoitre.vn/thoi-su.rss",
+    "3": "https://tuoitre.vn/the-gioi.rss",
+    "4": "https://tuoitre.vn/kinh-doanh.rss",
+    "5": "https://tuoitre.vn/phap-luat.rss",
+    "6": "https://tuoitre.vn/giao-duc.rss",
+    "7": "https://tuoitre.vn/suc-khoe.rss",
+    "8": "https://tuoitre.vn/nhip-song-tre.rss",
+    "9": "https://tuoitre.vn/the-thao.rss",
+    "10": "https://tuoitre.vn/giai-tri.rss",
+    "11": "https://tuoitre.vn/nhip-song-so.rss",
+    "12": "https://tuoitre.vn/xe.rss"
+   }
+  ],
+  [
+   "Thanh Niên",
+   {
+    "0": "https://thanhnien.vn/rss/home.rss",
+    "2": "https://thanhnien.vn/rss/thoi-su.rss",
+    "3": "https://thanhnien.vn/rss/the-gioi.rss",
+    "4": "https://thanhnien.vn/rss/kinh-te.rss",
+    "5": "https://thanhnien.vn/rss/thoi-su/phap-luat.rss",
+    "6": "https://thanhnien.vn/rss/giao-duc.rss",
+    "7": "https://thanhnien.vn/rss/suc-khoe.rss",
+    "8": "https://thanhnien.vn/rss/doi-song.rss",
+    "9": "https://thanhnien.vn/rss/the-thao.rss",
+    "10": "https://thanhnien.vn/rss/giai-tri.rss",
+    "11": "https://thanhnien.vn/rss/cong-nghe.rss",
+    "12": "https://thanhnien.vn/rss/xe.rss",
+    "15": "https://thanhnien.vn/rss/kinh-te/chung-khoan.rss",
+    "19": "https://thanhnien.vn/rss/van-hoa.rss",
+    "20": "https://thanhnien.vn/rss/du-lich.rss"
+   }
+  ],
+  [
+   "Dân Trí",
+   {
+    "0": "https://dantri.com.vn/rss/home.rss",
+    "2": "https://dantri.com.vn/rss/xa-hoi.rss",
+    "3": "https://dantri.com.vn/rss/the-gioi.rss",
+    "4": "https://dantri.com.vn/rss/kinh-doanh.rss",
+    "5": "https://dantri.com.vn/rss/phap-luat.rss",
+    "6": "https://dantri.com.vn/rss/giao-duc.rss",
+    "7": "https://dantri.com.vn/rss/suc-khoe.rss",
+    "8": "https://dantri.com.vn/rss/doi-song.rss",
+    "9": "https://dantri.com.vn/rss/the-thao.rss",
+    "10": "https://dantri.com.vn/rss/giai-tri.rss",
+    "11": "https://dantri.com.vn/rss/cong-nghe.rss",
+    "12": "https://dantri.com.vn/rss/o-to-xe-may.rss",
+    "16": "https://dantri.com.vn/rss/bat-dong-san.rss",
+    "17": "https://dantri.com.vn/rss/xa-hoi.rss"
+   }
+  ],
+  [
+   "VietNamNet",
+   {
+    "0": "https://vietnamnet.vn/home.rss",
+    "2": "https://vietnamnet.vn/rss/thoi-su.rss",
+    "3": "https://vietnamnet.vn/the-gioi.rss",
+    "4": "https://vietnamnet.vn/rss/kinh-doanh.rss",
+    "5": "https://vietnamnet.vn/rss/phap-luat.rss",
+    "6": "https://vietnamnet.vn/rss/giao-duc.rss",
+    "7": "https://vietnamnet.vn/rss/suc-khoe.rss",
+    "8": "https://vietnamnet.vn/rss/doi-song.rss",
+    "9": "https://vietnamnet.vn/rss/the-thao.rss",
+    "10": "https://vietnamnet.vn/rss/giai-tri.rss",
+    "11": "https://vietnamnet.vn/rss/cong-nghe.rss",
+    "12": "https://vietnamnet.vn/rss/oto-xe-may.rss",
+    "20": "https://vietnamnet.vn/rss/du-lich.rss",
+    "21": "https://infonet.vietnamnet.vn/rss/chuyen-la.rss"
+   }
+  ],
+  [
+   "Lao Động",
+   {
+    "0": "https://laodong.vn/rss/home.rss",
+    "2": "https://laodong.vn/rss/thoi-su.rss",
+    "3": "https://laodong.vn/rss/the-gioi.rss",
+    "4": "https://laodong.vn/rss/kinh-doanh.rss",
+    "5": "https://laodong.vn/rss/phap-luat.rss",
+    "7": "https://laodong.vn/rss/suc-khoe.rss",
+    "9": "https://laodong.vn/rss/the-thao.rss"
+   }
+  ],
+  [
+   "GenK (công nghệ)",
+   {
+    "0": "https://genk.vn/rss/home.rss",
+    "11": "https://genk.vn/rss/cong-nghe.rss",
+    "12": "https://genk.vn/rss/xe.rss"
+   }
+  ],
+  [
+   "VnEconomy",
+   {
+    "14": "https://vneconomy.vn/tai-chinh.rss",
+    "15": "https://vneconomy.vn/chung-khoan.rss",
+    "16": "https://vneconomy.vn/dia-oc.rss"
+   }
+  ],
+  [
+   "CafeF",
+   {
+    "0": "https://cafef.vn/home.rss",
+    "14": "https://cafef.vn/tai-chinh-ngan-hang.rss",
+    "15": "https://cafef.vn/thi-truong-chung-khoan.rss",
+    "16": "https://cafef.vn/bat-dong-san.rss",
+    "18": "https://cafef.vn/tai-chinh-ngan-hang.rss"
+   }
+  ],
+  [
+   "VietnamBiz",
+   {
+    "14": "https://vietnambiz.vn/tai-chinh.rss"
+   }
+  ],
+  [
+   "Znews (Zing News)",
+   {
+    "14": "https://znews.vn/rss/kinh-doanh-tai-chinh.rss"
+   }
+  ],
+  [
+   "Thư Viện Pháp Luật",
+   {
+    "5": "https://thuvienphapluat.vn/rss.xml"
+   }
+  ],
+  [
+   "Công báo Chính phủ",
+   {
+    "5": "https://congbao.chinhphu.vn/cac-van-ban-moi-ban-hanh.rss"
+   }
+  ],
+  [
+   "Tiền Phong",
+   {
+    "0": "https://tienphong.vn/rss/home.rss"
+   }
+  ],
+  [
+   "VOV",
+   {
+    "0": "https://vov.vn/rss/home.rss"
+   }
+  ],
+  [
+   "Soha",
+   {
+    "0": "https://soha.vn/rss/home.rss",
+    "2": "https://soha.vn/rss/thoi-su-xa-hoi.rss",
+    "17": "https://soha.vn/rss/thoi-su-xa-hoi.rss"
+   }
+  ],
+  [
+   "Người Lao Động",
+   {
+    "0": "https://tuoitre.vn/nld/rss/home.rss"
+   }
+  ],
+  [
+   "Kênh 14",
+   {
+    "0": "https://kenh14.vn/rss/home.rss",
+    "2": "https://kenh14.vn/xa-hoi.rss",
+    "6": "https://kenh14.vn/hoc-duong.rss",
+    "7": "https://kenh14.vn/suc-khoe.rss",
+    "8": "https://kenh14.vn/doi-song.rss",
+    "10": "https://kenh14.vn/star.rss",
+    "11": "https://kenh14.vn/tek-life.rss",
+    "17": "https://kenh14.vn/xa-hoi.rss",
+    "21": "https://kenh14.vn/the-gioi-do-day.rss"
+   }
+  ],
+  [
+   "Vietstock",
+   {
+    "14": "https://vietstock.vn/734/tai-chinh.rss",
+    "15": "https://vietstock.vn/830/chung-khoan/co-phieu.rss",
+    "18": "https://vietstock.vn/4262/tai-chinh-ca-nhan/doanh-nhan-va-khoi-nghiep.rss"
+   }
+  ],
+  [
+   "Trải Nghiệm Số",
+   {
+    "11": "https://trainghiemso.vn/feed/"
+   }
+  ],
+  [
+   "Tinh tế",
+   {
+    "11": "https://tinhte.vn/rss/"
+   }
+  ],
+  [
+   "GameK",
+   {
+    "0": "https://gamek.vn/home.rss"
+   }
+  ]
+ ]
+}

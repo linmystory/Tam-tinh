@@ -1,0 +1,156 @@
+{
+ "updatedAt": "2026-12-26T05:28:18Z",
+ "tf": {
+  "bases": [
+   "https://truyenfull.live",
+   "https://truyenfull.ws",
+   "https://truyenfull.li",
+   "https://truyenfull.com.co"
+  ],
+  "alive": [
+   "https://truyenfull.live",
+   "https://truyenfull.ws"
+  ],
+  "categoryCheck": {
+   "ok": true,
+   "finalBase": "https://truyenfull.live",
+   "status": 200
+  },
+  "status": [
+   {
+    "ok": true,
+    "finalBase": "https://truyenfull.live",
+    "status": 200,
+    "base": "https://truyenfull.live",
+    "path": "/tim-kiem/?tukhoa=tien"
+   },
+   {
+    "ok": true,
+    "finalBase": "https://truyenfull.ws",
+    "status": 200,
+    "base": "https://truyenfull.li",
+    "path": "/tim-kiem/?tukhoa=tien"
+   },
+   {
+    "ok": false,
+    "finalBase": "",
+    "status": 403,
+    "reason": "http-403",
+    "base": "https://truyenfull.com.co",
+    "path": "/tim-kiem/?tukhoa=tien"
+   }
+  ],
+  "cats": [
+   [
+    "hot",
+    "Truyện hot"
+   ],
+   [
+    "moi",
+    "Mới cập nhật"
+   ],
+   [
+    "full",
+    "Truyện full"
+   ],
+   [
+    "tien-hiep",
+    "Tiên hiệp"
+   ],
+   [
+    "kiem-hiep",
+    "Kiếm hiệp"
+   ],
+   [
+    "ngon-tinh",
+    "Ngôn tình"
+   ],
+   [
+    "do-thi",
+    "Đô thị"
+   ],
+   [
+    "huyen-huyen",
+    "Huyền huyễn"
+   ],
+   [
+    "xuyen-khong",
+    "Xuyên không"
+   ],
+   [
+    "trinh-tham",
+    "Trinh thám"
+   ],
+   [
+    "truyen-ngan",
+    "Truyện ngắn"
+   ]
+  ]
+ },
+ "mtc": {
+  "bases": [
+   "https://metruyenchu.com.vn"
+  ],
+  "alive": [
+   "https://metruyenchu.com.vn"
+  ],
+  "categoryCheck": {
+   "ok": true,
+   "finalBase": "https://metruyenchu.com.vn",
+   "status": 200
+  },
+  "status": [
+   {
+    "ok": true,
+    "finalBase": "https://metruyenchu.com.vn",
+    "status": 200,
+    "base": "https://metruyenchu.com.vn",
+    "path": "/tim-kiem?tukhoa=tien"
+   }
+  ]
+ },
+ "ttv": {
+  "bases": [
+   "https://tangthuvien.org"
+  ],
+  "alive": [
+   "https://tangthuvien.org"
+  ],
+  "categoryCheck": {
+   "ok": true,
+   "finalBase": "https://tangthuvien.org",
+   "status": 200
+  },
+  "status": [
+   {
+    "ok": true,
+    "finalBase": "https://tangthuvien.org",
+    "status": 200,
+    "base": "https://tangthuvien.org",
+    "path": "/truyen?q=tien"
+   }
+  ]
+ },
+ "mth": {
+  "bases": [
+   "https://metruyenhot.fit"
+  ],
+  "alive": [
+   "https://metruyenhot.fit"
+  ],
+  "categoryCheck": {
+   "ok": true,
+   "finalBase": "https://metruyenhot.fit",
+   "status": 200
+  },
+  "status": [
+   {
+    "ok": true,
+    "finalBase": "https://metruyenhot.fit",
+    "status": 200,
+    "base": "https://metruyenhot.fit",
+    "path": "/?s=tien"
+   }
+  ]
+ }
+}
