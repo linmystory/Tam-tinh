@@ -3,7 +3,7 @@
 Dự án Android thuần chạy song song với bản Capacitor hiện tại (không ghi đè, không làm ảnh hưởng bản `tts-app-v5_4_18.zip`).
 
 ## Cấu hình công cụ build
-- Kotlin `2.5.0` · AGP `9.4.1` · Gradle `9.8.1`
+- Kotlin `2.5.0` · AGP `9.5.3` · Gradle `9.9.4`
 - `compileSdk = 37`, `targetSdk = 37`, `minSdk = 35` (Android 15+)
 - `applicationId = "com.docdoc.app"`
 - Không còn bất kỳ phụ thuộc Capacitor nào.

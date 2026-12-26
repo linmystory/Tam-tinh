@@ -15,8 +15,8 @@ android {
         applicationId = "com.docdoc.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 19
-        versionName = "4.3.0"
+        versionCode = 23
+        versionName = "4.7.0"
     }
 
     buildTypes {
@@ -48,7 +48,7 @@ dependencies {
 
     // Lõi mạng Cronet + bản vá tránh trùng namespace org.chromium.net trên AGP 9
     implementation("com.google.android.gms:play-services-cronet:18.1.1")
-    implementation("org.chromium.net:cronet-api:500.1.0")
+    implementation("org.chromium.net:cronet-api:143.7445.0")
 
     // ML Kit OCR cho PdfOcr.kt
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")

@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -107,7 +108,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh v4.3.0 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh v4.7.0 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
@@ -318,6 +319,14 @@ private fun TamTinhNativeApp(
         }
     }
 
+    BackHandler(enabled = menuExpanded || showSaveDialog || currentScreen != AppScreen.NEWS) {
+        when {
+            menuExpanded -> menuExpanded = false
+            showSaveDialog -> showSaveDialog = false
+            currentScreen != AppScreen.NEWS -> currentScreen = AppScreen.NEWS
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -452,8 +461,8 @@ private fun TamTinhNativeApp(
                     compassStatus, compassAzimuth, compassPosture, compassFieldUt, compassRunning, onToggleCompass,
                     ttsManager, speechRate, speechPitch
                 )
-                AppScreen.ICHING -> IChingScreen(ttsManager, speechRate, speechPitch)
-                AppScreen.TUVI -> TuViScreen()
+                AppScreen.ICHING -> IChingScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
+                AppScreen.TUVI -> TuViScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
                 AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq) { saveItems = it }
                 AppScreen.SETTINGS -> SettingsScreen(
                     onlineConfig = onlineConfig,
