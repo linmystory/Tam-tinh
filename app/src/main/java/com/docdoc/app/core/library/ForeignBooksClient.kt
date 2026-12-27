@@ -1,7 +1,13 @@
 package com.docdoc.app
 
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
+import java.net.URL
 import java.net.URLEncoder
+import javax.net.ssl.HttpsURLConnection
 
 data class ForeignBookResult(
     val source: String,
@@ -48,7 +54,7 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         return buildList {
             for (m in ENTRY_REGEX.findAll(res.data)) {
-                val block = m.groupValues[1]
+                val block = m.value
                 val title = DocumentReader.stripHtml(TITLE_TAG.find(block)?.groupValues?.get(1).orEmpty()).trim()
                 val author = DocumentReader.stripHtml(AUTHOR_TAG.find(block)?.groupValues?.get(1).orEmpty()).trim()
                 val rawHref = EPUB_HREF.find(block)?.groupValues?.get(1)?.replace("&amp;", "&").orEmpty().trim()
@@ -222,5 +228,51 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
         val body = Regex("(?is)<div[^>]*class=\"[^\"]*chapter-inner[^\"]*\"[^>]*>(.*?)</div>")
             .find(res.data)?.groupValues?.get(1) ?: res.data
         return DocumentReader.stripHtml(body)
+    }
+
+    suspend fun downloadEpub(context: Context, epubUrl: String): File = withContext(Dispatchers.IO) {
+        val outFile = File(context.cacheDir, "epub_${epubUrl.hashCode().toUInt()}.epub")
+        if (outFile.exists() && outFile.length() > 512L) return@withContext outFile
+        var currentUrl = epubUrl
+        var redirects = 0
+        while (redirects < 6) {
+            val conn = (URL(currentUrl).openConnection() as? HttpsURLConnection)
+                ?: throw IllegalStateException("Chỉ hỗ trợ tải ePub qua HTTPS.")
+            try {
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 20_000
+                conn.readTimeout = 45_000
+                conn.setRequestProperty(
+                    "User-Agent",
+                    "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                )
+                conn.setRequestProperty("Accept", "application/epub+zip,application/octet-stream,*/*")
+                val code = conn.responseCode
+                if (code in listOf(301, 302, 303, 307, 308)) {
+                    val loc = conn.getHeaderField("Location").orEmpty().trim()
+                    if (loc.isEmpty()) throw IllegalStateException("Chuyển hướng không hợp lệ ($code).")
+                    currentUrl = URL(URL(currentUrl), loc).toString()
+                    redirects++
+                    continue
+                }
+                if (code !in 200..299) {
+                    throw IllegalStateException(CronetHttpClient.friendlyHttpError(code))
+                }
+                val tmpFile = File(context.cacheDir, "${outFile.name}.tmp")
+                conn.inputStream.use { input ->
+                    tmpFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (tmpFile.length() < 256L) {
+                    tmpFile.delete()
+                    throw IllegalStateException("Tệp ePub tải về bị rỗng hoặc không hợp lệ.")
+                }
+                if (outFile.exists()) outFile.delete()
+                tmpFile.renameTo(outFile)
+                return@withContext outFile
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw IllegalStateException("Quá nhiều lần chuyển hướng khi tải ePub.")
     }
 }

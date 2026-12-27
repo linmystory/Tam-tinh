@@ -120,20 +120,27 @@ fun NewsScreen(
     val scope = rememberCoroutineScope()
     val clickSound = rememberClickSound()
     var activeArticleIdx by remember { mutableIntStateOf(-1) }
-    LaunchedEffect(transportStepSeq) {
-        if (transportStepSeq > 0 && chapters.isNotEmpty()) {
-            val base = if (activeChapterIdx in chapters.indices) activeChapterIdx else if (transportStepDir > 0) -1 else 0
-            val nextIdx = (base + transportStepDir).coerceIn(0, chapters.lastIndex)
-            playChapterAt(nextIdx)
-        }
-    }
+    val papers = remember { newsCatalog.papers }
+    var selectedPaper by remember { mutableIntStateOf(-1) }
+    var selectedCat by remember { mutableIntStateOf(1) }
+    var items by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
+    var status by remember { mutableStateOf("Sẵn sàng (${papers.size} báo)") }
+    var readingTitle by remember { mutableStateOf("") }
+
     LaunchedEffect(speakFinishedSeq) {
         if (speakFinishedSeq > 0) readingTitle = ""
     }
     LaunchedEffect(transportStepSeq) {
         if (transportStepSeq > 0 && items.isNotEmpty()) {
-            val base = if (activeArticleIdx in items.indices) activeArticleIdx else if (transportStepDir > 0) -1 else 0
-            val nextIdx = (base + transportStepDir).coerceIn(0, items.lastIndex)
+            val nextIdx = if (activeArticleIdx in items.indices) {
+                activeArticleIdx + transportStepDir
+            } else {
+                if (transportStepDir > 0) 0 else items.lastIndex
+            }
+            if (nextIdx !in items.indices) {
+                if (transportStepDir > 0) status = "Đã ở bài cuối danh sách."
+                return@LaunchedEffect
+            }
             activeArticleIdx = nextIdx
             val article = items[nextIdx]
             readingTitle = "Đang tải bài..."
@@ -149,12 +156,6 @@ fun NewsScreen(
             }
         }
     }
-    val papers = remember { newsCatalog.papers }
-    var selectedPaper by remember { mutableIntStateOf(-1) }
-    var selectedCat by remember { mutableIntStateOf(1) }
-    var items by remember { mutableStateOf<List<NewsItem>>(emptyList()) }
-    var status by remember { mutableStateOf("Sẵn sàng (${papers.size} báo)") }
-    var readingTitle by remember { mutableStateOf("") }
 
     val paperOptions = remember(papers) {
         buildList {
@@ -321,7 +322,9 @@ fun BooksScreen(
     var viewingChapters by remember { mutableStateOf(false) }
     var activeChapterIdx by remember { mutableIntStateOf(-1) }
     var activeBookTitle by remember { mutableStateOf("") }
+    var epubParts by remember { mutableStateOf<List<DocPart>>(emptyList()) }
     var autoNextChapter by remember { mutableStateOf(true) }
+    val booksCtx = LocalContext.current
 
     suspend fun playChapterAt(idx: Int, warmup: Boolean = true) {
         val pair = chapters.getOrNull(idx) ?: return
@@ -332,6 +335,8 @@ fun BooksScreen(
             val txt = when (selectedSource) {
                 "ws" -> wikisourceClient.chapterText(cUrl)
                 "rr" -> foreignBooksClient.fetchChapterText(cUrl)
+                "gb", "std", "ol", "ia", "fb", "ao3" -> epubParts.getOrNull(idx)?.text
+                    ?: throw IllegalStateException("Không tìm thấy nội dung phần này trong ePub.")
                 else -> storyLibrary.fetchChapterText(cUrl)
             }
             status = "Đang đọc: $cTitle (${idx + 1}/${chapters.size})"
@@ -363,6 +368,21 @@ fun BooksScreen(
         }
     }
 
+    LaunchedEffect(transportStepSeq) {
+        if (transportStepSeq > 0 && chapters.isNotEmpty()) {
+            val nextIdx = if (activeChapterIdx in chapters.indices) {
+                activeChapterIdx + transportStepDir
+            } else {
+                if (transportStepDir > 0) 0 else chapters.lastIndex
+            }
+            if (nextIdx !in chapters.indices) {
+                if (transportStepDir > 0) status = "Đã ở chương cuối danh sách."
+                return@LaunchedEffect
+            }
+            playChapterAt(nextIdx)
+        }
+    }
+
     val activeSourceLabel = sources.firstOrNull { it.first == selectedSource }?.second ?: "Wikisource"
 
     Column(
@@ -379,6 +399,7 @@ fun BooksScreen(
                 selectedSource = id
                 results = emptyList()
                 chapters = emptyList()
+                epubParts = emptyList()
                 chapterQuery = ""
                 viewingChapters = false
                 activeChapterIdx = -1
@@ -634,7 +655,23 @@ fun BooksScreen(
                                                 status = "${list.size} chương."
                                             }
                                             else -> {
-                                                status = "Đường dẫn ePub: $target"
+                                                activeBookTitle = title
+                                                status = "Đang tải ePub $title..."
+                                                val epubFile = foreignBooksClient.downloadEpub(booksCtx, target)
+                                                val parsed = DocumentReader.readEpub(epubFile)
+                                                val parts = if (selectedSource == "gb") {
+                                                    gutenbergClient.cleanLicense(parsed)
+                                                } else {
+                                                    parsed
+                                                }
+                                                if (parts.isEmpty()) {
+                                                    throw IllegalStateException("Tệp ePub không có nội dung văn bản đọc được.")
+                                                }
+                                                epubParts = parts
+                                                chapters = parts.mapIndexed { i, p -> p.title.ifBlank { "Phần ${i + 1}" } to "$target#$i" }
+                                                viewingChapters = true
+                                                onSaveItemsChanged(parts.map { p -> ChapterSaveItem(p.title, text = p.text) })
+                                                status = "Đã mở ePub: ${parts.size} phần."
                                             }
                                         }
                                     } catch (t: Throwable) {
@@ -665,16 +702,44 @@ fun TextScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var content by remember { mutableStateOf("") }
+    var docParts by remember { mutableStateOf<List<DocPart>>(emptyList()) }
+    var activePartIdx by remember { mutableIntStateOf(-1) }
+    var autoNextPart by remember { mutableStateOf(true) }
+    var loadedFileName by remember { mutableStateOf("") }
     var isSpeaking by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Dán văn bản hoặc mở tệp TXT/DOCX/ePub/PDF scan để đọc (không giới hạn số chương).") }
+
+    fun speakPartAt(idx: Int, warmup: Boolean = true) {
+        val part = docParts.getOrNull(idx) ?: return
+        activePartIdx = idx
+        content = part.text.take(50_000)
+        isSpeaking = true
+        val label = part.title.ifBlank { "Phần ${idx + 1}" }
+        status = "Đang đọc: $label (${idx + 1}/${docParts.size})"
+        val speakText = if (docParts.size > 1 && part.title.isNotBlank()) "${part.title}. ${part.text}" else part.text
+        ttsManager.speak(speakText, rate = speechRate, pitch = speechPitch, warmup = warmup)
+    }
+
     LaunchedEffect(speakFinishedSeq) {
-        if (speakFinishedSeq > 0) isSpeaking = false
+        if (speakFinishedSeq > 0) {
+            if (autoNextPart && docParts.size > 1 && activePartIdx >= 0) {
+                val nextIdx = activePartIdx + 1
+                if (nextIdx < docParts.size) {
+                    speakPartAt(nextIdx, warmup = false)
+                } else {
+                    isSpeaking = false
+                    status = "Đã đọc hết phần cuối (${docParts.size}/${docParts.size})."
+                }
+            } else {
+                isSpeaking = false
+            }
+        }
     }
     DisposableEffect(Unit) {
         onDispose {
             if (isSpeaking) ttsManager.stop()
         }
     }
-    var status by remember { mutableStateOf("Dán văn bản hoặc mở tệp TXT/DOCX/ePub/PDF scan để đọc.") }
 
     val docPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -683,32 +748,53 @@ fun TextScreen(
         status = "Đang đọc tệp..."
         scope.launch {
             try {
-                val mime = context.contentResolver.getType(uri).orEmpty()
-                val text = when {
-                    mime.contains("pdf") -> {
-                        val parts = DocumentReader.readPdfWithOcr(context, uri) { msg -> status = msg }
-                        onSaveItemsChanged(parts.mapIndexed { i, p -> ChapterSaveItem(p.title.ifBlank { "Trang ${i + 1}" }, text = p.text) })
-                        parts.joinToString("\n\n") { it.text }
+                val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
+                val rawDisplayName = try {
+                    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                        if (c.moveToFirst()) c.getString(0) else null
                     }
-                    mime.contains("epub") || mime.contains("wordprocessingml") -> {
-                        val ext = if (mime.contains("epub")) "epub" else "docx"
+                } catch (_: Throwable) { null }.orEmpty()
+                val displayName = rawDisplayName.lowercase()
+                val baseTitle = rawDisplayName.substringBeforeLast('.').ifBlank { "Tài liệu" }
+                val isPdf = mime.contains("pdf") || displayName.endsWith(".pdf")
+                val isEpub = mime.contains("epub") || displayName.endsWith(".epub")
+                val isDocx = mime.contains("wordprocessingml") || displayName.endsWith(".docx")
+                val isHtml = mime.contains("html") || displayName.endsWith(".html") || displayName.endsWith(".htm")
+
+                val parts = when {
+                    isPdf -> DocumentReader.readPdfWithOcr(context, uri) { msg -> status = msg }
+                    isEpub || isDocx -> {
+                        val ext = if (isEpub) "epub" else "docx"
                         val tmp = File(context.cacheDir, "picked_doc.$ext")
                         context.contentResolver.openInputStream(uri)?.use { inp ->
                             tmp.outputStream().use { out -> inp.copyTo(out) }
                         }
-                        val parts = if (ext == "epub") DocumentReader.readEpub(tmp) else DocumentReader.readDocx(tmp)
+                        val parsed = if (isEpub) DocumentReader.readEpub(tmp) else DocumentReader.readDocx(tmp)
                         try { tmp.delete() } catch (_: Throwable) {}
-                        onSaveItemsChanged(parts.mapIndexed { i, p -> ChapterSaveItem(p.title.ifBlank { "Chương ${i + 1}" }, text = p.text) })
-                        parts.joinToString("\n\n") { "${it.title}\n${it.text}" }
+                        parsed
                     }
                     else -> {
-                        val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.readText().orEmpty()
-                        if (raw.isNotBlank()) onSaveItemsChanged(listOf(ChapterSaveItem("Văn bản", text = raw)))
-                        raw
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        val decoded = DocumentReader.decodeSmartText(bytes)
+                        if (isHtml) DocumentReader.readHtmlFile(baseTitle, decoded)
+                        else DocumentReader.readPlainText(baseTitle, decoded)
                     }
                 }
-                content = text
-                status = "Đã nạp ${text.length} ký tự."
+                if (parts.isEmpty()) {
+                    throw IllegalStateException("Tệp không có nội dung văn bản đọc được.")
+                }
+                loadedFileName = rawDisplayName.ifBlank { baseTitle }
+                docParts = parts
+                activePartIdx = 0
+                isSpeaking = false
+                content = parts[0].text.take(50_000)
+                val totalChars = parts.sumOf { it.text.length }
+                onSaveItemsChanged(parts.mapIndexed { i, p -> ChapterSaveItem(p.title.ifBlank { "Phần ${i + 1}" }, text = p.text) })
+                status = if (parts.size > 1) {
+                    "Đã mở $loadedFileName: ${parts.size} phần/chương ($totalChars ký tự, không giới hạn)."
+                } else {
+                    "Đã mở $loadedFileName: $totalChars ký tự."
+                }
             } catch (t: Throwable) {
                 status = "Lỗi đọc tệp: ${t.message}"
             }
@@ -722,10 +808,61 @@ fun TextScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        ClickOutlinedButton(text = "Mở tệp (TXT/DOCX/ePub/PDF)", onClick = {
-            docPicker.launch(arrayOf("text/*", "application/pdf", "application/epub+zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
-        })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClickOutlinedButton(text = "Mở tệp (TXT/DOCX/ePub/PDF)", onClick = {
+                docPicker.launch(arrayOf("text/*", "application/pdf", "application/epub+zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip", "application/octet-stream"))
+            })
+            if (docParts.isNotEmpty()) {
+                ClickOutlinedButton(text = "Xóa", onClick = {
+                    if (isSpeaking) {
+                        ttsManager.stop()
+                        isSpeaking = false
+                    }
+                    docParts = emptyList()
+                    activePartIdx = -1
+                    loadedFileName = ""
+                    content = ""
+                    onSaveItemsChanged(emptyList())
+                    status = "Dán văn bản hoặc mở tệp TXT/DOCX/ePub/PDF scan để đọc (không giới hạn số chương)."
+                })
+            }
+        }
         Text(status, style = MaterialTheme.typography.bodySmall)
+        if (docParts.size > 1) {
+            val partOptions = remember(docParts) {
+                docParts.mapIndexed { i, p -> i to "${i + 1}/${docParts.size}: ${p.title.ifBlank { "Phần ${i + 1}" }}" }
+            }
+            val currentLabel = partOptions.firstOrNull { it.first == activePartIdx }?.second
+                ?: partOptions.first().second
+            SelectorDropdownButton(
+                label = "Chọn phần / chương (${docParts.size} phần)",
+                selectedText = currentLabel,
+                options = partOptions,
+                onSelect = { idx -> speakPartAt(idx) }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ClickOutlinedButton(
+                        text = "‹ Trước",
+                        enabled = activePartIdx > 0,
+                        onClick = { if (activePartIdx > 0) speakPartAt(activePartIdx - 1) }
+                    )
+                    ClickOutlinedButton(
+                        text = "Sau ›",
+                        enabled = activePartIdx in 0 until docParts.lastIndex,
+                        onClick = { if (activePartIdx < docParts.lastIndex) speakPartAt(activePartIdx + 1) }
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tự sang phần", style = MaterialTheme.typography.bodySmall)
+                    Switch(checked = autoNextPart, onCheckedChange = { autoNextPart = it })
+                }
+            }
+        }
         val textMaxChars = 50_000
         OutlinedTextField(
             value = content,
@@ -737,6 +874,10 @@ fun TextScreen(
                     raw
                 }
                 content = clipped
+                if (docParts.size <= 1) {
+                    docParts = emptyList()
+                    activePartIdx = -1
+                }
                 onSaveItemsChanged(
                     if (clipped.isNotBlank()) listOf(ChapterSaveItem("Văn bản", text = clipped))
                     else emptyList()
@@ -754,6 +895,9 @@ fun TextScreen(
                 if (isSpeaking) {
                     ttsManager.stop()
                     isSpeaking = false
+                } else if (docParts.isNotEmpty()) {
+                    val idx = if (activePartIdx in docParts.indices) activePartIdx else 0
+                    speakPartAt(idx)
                 } else if (content.isNotBlank()) {
                     isSpeaking = true
                     ttsManager.speak(content, rate = speechRate, pitch = speechPitch)
@@ -770,13 +914,24 @@ fun WebScreen(
     ttsManager: TtsEngineManager,
     speechRate: Float,
     speechPitch: Float,
+    speakFinishedSeq: Int = 0,
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     var urlInput by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var extractedText by remember { mutableStateOf("") }
+    var isSpeaking by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Dán địa chỉ https:// để tải và đọc nội dung trang web.") }
+
+    LaunchedEffect(speakFinishedSeq) {
+        if (speakFinishedSeq > 0) isSpeaking = false
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isSpeaking) ttsManager.stop()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -794,17 +949,20 @@ fun WebScreen(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ClickButton(text = "Tải trang", onClick = {
-                val u = urlInput.trim()
+                val rawUrl = urlInput.trim()
+                val u = if (rawUrl.isNotEmpty() && !rawUrl.contains("://")) "https://$rawUrl" else rawUrl
                 if (!u.startsWith("https://", ignoreCase = true)) {
                     status = "Chỉ hỗ trợ địa chỉ https://"
                     return@ClickButton
                 }
+                urlInput = u
                 status = "Đang tải trang..."
                 scope.launch {
                     try {
                         val ex = articleExtractor.fetchAndExtract(u)
                         title = ex.title
                         extractedText = ex.text
+                        isSpeaking = false
                         onSaveItemsChanged(listOf(ChapterSaveItem(ex.title.ifBlank { "Trang web" }, text = "${ex.title}. ${ex.text}")))
                         status = "Đã tải (${ex.protocol}): ${ex.title}"
                     } catch (t: Throwable) {
@@ -813,14 +971,34 @@ fun WebScreen(
                 }
             })
             ClickOutlinedButton(
-                text = "Đọc trang",
-                enabled = extractedText.isNotBlank(),
+                text = if (isSpeaking) "Dừng" else "Đọc trang",
+                enabled = isSpeaking || extractedText.isNotBlank(),
                 onClick = {
-                    val full = if (title.isNotBlank()) "$title. $extractedText" else extractedText
-                    ttsManager.speak(full, rate = speechRate, pitch = speechPitch)
+                    if (isSpeaking) {
+                        ttsManager.stop()
+                        isSpeaking = false
+                    } else {
+                        val full = if (title.isNotBlank()) "$title. $extractedText" else extractedText
+                        isSpeaking = true
+                        ttsManager.speak(full, rate = speechRate, pitch = speechPitch)
+                    }
                 }
             )
-            ClickOutlinedButton(text = "Dừng", onClick = { ttsManager.stop() })
+            ClickOutlinedButton(
+                text = "Xóa",
+                enabled = urlInput.isNotBlank() || extractedText.isNotBlank(),
+                onClick = {
+                    if (isSpeaking) {
+                        ttsManager.stop()
+                        isSpeaking = false
+                    }
+                    urlInput = ""
+                    title = ""
+                    extractedText = ""
+                    onSaveItemsChanged(emptyList())
+                    status = "Dán địa chỉ https:// để tải và đọc nội dung trang web."
+                }
+            )
         }
         Text(status, style = MaterialTheme.typography.bodySmall)
         if (extractedText.isNotBlank()) {
@@ -851,12 +1029,13 @@ fun CompassScreen(
     var sfxOn by remember { mutableStateOf(true) }
     var autoSpeak by remember { mutableStateOf(true) }
     var lastChimeDir by remember { mutableIntStateOf(-1) }
-    var lastWarnedKv by remember { mutableStateOf(false) }
+    var lastSpokenDeg by remember { mutableStateOf<Int?>(null) }
+    var lastSpokenMs by remember { mutableStateOf(0L) }
+    var lastWarnMs by remember { mutableStateOf(0L) }
+    var wasOnCourse by remember { mutableStateOf(true) }
     val dir = CompassDirections.directionOf(compassAzimuth)
     val mountain = CompassDirections.mountainOf(compassAzimuth)
-    val posInSon = ((compassAzimuth.toDouble() + 7.5) % 15.0)
-    val driftFromSon = kotlin.math.abs(posInSon - 7.5)
-    val isDaiKhongVong = driftFromSon > 7.0
+    val isDaiKhongVong = CompassDirections.isDaiKhongVong(compassAzimuth)
     val postureVi = when (compassPosture) {
         "upright" -> "Cầm đứng"
         "facedown" -> "Úp mặt"
@@ -879,40 +1058,69 @@ fun CompassScreen(
         }
     }
 
-    LaunchedEffect(compassRunning, lockedAzimuth, dir.index, isDaiKhongVong) {
-        if (!compassRunning || lockedAzimuth != null) {
-            if (!compassRunning) {
-                lastChimeDir = -1
-                lastWarnedKv = false
+    LaunchedEffect(compassRunning, lockedAzimuth, compassAzimuth, compassPosture, tab) {
+        if (!compassRunning) {
+            lastChimeDir = -1
+            lastSpokenDeg = null
+            lastSpokenMs = 0L
+            lastWarnMs = 0L
+            wasOnCourse = true
+            return@LaunchedEffect
+        }
+        if (compassPosture == "facedown") return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val targetLock = lockedAzimuth
+        if (targetLock != null) {
+            val (onCourse, hintText) = CompassDirections.headingLockHint(compassAzimuth, targetLock)
+            if (autoSpeak && now - lastSpokenMs >= 3000L) {
+                val prevDeg = lastSpokenDeg
+                if (!onCourse && (prevDeg == null || CompassDirections.degDelta(compassAzimuth, prevDeg) >= 12)) {
+                    wasOnCourse = false
+                    lastSpokenDeg = compassAzimuth
+                    lastSpokenMs = now
+                    ttsManager.speak(hintText, rate = speechRate, pitch = speechPitch)
+                } else if (onCourse && !wasOnCourse) {
+                    wasOnCourse = true
+                    lastSpokenDeg = compassAzimuth
+                    lastSpokenMs = now
+                    ttsManager.speak("Đã về đúng hướng đã khóa.", rate = speechRate, pitch = speechPitch)
+                }
             }
             return@LaunchedEffect
         }
-        if (tab == 1 && isDaiKhongVong && !lastWarnedKv) {
-            lastWarnedKv = true
+
+        if (tab == 1 && isDaiKhongVong && now - lastWarnMs >= 2500L) {
+            lastWarnMs = now
             if (sfxOn) SynthSfx.playWarningTone()
-            if (autoSpeak) {
+            if (autoSpeak && now - lastSpokenMs >= 3000L) {
+                lastSpokenMs = now
+                lastSpokenDeg = compassAzimuth
                 ttsManager.speak(
                     "Cảnh báo Đại Không Vong, $compassAzimuth độ, giáp sơn $mountain",
                     rate = speechRate,
                     pitch = speechPitch
                 )
             }
-            return@LaunchedEffect
         }
-        if (!isDaiKhongVong) lastWarnedKv = false
-        if (dir.index != lastChimeDir) {
+
+        val dirChanged = dir.index != lastChimeDir
+        if (dirChanged && sfxOn) {
+            SynthSfx.playCompassDirectionChime(dir.index)
+        }
+        val prevDeg = lastSpokenDeg
+        val farMoved = prevDeg == null || CompassDirections.degDelta(compassAzimuth, prevDeg) >= 20
+        if ((dirChanged || farMoved) && autoSpeak && now - lastSpokenMs >= 3000L) {
             lastChimeDir = dir.index
-            if (sfxOn) {
-                SynthSfx.playCompassDirectionChime(dir.index)
+            lastSpokenDeg = compassAzimuth
+            lastSpokenMs = now
+            val spoken = if (tab == 0) {
+                "$compassAzimuth độ, hướng ${dir.name}"
+            } else {
+                "$compassAzimuth độ, hướng ${dir.name}, sơn $mountain, quẻ ${dir.trigram}, hành ${dir.element}"
             }
-            if (autoSpeak) {
-                val spoken = if (tab == 0) {
-                    "$compassAzimuth độ, hướng ${dir.name}"
-                } else {
-                    "$compassAzimuth độ, hướng ${dir.name}, sơn $mountain, quẻ ${dir.trigram}, hành ${dir.element}"
-                }
-                ttsManager.speak(spoken, rate = speechRate, pitch = speechPitch)
-            }
+            ttsManager.speak(spoken, rate = speechRate, pitch = speechPitch)
+        } else if (dirChanged) {
+            lastChimeDir = dir.index
         }
     }
 
@@ -1110,6 +1318,34 @@ fun IChingScreen(
             SynthSfx.playCoinToss()
             result = IChingEngine.castHexagram()
         })
+        val allHex = remember { IChingAssets.allHexagramsSorted(icContext) }
+        var browseHexNum by remember { mutableIntStateOf(1) }
+        val browseHexOptions = remember(allHex) { allHex.map { it.number to "${it.number}. ${it.name}" } }
+        val browseHexLabel = browseHexOptions.firstOrNull { it.first == browseHexNum }?.second ?: "1. Thuần Càn"
+        if (allHex.isNotEmpty()) {
+            SelectorDropdownButton(
+                label = "Tra cứu nhanh 64 quẻ",
+                selectedText = browseHexLabel,
+                options = browseHexOptions,
+                onSelect = { num ->
+                    browseHexNum = num
+                    val found = allHex.firstOrNull { it.number == num }
+                    val bits = IChingEngine.HEXAGRAM_NAMES.entries.firstOrNull {
+                        it.value.substringBefore('.').trim().toIntOrNull() == num
+                    }?.key
+                    if (found != null && bits != null) {
+                        result = IChingCastResult(
+                            linesBottomToTop = bits.map { if (it == '1') 7 else 8 },
+                            primaryBits = bits,
+                            transformedBits = bits,
+                            movingLines = emptyList(),
+                            primaryName = "${found.number}. ${found.name}",
+                            transformedName = "${found.number}. ${found.name}"
+                        )
+                    }
+                }
+            )
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -1129,10 +1365,25 @@ fun IChingScreen(
                         add(primaryDetail.judgement)
                     }
                 }
+                val lowerTri = remember(r.primaryBits) { IChingAssets.trigramOf(icContext, r.primaryBits.take(3)) }
+                val upperTri = remember(r.primaryBits) { IChingAssets.trigramOf(icContext, r.primaryBits.drop(3)) }
+                val palace = remember(r.primaryBits) { IChingAssets.palaceTheUng(icContext, r.primaryBits) }
                 val detailLines = buildList {
+                    if (upperTri != null && lowerTri != null) {
+                        add("Ngoại quái (trên): ${upperTri.symbol} ${upperTri.name} (${upperTri.han}, ${upperTri.element} · ${upperTri.nature}) · Nội quái (dưới): ${lowerTri.symbol} ${lowerTri.name} (${lowerTri.han}, ${lowerTri.element} · ${lowerTri.nature})")
+                    }
+                    if (palace != null) {
+                        add("Bát cung: Cung ${palace.palaceName} · ${palace.stageName} · Hào Thế: ${palace.theLine} · Hào Ứng: ${palace.ungLine}")
+                    }
                     if (primaryDetail != null) {
                         if (primaryDetail.han.isNotBlank()) add("Chữ Hán quẻ chính: ${primaryDetail.han}")
                         if (primaryDetail.image.isNotBlank()) add("Lời khuyên / Tượng quẻ chính: ${primaryDetail.image}")
+                    }
+                    for (pos in r.movingLines) {
+                        val isYang = r.primaryBits.getOrNull(pos - 1) == '1'
+                        val label = IChingAssets.lineLabel(pos, isYang)
+                        val meaning = IChingAssets.linePositionMeaning(icContext, pos)
+                        if (meaning.isNotBlank()) add("Hào động $label (vị trí $pos): $meaning")
                     }
                     if (r.transformedName != r.primaryName && transDetail != null) {
                         val hanPart = if (transDetail.han.isNotBlank()) " (${transDetail.han})" else ""
@@ -1140,7 +1391,7 @@ fun IChingScreen(
                         if (transDetail.judgement.isNotBlank()) add(transDetail.judgement)
                         if (transDetail.image.isNotBlank()) add(transDetail.image)
                     }
-                    add("Nguồn tham khảo cổ thư: Chu Dịch & Chu Dịch Bản Nghĩa (Chu Hy).")
+                    add("Nguồn tham khảo cổ thư: Chu Dịch / Kinh Dịch (ưu tiên bản Ngô Tất Tố, NXB Văn Học; đối chiếu Nguyễn Hiến Lê, Phan Bội Châu).")
                 }
                 val fullSpeech = buildString {
                     append("Quẻ chính: ").append(r.primaryName).append(". ")
@@ -1228,6 +1479,7 @@ fun TuViScreen(
             "PALACE_DETAIL" to "12 Cung Tử Vi",
             "TRUC_DETAIL" to "12 Trực",
             "STAR28_DETAIL" to "28 Sao (Nhị Thập Bát Tú)",
+            "THAN_SAT_DETAIL" to "Cát Thần / Hung Thần (Hiệp Kỷ)",
             "LUCDIEU_DETAIL" to "6 Lục Diệu",
             "TU_HOA_DETAIL" to "4 Tứ Hóa",
             "TRANG_SINH_DETAIL" to "12 Tràng Sinh",
@@ -1354,7 +1606,13 @@ fun TuViScreen(
                     val kind = if (h.isHoangDao) "HĐ" else "Hắc Đạo"
                     "${h.chi} (${h.range}): ${h.spirit} [$kind] · ${h.travel.name}"
                 }
+                val catLine = if (dayAlmanac.catThan.isEmpty()) "Không có cát thần chính (Thiên/Nguyệt Đức, Thiên Xá, Hợp)."
+                    else dayAlmanac.catThan.joinToString(", ")
+                val hungLine = if (dayAlmanac.hungThan.isEmpty()) "Không phạm hung thần chính (Nguyệt Phá, Sát Chủ, Thụ Tử, Kỵ)."
+                    else dayAlmanac.hungThan.joinToString(", ")
                 val detailDay = listOf(
+                    "Cát thần (sao tốt): $catLine",
+                    "Hung thần (sao xấu): $hungLine",
                     "Năm: ${dayAlmanac.yearCanChi} · Tháng âm: ${dayAlmanac.monthCanChi} · Nguyệt kiến Tiết khí: ${dayAlmanac.tietKhiMonthCanChi} · Giờ: ${dayAlmanac.hourCanChi}",
                     "Trực ${dayAlmanac.trucName}: $trucDetail",
                     "Sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}): $starDetail",
@@ -1419,17 +1677,45 @@ fun TuViScreen(
                     )
                 }
                 val bLeap = if (birthAlmanac.lunar.leap) " (nhuận)" else ""
+                val chart = remember(context, birthAlmanac.lunar, birthAlmanac.yearCanIdx, birthAlmanac.yearChiIdx, birthHourIdx, isMale, selYear) {
+                    TuViAssets.buildChart(
+                        context = context,
+                        birthLunar = birthAlmanac.lunar,
+                        birthYearCanIdx = birthAlmanac.yearCanIdx,
+                        birthYearChiIdx = birthAlmanac.yearChiIdx,
+                        birthHourChiIdx = birthHourIdx,
+                        isMale = isMale,
+                        targetYear = selYear
+                    )
+                }
                 val shortChart = listOf(
                     "Âm lịch sinh: ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap/${birthAlmanac.lunar.year}",
-                    "Cung Phi Bát Trạch: $kuaNameA (Quái số $kuaA) · Tuổi mụ năm $selYear: $tuoiMu"
+                    if (chart != null) "${chart.cucName} · ${chart.yinYangGender} · Cung Mệnh: ${chart.menhLabel} · Cung Thân: ${chart.thanLabel}"
+                        else "Cung Phi Bát Trạch: $kuaNameA (Quái số $kuaA) · Tuổi mụ năm $selYear: $tuoiMu"
                 )
-                val detailChart = listOf(
-                    "Tứ trụ: Năm ${birthAlmanac.yearCanChi} · Tháng ${birthAlmanac.monthCanChi} · Ngày ${birthAlmanac.dayCanChi} · Giờ ${birthAlmanac.hourCanChi}",
-                    "Kim Lâu năm $selYear: ${kimLau ?: "Không phạm"}",
-                    "Hoang Ốc năm $selYear: $hoangOc",
-                    "Tam Tai năm $selYear: ${if (tamTai) "Phạm Tam Tai" else "Không phạm"}",
-                    if (saoChieu.isNotBlank()) "Sao Cửu Diệu chiếu mệnh năm $selYear: $saoChieu" else ""
-                ).filter { it.isNotBlank() }
+                val detailChart = buildList {
+                    add("Tứ trụ: Năm ${birthAlmanac.yearCanChi} · Tháng ${birthAlmanac.monthCanChi} · Ngày ${birthAlmanac.dayCanChi} · Giờ ${birthAlmanac.hourCanChi}")
+                    add("Cung Phi Bát Trạch: $kuaNameA (Quái số $kuaA)")
+                    if (chart != null) {
+                        add("Chủ Mệnh: ${chart.chuMenh} · Chủ Thân: ${chart.chuThan}")
+                        add(chart.tieuVanLabel)
+                        if (chart.hoaSummary.isNotEmpty()) {
+                            add("Tứ Hóa: ${chart.hoaSummary.joinToString("; ")}")
+                        }
+                        chart.palacesOrdered.forEach { p ->
+                            val tag = buildList {
+                                if (p.isMenh) add("Mệnh")
+                                if (p.isThan) add("Thân")
+                            }.joinToString("/").let { if (it.isNotEmpty()) " [$it]" else "" }
+                            val mainTxt = if (p.mainStars.isNotEmpty()) p.mainStars.joinToString(", ") else "Vô chính diệu"
+                            val subTxt = if (p.subStars.isNotEmpty()) " · Phụ: ${p.subStars.joinToString(", ")}" else ""
+                            add("${p.name} (${p.chi})$tag — $mainTxt$subTxt · ${p.trangSinh} · Đại vận ${p.daiVan}")
+                        }
+                        if (chart.schoolNote.isNotBlank()) add("Ghi chú học thuật: ${chart.schoolNote}")
+                    }
+                    add("Kim Lâu năm $selYear: ${kimLau ?: "Không phạm"} · Hoang Ốc: $hoangOc · Tam Tai: ${if (tamTai) "Phạm" else "Không phạm"}")
+                    if (saoChieu.isNotBlank()) add("Sao Cửu Diệu chiếu mệnh năm $selYear: $saoChieu")
+                }
                 InterpretationExpandAndSpeakCard(
                     title = "Bản mệnh: ${birthAlmanac.yearCanChi} — ${birthAlmanac.yearNapAm} (${birthAlmanac.yearElement})",
                     shortLines = shortChart,
@@ -1477,7 +1763,11 @@ fun TuViScreen(
                 val hoExplain = remember(context, hoKey) {
                     if (hoKey.isNotBlank()) TuViAssets.guideEntryText(context, "HOANG_OC_DETAIL", hoKey) else ""
                 }
+                val (btGood, btBad) = remember(context, kuaA) { TuViAssets.batTrachDirs(context, kuaA) }
                 val detailAge = listOf(
+                    "Cung Phi Bát Trạch: $kuaNameA (Quái số $kuaA)",
+                    if (btGood.isNotEmpty()) "4 hướng tốt: ${btGood.joinToString(", ")}" else "",
+                    if (btBad.isNotEmpty()) "4 hướng xấu: ${btBad.joinToString(", ")}" else "",
                     if (saoChieu.isNotBlank()) "Sao Cửu Diệu chiếu mệnh: $saoChieu" else "",
                     if (starExplain.isNotBlank()) "Luận sao $starKey: $starExplain" else "",
                     if (klExplain.isNotBlank()) "Luận Kim Lâu ($klKey): $klExplain" else "",
@@ -1520,14 +1810,17 @@ fun TuViScreen(
                     options = genderOptions,
                     onSelect = { partnerIsMale = it }
                 )
+                val (compatScore, scoreLines) = remember(context, birthYear, partnerYear, isMale, partnerIsMale) {
+                    TuViAssets.scorePairCompatibility(context, birthYear, partnerYear, isMale, partnerIsMale)
+                }
                 val compatLines = remember(context, birthYear, partnerYear) {
                     TuViAssets.describePairCompatibility(context, birthYear, partnerYear)
                 }
                 val shortCompat = listOf(
-                    compatLines.firstOrNull().orEmpty(),
+                    scoreLines.firstOrNull().orEmpty(),
                     "Cung Phi A: $kuaNameA · Cung Phi B: $kuaNameB"
                 ).filter { it.isNotBlank() }
-                val detailCompat = compatLines.drop(1)
+                val detailCompat = (scoreLines.drop(1) + compatLines).distinct()
                 InterpretationExpandAndSpeakCard(
                     title = "${LunarCalendar.canChiYear(birthYear)} & ${LunarCalendar.canChiYear(partnerYear)}",
                     shortLines = shortCompat,

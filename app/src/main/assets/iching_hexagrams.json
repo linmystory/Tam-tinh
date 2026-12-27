@@ -1,223 +1,6 @@
 {
   "hexagrams": [
     [
-      24,
-      "Địa Lôi Phục",
-      "復",
-      "Một hào dương trở lại dưới đất, khởi đầu hồi sinh.",
-      "Tín hiệu tốt đang nhen nhóm; từng bước nuôi dưỡng điều mới."
-    ],
-    [
-      27,
-      "Sơn Lôi Di",
-      "頤",
-      "Nuôi dưỡng thân tâm và giữ lời ăn tiếng nói.",
-      "Cẩn trọng lời nói và cách ăn ở; tự nuôi dưỡng chính đáng."
-    ],
-    [
-      3,
-      "Thủy Lôi Truân",
-      "屯",
-      "Khởi đầu gian nan như mầm cây còn vướng trong đất.",
-      "Chớ vội manh động; nên lập nền tảng, tìm người trợ lực."
-    ],
-    [
-      17,
-      "Trạch Lôi Tùy",
-      "隨",
-      "Sấm ẩn dưới đầm, thuận theo thời thế hợp lý.",
-      "Linh hoạt thích nghi, theo điều thiện và người chính trực."
-    ],
-    [
-      51,
-      "Thuần Chấn",
-      "震",
-      "Sấm động liên hồi, bất ngờ khiến giật mình.",
-      "Giữ tâm tĩnh giữa biến động; sau phen lo ngại sẽ tỉnh táo hơn."
-    ],
-    [
-      21,
-      "Hỏa Lôi Phệ Hạp",
-      "噬嗑",
-      "Cắn vỡ chướng ngại để giao thông sáng tỏ.",
-      "Quyết đoán giải quyết vướng mắc theo lẽ công bằng, minh bạch."
-    ],
-    [
-      42,
-      "Phong Lôi Ích",
-      "益",
-      "Gió sấm tương trợ, lợi ích tăng trưởng.",
-      "Thấy điều hay thì noi theo, có lỗi thì sửa ngay; giúp người là giúp mình."
-    ],
-    [
-      25,
-      "Thiên Lôi Vô Vọng",
-      "無妄",
-      "Ngay thẳng tự nhiên, không vọng động giả dối.",
-      "Giữ lòng chân thành, làm đúng phận sự, tránh tính toán mạo hiểm."
-    ],
-    [
-      36,
-      "Địa Hỏa Minh Di",
-      "明夷",
-      "Ánh sáng ẩn dưới đất, thời chưa được hiểu.",
-      "Giấu bớt tài sắc bên ngoài, giữ vững chính trực bên trong."
-    ],
-    [
-      22,
-      "Sơn Hỏa Bí",
-      "賁",
-      "Lửa chiếu chân núi, vẻ đẹp văn minh và tiết độ.",
-      "Chú trọng hình thức vừa đủ, giữ nội dung chân thực làm gốc."
-    ],
-    [
-      63,
-      "Thủy Hỏa Ký Tế",
-      "既濟",
-      "Mọi việc đã tạm xong xuôi, âm dương đúng vị.",
-      "Thành rồi càng phải đề phòng sơ suất, giữ trật tự từ đầu đến cuối."
-    ],
-    [
-      49,
-      "Trạch Hỏa Cách",
-      "革",
-      "Nước lửa tương khắc, tất yếu phải cải cách.",
-      "Đổi mới đúng thời điểm, lý do chính đáng và thuyết phục được lòng người."
-    ],
-    [
-      55,
-      "Lôi Hỏa Phong",
-      "豐",
-      "Sấm chớp rực rỡ, thịnh đạt nhưng dễ sinh chủ quan.",
-      "Giữ đầu óc sáng suốt giữa lúc thuận lợi, đừng để sự quá đầy che mắt."
-    ],
-    [
-      30,
-      "Thuần Ly",
-      "離",
-      "Hai lần lửa sáng, bám vào điều chính đáng mà soi đường.",
-      "Sáng suốt, điềm đạm, giữ nền tảng vững chắc thay vì nóng nảy."
-    ],
-    [
-      37,
-      "Phong Hỏa Gia Nhân",
-      "家人",
-      "Gió từ lửa mà ra, đạo chỉnh tề trong gia đình.",
-      "Trước hết tự rèn mình, lời nói có tín, hành vi có phép."
-    ],
-    [
-      13,
-      "Thiên Hỏa Đồng Nhân",
-      "同人",
-      "Chung chí hướng nơi đồng rộng, minh bạch công tâm.",
-      "Hợp tác rộng mở dựa trên lẽ phải, tránh tư lợi bè phái."
-    ],
-    [
-      46,
-      "Địa Phong Thăng",
-      "升",
-      "Cây mọc trong đất, tiến lên vững chắc từng chút.",
-      "Tích lũy điều thiện và năng lực nhỏ để từng bước vươn cao."
-    ],
-    [
-      18,
-      "Sơn Phong Cổ",
-      "蠱",
-      "Việc cũ đã mục nát, cần chấn chỉnh và đổi mới.",
-      "Mạnh dạn sửa chữa sai sót cũ từ gốc để mở lại vận mới."
-    ],
-    [
-      48,
-      "Thủy Phong Tỉnh",
-      "井",
-      "Nước giếng nuôi sống mọi người không cạn.",
-      "Bồi đắp giá trị cốt lõi bền vững và chia sẻ đúng cách."
-    ],
-    [
-      28,
-      "Trạch Phong Đại Quá",
-      "大過",
-      "Xà nhà chịu sức nặng quá mức.",
-      "Chấp nhận áp lực, hành động linh hoạt dứt khoát nhưng đừng cố quá sức."
-    ],
-    [
-      32,
-      "Lôi Phong Hằng",
-      "恆",
-      "Sấm gió hòa hợp, bền bỉ không đổi chí.",
-      "Kiên định theo đuổi mục tiêu đúng đắn qua thời gian dài."
-    ],
-    [
-      50,
-      "Hỏa Phong Đỉnh",
-      "鼎",
-      "Chiếc vạc vững vàng, nuôi dưỡng người tài và cơ nghiệp.",
-      "Trọng đạo nghĩa, ổn định nền tảng và sắp xếp việc đâu vào đấy."
-    ],
-    [
-      57,
-      "Thuần Tốn",
-      "巽",
-      "Gió nối tiếp gió, thấm dần bằng sự nhu thuận.",
-      "Kiên trì thuyết phục nhẹ nhàng và nhất quán, tránh áp đặt cứng rắn."
-    ],
-    [
-      44,
-      "Thiên Phong Cấu",
-      "姤",
-      "Một hào âm bất ngờ gặp gỡ dưới trời.",
-      "Cẩn trọng với những cám dỗ hoặc biến số mới chớm nở."
-    ],
-    [
-      11,
-      "Địa Thiên Thái",
-      "泰",
-      "Trời đất giao hòa, âm dương thông suốt.",
-      "Thời vận hanh thông; nên biết giữ gìn thành quả, phòng khi thịnh cực."
-    ],
-    [
-      26,
-      "Sơn Thiên Đại Súc",
-      "大畜",
-      "Núi lớn chứa trời, tích tụ tài đức sâu dày.",
-      "Kiên trì bồi dưỡng kiến thức và năng lực để đợi việc lớn."
-    ],
-    [
-      5,
-      "Thủy Thiên Nhu",
-      "需",
-      "Mây tụ trên trời, chờ đúng thời mưa mới xuống.",
-      "Giữ vững niềm tin, bình tĩnh chờ thời cơ chín muồi."
-    ],
-    [
-      43,
-      "Trạch Thiên Quải",
-      "夬",
-      "Nước đầm dâng cao trên trời, cần quyết đoán rõ ràng.",
-      "Giải quyết dứt điểm điều xấu nhưng vẫn giữ thái độ ôn hòa, minh bạch."
-    ],
-    [
-      34,
-      "Lôi Thiên Đại Tráng",
-      "大壯",
-      "Sấm rền trên trời, khí thế dương mạnh mẽ.",
-      "Có sức mạnh thì càng phải giữ lễ nghĩa, tránh nóng vội lạm quyền."
-    ],
-    [
-      14,
-      "Hỏa Thiên Đại Hữu",
-      "大有",
-      "Mặt trời trên trời cao, sung túc và sáng tỏ.",
-      "Thịnh vượng nên giữ đức khiêm, chia sẻ và quản lý cẩn thận."
-    ],
-    [
-      9,
-      "Phong Thiên Tiểu Súc",
-      "小畜",
-      "Mây dày chưa mưa, tích lũy còn nhỏ.",
-      "Nên chăm chút việc nhỏ, kiên trì bồi đắp từng bước, chớ nóng vội."
-    ],
-    [
       1,
       "Thuần Càn",
       "乾",
@@ -232,11 +15,25 @@
       "Nên giữ đức khiêm nhường, thuận theo lẽ phải, kiên nhẫn tích lũy."
     ],
     [
+      3,
+      "Thủy Lôi Truân",
+      "屯",
+      "Khởi đầu gian nan như mầm cây còn vướng trong đất.",
+      "Chớ vội manh động; nên lập nền tảng, tìm người trợ lực."
+    ],
+    [
       4,
       "Sơn Thủy Mông",
       "蒙",
       "Còn mờ mịt, cần sự khai mở và học hỏi nghiêm túc.",
       "Khiêm tốn học hỏi, giữ tâm thành thực thì sáng dần."
+    ],
+    [
+      5,
+      "Thủy Thiên Nhu",
+      "需",
+      "Mây tụ trên trời, chờ đúng thời mưa mới xuống.",
+      "Giữ vững niềm tin, bình tĩnh chờ thời cơ chín muồi."
     ],
     [
       6,
@@ -260,6 +57,13 @@
       "Nuôi dưỡng tình đoàn kết, chọn bạn và cộng sự đáng tin cậy."
     ],
     [
+      9,
+      "Phong Thiên Tiểu Súc",
+      "小畜",
+      "Mây dày chưa mưa, tích lũy còn nhỏ.",
+      "Nên chăm chút việc nhỏ, kiên trì bồi đắp từng bước, chớ nóng vội."
+    ],
+    [
       10,
       "Thiên Trạch Lý",
       "履",
@@ -267,11 +71,32 @@
       "Hành xử đúng mực, mềm dẻo mà kiên định sẽ bình an."
     ],
     [
+      11,
+      "Địa Thiên Thái",
+      "泰",
+      "Trời đất giao hòa, âm dương thông suốt.",
+      "Thời vận hanh thông; nên biết giữ gìn thành quả, phòng khi thịnh cực."
+    ],
+    [
       12,
       "Thiên Địa Bĩ",
       "否",
       "Trời đất không giao cảm, việc dễ bế tắc.",
       "Thu mình giữ đức, không cưỡng cầu; chờ vận chuyển hóa."
+    ],
+    [
+      13,
+      "Thiên Hỏa Đồng Nhân",
+      "同人",
+      "Chung chí hướng nơi đồng rộng, minh bạch công tâm.",
+      "Hợp tác rộng mở dựa trên lẽ phải, tránh tư lợi bè phái."
+    ],
+    [
+      14,
+      "Hỏa Thiên Đại Hữu",
+      "大有",
+      "Mặt trời trên trời cao, sung túc và sáng tỏ.",
+      "Thịnh vượng nên giữ đức khiêm, chia sẻ và quản lý cẩn thận."
     ],
     [
       15,
@@ -288,6 +113,20 @@
       "Vui nhưng không buông thả; chuẩn bị sẵn sàng cho việc lớn."
     ],
     [
+      17,
+      "Trạch Lôi Tùy",
+      "隨",
+      "Sấm ẩn dưới đầm, thuận theo thời thế hợp lý.",
+      "Linh hoạt thích nghi, theo điều thiện và người chính trực."
+    ],
+    [
+      18,
+      "Sơn Phong Cổ",
+      "蠱",
+      "Việc cũ đã mục nát, cần chấn chỉnh và đổi mới.",
+      "Mạnh dạn sửa chữa sai sót cũ từ gốc để mở lại vận mới."
+    ],
+    [
       19,
       "Địa Trạch Lâm",
       "臨",
@@ -302,11 +141,60 @@
       "Lùi lại nhìn tổng thể trước khi quyết định, giữ tâm sáng suốt."
     ],
     [
+      21,
+      "Hỏa Lôi Phệ Hạp",
+      "噬嗑",
+      "Cắn vỡ chướng ngại để giao thông sáng tỏ.",
+      "Quyết đoán giải quyết vướng mắc theo lẽ công bằng, minh bạch."
+    ],
+    [
+      22,
+      "Sơn Hỏa Bí",
+      "賁",
+      "Lửa chiếu chân núi, vẻ đẹp văn minh và tiết độ.",
+      "Chú trọng hình thức vừa đủ, giữ nội dung chân thực làm gốc."
+    ],
+    [
       23,
       "Sơn Địa Bác",
       "剝",
       "Âm lấn dương, nền tảng dần bào mòn.",
       "Không nên khởi sự lớn; bảo toàn lực lượng, giữ yên gốc rễ."
+    ],
+    [
+      24,
+      "Địa Lôi Phục",
+      "復",
+      "Một hào dương trở lại dưới đất, khởi đầu hồi sinh.",
+      "Tín hiệu tốt đang nhen nhóm; từng bước nuôi dưỡng điều mới."
+    ],
+    [
+      25,
+      "Thiên Lôi Vô Vọng",
+      "無妄",
+      "Ngay thẳng tự nhiên, không vọng động giả dối.",
+      "Giữ lòng chân thành, làm đúng phận sự, tránh tính toán mạo hiểm."
+    ],
+    [
+      26,
+      "Sơn Thiên Đại Súc",
+      "大畜",
+      "Núi lớn chứa trời, tích tụ tài đức sâu dày.",
+      "Kiên trì bồi dưỡng kiến thức và năng lực để đợi việc lớn."
+    ],
+    [
+      27,
+      "Sơn Lôi Di",
+      "頤",
+      "Nuôi dưỡng thân tâm và giữ lời ăn tiếng nói.",
+      "Cẩn trọng lời nói và cách ăn ở; tự nuôi dưỡng chính đáng."
+    ],
+    [
+      28,
+      "Trạch Phong Đại Quá",
+      "大過",
+      "Xà nhà chịu sức nặng quá mức.",
+      "Chấp nhận áp lực, hành động linh hoạt dứt khoát nhưng đừng cố quá sức."
     ],
     [
       29,
@@ -316,11 +204,25 @@
       "Giữ vững lòng trung thực và bình tĩnh, từng bước vượt khó."
     ],
     [
+      30,
+      "Thuần Ly",
+      "離",
+      "Hai lần lửa sáng, bám vào điều chính đáng mà soi đường.",
+      "Sáng suốt, điềm đạm, giữ nền tảng vững chắc thay vì nóng nảy."
+    ],
+    [
       31,
       "Trạch Sơn Hàm",
       "咸",
       "Cảm ứng chân thành giữa trên và dưới.",
       "Lắng nghe bằng tấm lòng rộng mở, tránh định kiến ban đầu."
+    ],
+    [
+      32,
+      "Lôi Phong Hằng",
+      "恆",
+      "Sấm gió hòa hợp, bền bỉ không đổi chí.",
+      "Kiên định theo đuổi mục tiêu đúng đắn qua thời gian dài."
     ],
     [
       33,
@@ -330,11 +232,32 @@
       "Chủ động nhường bước, tránh đối đầu khi thời chưa thuận."
     ],
     [
+      34,
+      "Lôi Thiên Đại Tráng",
+      "大壯",
+      "Sấm rền trên trời, khí thế dương mạnh mẽ.",
+      "Có sức mạnh thì càng phải giữ lễ nghĩa, tránh nóng vội lạm quyền."
+    ],
+    [
       35,
       "Hỏa Địa Tấn",
       "晉",
       "Mặt trời mọc trên đất, tiến bộ rõ rệt.",
       "Tự tin phát huy sở trường, hành xử sáng sủa và biết ơn."
+    ],
+    [
+      36,
+      "Địa Hỏa Minh Di",
+      "明夷",
+      "Ánh sáng ẩn dưới đất, thời chưa được hiểu.",
+      "Giấu bớt tài sắc bên ngoài, giữ vững chính trực bên trong."
+    ],
+    [
+      37,
+      "Phong Hỏa Gia Nhân",
+      "家人",
+      "Gió từ lửa mà ra, đạo chỉnh tề trong gia đình.",
+      "Trước hết tự rèn mình, lời nói có tín, hành vi có phép."
     ],
     [
       38,
@@ -365,6 +288,27 @@
       "Giảm ham muốn và bớt nóng giận, tập trung vào điều cốt lõi."
     ],
     [
+      42,
+      "Phong Lôi Ích",
+      "益",
+      "Gió sấm tương trợ, lợi ích tăng trưởng.",
+      "Thấy điều hay thì noi theo, có lỗi thì sửa ngay; giúp người là giúp mình."
+    ],
+    [
+      43,
+      "Trạch Thiên Quải",
+      "夬",
+      "Nước đầm dâng cao trên trời, cần quyết đoán rõ ràng.",
+      "Giải quyết dứt điểm điều xấu nhưng vẫn giữ thái độ ôn hòa, minh bạch."
+    ],
+    [
+      44,
+      "Thiên Phong Cấu",
+      "姤",
+      "Một hào âm bất ngờ gặp gỡ dưới trời.",
+      "Cẩn trọng với những cám dỗ hoặc biến số mới chớm nở."
+    ],
+    [
       45,
       "Trạch Địa Tụy",
       "萃",
@@ -372,11 +316,46 @@
       "Chuẩn bị kỹ lưỡng cho sự hợp tác đông người, đề phòng bất trắc."
     ],
     [
+      46,
+      "Địa Phong Thăng",
+      "升",
+      "Cây mọc trong đất, tiến lên vững chắc từng chút.",
+      "Tích lũy điều thiện và năng lực nhỏ để từng bước vươn cao."
+    ],
+    [
       47,
       "Trạch Thủy Khốn",
       "困",
       "Đầm cạn hết nước, cảnh túng quẫn thử thách.",
       "Giữ vững phẩm giá và niềm tin, đừng than vãn mất phương hướng."
+    ],
+    [
+      48,
+      "Thủy Phong Tỉnh",
+      "井",
+      "Nước giếng nuôi sống mọi người không cạn.",
+      "Bồi đắp giá trị cốt lõi bền vững và chia sẻ đúng cách."
+    ],
+    [
+      49,
+      "Trạch Hỏa Cách",
+      "革",
+      "Nước lửa tương khắc, tất yếu phải cải cách.",
+      "Đổi mới đúng thời điểm, lý do chính đáng và thuyết phục được lòng người."
+    ],
+    [
+      50,
+      "Hỏa Phong Đỉnh",
+      "鼎",
+      "Chiếc vạc vững vàng, nuôi dưỡng người tài và cơ nghiệp.",
+      "Trọng đạo nghĩa, ổn định nền tảng và sắp xếp việc đâu vào đấy."
+    ],
+    [
+      51,
+      "Thuần Chấn",
+      "震",
+      "Sấm động liên hồi, bất ngờ khiến giật mình.",
+      "Giữ tâm tĩnh giữa biến động; sau phen lo ngại sẽ tỉnh táo hơn."
     ],
     [
       52,
@@ -400,11 +379,25 @@
       "Suy xét lâu dài trước khi cam kết, tránh quyết định vội vì hứng thú nhất thời."
     ],
     [
+      55,
+      "Lôi Hỏa Phong",
+      "豐",
+      "Sấm chớp rực rỡ, thịnh đạt nhưng dễ sinh chủ quan.",
+      "Giữ đầu óc sáng suốt giữa lúc thuận lợi, đừng để sự quá đầy che mắt."
+    ],
+    [
       56,
       "Hỏa Sơn Lữ",
       "旅",
       "Lửa cháy trên núi, thân ở cảnh lữ thứ biến động.",
       "Sống khiêm cung, kín kẽ, linh hoạt thích ứng khi đi xa hoặc đổi môi trường."
+    ],
+    [
+      57,
+      "Thuần Tốn",
+      "巽",
+      "Gió nối tiếp gió, thấm dần bằng sự nhu thuận.",
+      "Kiên trì thuyết phục nhẹ nhàng và nhất quán, tránh áp đặt cứng rắn."
     ],
     [
       58,
@@ -440,6 +433,13 @@
       "小過",
       "Vượt quá một chút trong việc nhỏ, chớ ham việc lớn.",
       "Giữ thái độ khiêm cẩn, làm chắc việc nhỏ trong tầm tay."
+    ],
+    [
+      63,
+      "Thủy Hỏa Ký Tế",
+      "既濟",
+      "Mọi việc đã tạm xong xuôi, âm dương đúng vị.",
+      "Thành rồi càng phải đề phòng sơ suất, giữ trật tự từ đầu đến cuối."
     ],
     [
       64,

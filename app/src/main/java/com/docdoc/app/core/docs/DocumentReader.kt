@@ -54,8 +54,65 @@ object DocumentReader {
         return result
     }
 
+    private val CHAPTER_HEAD_REGEX = Regex(
+        "^(?:chương|hồi|phần|quyển|tập|mục|bài|chapter|part|book|volume)\s+[0-9ivxlcdm]+(?:[\s:–—.-].*)?$",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun splitByHeadings(fallbackTitle: String, text: String): List<DocPart> {
+        val normalized = cleanWhitespace(text)
+        if (normalized.isEmpty()) return emptyList()
+        val chapters = mutableListOf<Pair<String, StringBuilder>>()
+        var currentTitle = fallbackTitle.ifBlank { "Mở đầu" }
+        var currentBuf = StringBuilder()
+        var foundHeading = false
+
+        for (rawLine in normalized.split('\n')) {
+            val line = rawLine.trim()
+            val isHeading = line.length in 3..85 &&
+                !line.contains("...") &&
+                CHAPTER_HEAD_REGEX.matches(line)
+            if (isHeading) {
+                foundHeading = true
+                if (currentBuf.isNotBlank()) {
+                    chapters.add(currentTitle to currentBuf)
+                }
+                currentTitle = line
+                currentBuf = StringBuilder()
+            } else {
+                if (currentBuf.isNotEmpty()) currentBuf.append('\n')
+                currentBuf.append(rawLine)
+            }
+        }
+        if (currentBuf.isNotBlank()) {
+            chapters.add(currentTitle to currentBuf)
+        }
+        val docParts = if (foundHeading && chapters.size >= 2) {
+            chapters.map { (t, sb) -> DocPart(t, sb.toString().trim()) }
+        } else {
+            listOf(DocPart(fallbackTitle.ifBlank { "Tài liệu" }, normalized))
+        }
+        return splitParts(docParts)
+    }
+
     fun readPlainText(title: String, raw: String): List<DocPart> =
-        splitParts(listOf(DocPart(title, cleanWhitespace(raw))))
+        splitByHeadings(title, raw)
+
+    fun readHtmlFile(title: String, raw: String): List<DocPart> =
+        splitByHeadings(title, stripHtml(raw))
+
+    fun decodeSmartText(bytes: ByteArray): String {
+        val utf8 = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+        val bad = utf8.count { it == '\uFFFD' }
+        if (utf8.isNotEmpty() && bad > utf8.length / 500) {
+            try {
+                return String(bytes, java.nio.charset.Charset.forName("windows-1258")).removePrefix("\uFEFF")
+            } catch (_: Throwable) {
+                // Giữ bản UTF-8 nếu thiết bị không có bảng mã windows-1258
+            }
+        }
+        return utf8
+    }
 
     suspend fun readEpub(file: File): List<DocPart> = withContext(Dispatchers.IO) {
         ZipFile(file).use { zip ->
@@ -82,9 +139,11 @@ object DocumentReader {
             val chapters = mutableListOf<DocPart>()
 
             spineIds.forEachIndexed { idx, idRef ->
-                val href = manifest[idRef] ?: return@forEachIndexed
-                val fullPath = if (opfDir.isEmpty()) href else "$opfDir/$href"
-                val entry = zip.getEntry(fullPath) ?: return@forEachIndexed
+                val rawHref = manifest[idRef] ?: return@forEachIndexed
+                val fullPath = resolveZipPath(opfDir, rawHref)
+                val entry = zip.getEntry(fullPath)
+                    ?: zip.getEntry(java.net.URLDecoder.decode(fullPath, "UTF-8"))
+                    ?: return@forEachIndexed
                 val html = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
                 val text = stripHtml(html)
                 if (text.length >= 20) {
@@ -102,7 +161,7 @@ object DocumentReader {
                 ?: throw IllegalStateException("Tệp DOCX thiếu word/document.xml.")
             val xml = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
             val text = extractDocxText(xml)
-            splitParts(listOf(DocPart(file.nameWithoutExtension, text)))
+            splitByHeadings(file.nameWithoutExtension, text)
         }
     }
 
@@ -114,7 +173,7 @@ object DocumentReader {
         val coord = OcrCoordinator(context)
         try {
             val res = coord.runUri(uri, onProgress)
-            return readPlainText("Tài liệu PDF (OCR)", res.text)
+            return splitByHeadings("Tài liệu PDF (OCR)", res.text)
         } finally {
             coord.close()
         }
@@ -130,7 +189,11 @@ object DocumentReader {
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
-                    if (parser.name == "t") inText = true
+                    when (parser.name) {
+                        "t" -> inText = true
+                        "tab" -> sb.append('\t')
+                        "br", "cr" -> sb.append('\n')
+                    }
                 }
                 XmlPullParser.TEXT -> {
                     if (inText) sb.append(parser.text)
@@ -204,5 +267,28 @@ object DocumentReader {
             .split('\n')
             .map { MULTI_SPACE_REGEX.replace(it, " ").trim() }
         return MULTI_NEWLINE_REGEX.replace(lines.joinToString("\n"), "\n\n").trim()
+    }
+
+    private fun resolveZipPath(baseDir: String, rawHref: String): String {
+        val clean = rawHref.substringBefore('#').substringBefore('?')
+        val decoded = try {
+            java.net.URLDecoder.decode(clean, "UTF-8")
+        } catch (_: Throwable) {
+            clean
+        }
+        val combined = if (baseDir.isEmpty() || decoded.startsWith("/")) {
+            decoded.trimStart('/')
+        } else {
+            "$baseDir/$decoded"
+        }
+        val parts = ArrayDeque<String>()
+        for (seg in combined.split('/')) {
+            when {
+                seg.isEmpty() || seg == "." -> {}
+                seg == ".." -> if (parts.isNotEmpty()) parts.removeLast()
+                else -> parts.addLast(seg)
+            }
+        }
+        return parts.joinToString("/")
     }
 }

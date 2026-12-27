@@ -39,14 +39,14 @@ object SynthSfx {
     )
 
     private val DIRECTION_PROFILES = arrayOf(
-        DirProfile(doubleArrayOf(329.63),         0.62, 1.15), // Bắc: Mi4 trầm ấm
-        DirProfile(doubleArrayOf(329.63, 440.00), 0.30, 1.35), // Đông Bắc: lướt Bắc -> Đông
-        DirProfile(doubleArrayOf(440.00),         0.56, 1.40), // Đông: La4 sáng rõ
-        DirProfile(doubleArrayOf(440.00, 587.33), 0.30, 1.55), // Đông Nam: lướt Đông -> Nam
-        DirProfile(doubleArrayOf(587.33),         0.54, 1.65), // Nam: Rê5 ấm cao
-        DirProfile(doubleArrayOf(587.33, 659.25), 0.30, 1.75), // Tây Nam: lướt Nam -> Tây
-        DirProfile(doubleArrayOf(659.25),         0.52, 1.85), // Tây: Mi5 thanh gọn
-        DirProfile(doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // Tây Bắc: lướt Tây -> trầm
+        DirectionProfile("Bắc",      doubleArrayOf(329.63),         0.62, 1.15), // Bắc: Mi4 trầm ấm
+        DirectionProfile("Đông Bắc", doubleArrayOf(329.63, 440.00), 0.30, 1.35), // Đông Bắc: lướt Bắc -> Đông
+        DirectionProfile("Đông",     doubleArrayOf(440.00),         0.56, 1.40), // Đông: La4 sáng rõ
+        DirectionProfile("Đông Nam", doubleArrayOf(440.00, 587.33), 0.30, 1.55), // Đông Nam: lướt Đông -> Nam
+        DirectionProfile("Nam",      doubleArrayOf(587.33),         0.54, 1.65), // Nam: Rê5 ấm cao
+        DirectionProfile("Tây Nam",  doubleArrayOf(587.33, 659.25), 0.30, 1.75), // Tây Nam: lướt Nam -> Tây
+        DirectionProfile("Tây",      doubleArrayOf(659.25),         0.52, 1.85), // Tây: Mi5 thanh gọn
+        DirectionProfile("Tây Bắc",  doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // Tây Bắc: lướt Tây -> trầm
     )
     private val BOWL_PARTIALS = listOf(
         BowlPartial(1.00, 0.52, 1.00, beat = true),

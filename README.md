@@ -1,9 +1,9 @@
-# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v4.9.2)
+# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.0)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không còn phụ thuộc Capacitor).
 
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `4.9.2` (`versionCode = 36`)
+- **Phiên bản:** `5.2.0` (`versionCode = 48`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** `78` tệp (`35` `.kt`, `3` `.java`, `6` `.json`, `6` `.xml`, `15` `.png`, `3` `.kts`, `4` `.yml`, `3` `.py`, `2` `.properties`, `1` `.md`)
@@ -29,7 +29,7 @@
 Quy trình tự động nằm tại `.github/workflows/build.yml` (`Build Tam Tinh Native APK`), tự động chạy khi `push` lên nhánh `main` hoặc chạy thủ công qua `workflow_dispatch`.
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ tệp `tam-tinh-native-v4_9_2.zip` vào thư mục gốc của repo (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`).
+1. Giải nén toàn bộ tệp `tam-tinh-native-v4_9_6.zip` vào thư mục gốc của repo (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK (không cần chữ ký)

@@ -81,23 +81,37 @@ class ArticleExtractor(private val http: CronetHttpClient) {
     fun extractBody(html: String, title: String = ""): String {
         var cleaned = NOISE_COMMENT_REGEX.replace(html, "")
         cleaned = NOISE_BLOCK_REGEX.replace(cleaned, "")
-        // Loại bỏ dần các khối chứa quảng cáo / tin liên quan / mạng xã hội (tối đa 2 lượt)
-        repeat(2) {
-            cleaned = NOISE_CLASS_DIV_REGEX.replace(cleaned, "")
+        // Loại bỏ dần các khối chứa quảng cáo / tin liên quan / mạng xã hội lồng nhau (tối đa 4 lượt)
+        repeat(4) {
+            val next = NOISE_CLASS_DIV_REGEX.replace(cleaned, "")
+            if (next == cleaned) return@repeat
+            cleaned = next
         }
 
-        // Thử lần lượt vùng nội dung chuẩn báo Việt -> chọn ứng viên có nhiều đoạn văn sạch nhất
+        // Thử vùng div nội dung chuẩn báo Việt bằng bộ đếm thẻ <div> cân bằng (không bị cắt cụt khi có div con)
+        val vnDivOpenRegex = Regex(
+            """(?is)<div[^>]*class=["'][^"']*(?:fck_detail|singular-content|detail-content|detail__content|article__body|article-content|content-detail|maincontent|entry-content|post-content|cms-body|wysiwyg-detail|nd-content|body-content|text-conent)[^"']*["'][^>]*>"""
+        )
         var bestParas: List<String> = emptyList()
-        for (pat in VN_CONTENT_CONTAINER_PATTERNS) {
-            for (m in pat.findAll(cleaned)) {
-                val cand = m.groupValues[1]
-                val paras = extractCleanParagraphs(cand, title)
-                val score = paras.sumOf { it.length }
-                if (score > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
-                    bestParas = paras
-                }
+        for (m in vnDivOpenRegex.findAll(cleaned)) {
+            val cand = extractBalancedDivFrom(cleaned, m.range.last + 1)
+            val paras = extractCleanParagraphs(cand, title)
+            if (paras.sumOf { it.length } > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
+                bestParas = paras
             }
-            if (bestParas.sumOf { it.length } >= 400) break
+        }
+
+        if (bestParas.sumOf { it.length } < 400) {
+            for (pat in VN_CONTENT_CONTAINER_PATTERNS) {
+                for (m in pat.findAll(cleaned)) {
+                    val cand = m.groupValues[1]
+                    val paras = extractCleanParagraphs(cand, title)
+                    if (paras.sumOf { it.length } > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
+                        bestParas = paras
+                    }
+                }
+                if (bestParas.sumOf { it.length } >= 400) break
+            }
         }
 
         if (bestParas.isEmpty()) {
@@ -105,5 +119,22 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         }
 
         return bestParas.joinToString("\n\n").trim()
+    }
+
+    private fun extractBalancedDivFrom(html: String, contentStart: Int): String {
+        var depth = 1
+        var pos = contentStart
+        val tagRe = Regex("(?i)<(/?)div\b[^>]*>")
+        while (depth > 0) {
+            val m = tagRe.find(html, pos) ?: return html.substring(contentStart)
+            if (m.groupValues[1] == "/") {
+                depth--
+                if (depth == 0) return html.substring(contentStart, m.range.first)
+            } else {
+                depth++
+            }
+            pos = m.range.last + 1
+        }
+        return html.substring(contentStart)
     }
 }

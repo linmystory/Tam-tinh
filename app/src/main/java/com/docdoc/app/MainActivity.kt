@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh v4.9.2 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh v4.9.6 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
@@ -509,6 +509,7 @@ private fun TamTinhNativeApp(
                 )
                 AppScreen.WEB -> WebScreen(
                     articleExtractor, ttsManager, speechRate, speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.COMPASS -> CompassScreen(

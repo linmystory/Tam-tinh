@@ -54,7 +54,9 @@ data class DayAlmanacInfo(
     val isNguyetKy: Boolean,
     val gioHoangDao: List<String>,
     val allHours: List<HourSpiritInfo>,
-    val selectedHourTravel: LyThuanPhongInfo
+    val selectedHourTravel: LyThuanPhongInfo,
+    val catThan: List<String>,
+    val hungThan: List<String>
 )
 
 /**
@@ -368,6 +370,13 @@ object LunarCalendar {
         val tietMonthCanChi = monthCanChi(tietMonthNum, yCan)
         val allHrs = allTwelveHours(lunar.month, lunar.day, dChi)
         val safeHour = ((hourChiIdx % 12) + 12) % 12
+        val (catSpirits, hungSpirits) = computeDaySpirits(
+            monthBranchIdx = monthBranchIdx,
+            lunarMonth = lunar.month,
+            lunarDay = lunar.day,
+            dayCanIdx = dCan,
+            dayChiIdx = dChi
+        )
         return DayAlmanacInfo(
             lunar = lunar,
             yearCanChi = "${CAN[yCan]} ${CHI[yChi]}",
@@ -395,8 +404,105 @@ object LunarCalendar {
             isNguyetKy = lunar.day in NGUYET_KY_DAYS,
             gioHoangDao = gioHoangDao(dChi),
             allHours = allHrs,
-            selectedHourTravel = allHrs[safeHour].travel
+            selectedHourTravel = allHrs[safeHour].travel,
+            catThan = catSpirits,
+            hungThan = hungSpirits
         )
+    }
+
+    /**
+     * Tính Cát Thần & Hung Thần theo tháng (Nguyệt kiến Tiết khí) và ngày Can/Chi
+     * Đối chiếu: Khâm Định Hiệp Kỷ Biện Phương Thư (Tập 1 & Tập 2) & Ngọc Hạp Thông Thư.
+     */
+    fun computeDaySpirits(
+        monthBranchIdx: Int,
+        lunarMonth: Int,
+        lunarDay: Int,
+        dayCanIdx: Int,
+        dayChiIdx: Int
+    ): Pair<List<String>, List<String>> {
+        val mChi = ((monthBranchIdx % 12) + 12) % 12 // 0=Tý, 1=Sửu, 2=Dần...
+        val m = if (lunarMonth in 1..12) lunarMonth else 1
+        val cat = mutableListOf<String>()
+        val hung = mutableListOf<String>()
+
+        // Thiên Đức theo địa chi tháng (Tý=0..Hợi=11):
+        // Tý→Tỵ(5), Sửu→Canh(6), Dần→Đinh(3), Mão→Thân(8), Thìn→Nhâm(8), Tỵ→Tân(7),
+        // Ngọ→Hợi(11), Mùi→Giáp(0), Thân→Quý(9), Dậu→Dần(2), Tuất→Bính(2), Hợi→Ất(1)
+        val thienDucIsCan = booleanArrayOf(false, true, true, false, true, true, false, true, true, false, true, true)
+        val thienDucVal = intArrayOf(5, 6, 3, 8, 8, 7, 11, 0, 9, 2, 2, 1)
+        val tdIsCan = thienDucIsCan[mChi]
+        val tdVal = thienDucVal[mChi]
+        if ((tdIsCan && dayCanIdx == tdVal) || (!tdIsCan && dayChiIdx == tdVal)) {
+            cat.add("Thiên Đức")
+        }
+        // Thiên Đức Hợp (Ngũ Hợp Thiên Can hoặc Lục Hợp Địa Chi)
+        val canHop = intArrayOf(5, 6, 7, 8, 9, 0, 1, 2, 3, 4) // Giáp-Kỷ, Ất-Canh, Bính-Tân, Đinh-Nhâm, Mậu-Quý
+        val chiHop = intArrayOf(1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2) // Tý-Sửu, Dần-Hợi, Mão-Tuất, Thìn-Dậu, Tỵ-Thân, Ngọ-Mùi
+        if ((tdIsCan && dayCanIdx == canHop[tdVal]) || (!tdIsCan && dayChiIdx == chiHop[tdVal])) {
+            cat.add("Thiên Đức Hợp")
+        }
+
+        // Nguyệt Đức theo tam hợp nguyệt lệnh (chỉ Thiên Can dương):
+        // Dần(2), Ngọ(6), Tuất(10) -> Bính(2)
+        // Thân(8), Tý(0), Thìn(4) -> Nhâm(8)
+        // Tỵ(5), Dậu(9), Sửu(1) -> Canh(6)
+        // Hợi(11), Mão(3), Mùi(7) -> Giáp(0)
+        val nguyetDucCan = when (mChi) {
+            2, 6, 10 -> 2
+            8, 0, 4 -> 8
+            5, 9, 1 -> 6
+            else -> 0
+        }
+        if (dayCanIdx == nguyetDucCan) cat.add("Nguyệt Đức")
+        if (dayCanIdx == canHop[nguyetDucCan]) cat.add("Nguyệt Đức Hợp")
+
+        // Thiên Xá theo mùa (Xuân: Mậu Dần, Hạ: Giáp Ngọ, Thu: Mậu Thân, Đông: Giáp Tý)
+        val isThienXa = when (mChi) {
+            2, 3, 4 -> dayCanIdx == 4 && dayChiIdx == 2
+            5, 6, 7 -> dayCanIdx == 0 && dayChiIdx == 6
+            8, 9, 10 -> dayCanIdx == 4 && dayChiIdx == 8
+            else -> dayCanIdx == 0 && dayChiIdx == 0
+        }
+        if (isThienXa) cat.add("Thiên Xá")
+
+        // Tam Hợp & Lục Hợp với chi tháng
+        if (dayChiIdx != mChi && (dayChiIdx % 4 == mChi % 4)) cat.add("Tam Hợp")
+        if (dayChiIdx == chiHop[mChi]) cat.add("Lục Hợp")
+
+        // Nguyệt Phá (xung chi tháng)
+        if (dayChiIdx == (mChi + 6) % 12) hung.add("Nguyệt Phá")
+
+        // Sát Chủ Âm (theo tháng âm 1..12)
+        val satChuAm = intArrayOf(5, 0, 7, 3, 8, 10, 1, 11, 6, 9, 2, 4) // Tỵ, Tý, Mùi, Mão, Thân, Tuất, Sửu, Hợi, Ngọ, Dậu, Dần, Thìn
+        if (dayChiIdx == satChuAm[m - 1]) hung.add("Sát Chủ Âm")
+
+        // Sát Chủ Dương (theo tháng âm 1..12)
+        val satChuDuong = intArrayOf(0, 1, 1, 10, 4, 10, 1, 10, 1, 4, 7, 4) // T1 Tý; T2/3/7/9 Sửu; T4/6/8 Tuất; T5/10/12 Thìn; T11 Mùi
+        if (dayChiIdx == satChuDuong[m - 1]) hung.add("Sát Chủ Dương")
+
+        // Thụ Tử (theo tháng âm 1..12)
+        val thuTu = intArrayOf(10, 4, 11, 5, 0, 6, 1, 7, 2, 8, 3, 9) // Tuất, Thìn, Hợi, Tỵ, Tý, Ngọ, Sửu, Mùi, Dần, Thân, Mão, Dậu
+        if (dayChiIdx == thuTu[m - 1]) hung.add("Thụ Tử")
+
+        // Lỗ Ban Sát (theo mùa âm lịch)
+        val loBanChi = when (m) {
+            1, 2, 3 -> 0
+            4, 5, 6 -> 3
+            7, 8, 9 -> 6
+            else -> 9
+        }
+        if (dayChiIdx == loBanChi) hung.add("Lỗ Ban Sát")
+
+        // Tội Chỉ (theo tháng âm 1..12)
+        val toiChi = intArrayOf(6, 0, 7, 1, 8, 2, 9, 3, 10, 4, 11, 5)
+        if (dayChiIdx == toiChi[m - 1]) hung.add("Tội Chỉ")
+
+        if ("$lunarMonth/$lunarDay" in DUONG_CONG_KY) hung.add("Dương Công Kỵ")
+        if (lunarDay in TAM_NUONG_DAYS) hung.add("Tam Nương")
+        if (lunarDay in NGUYET_KY_DAYS) hung.add("Nguyệt Kỵ")
+
+        return cat to hung
     }
 
     /** Tính số Quái (Cung Phi Bát Trạch) từ năm sinh âm lịch và giới tính. */

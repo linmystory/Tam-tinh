@@ -53,6 +53,50 @@ object CompassDirections {
     private val STEMS_YANG = listOf("Giáp", "Bính", "Mậu", "Canh", "Nhâm")
     private val STEMS_YIN = listOf("Ất", "Đinh", "Kỷ", "Tân", "Quý")
 
+    /**
+     * Phân loại Không Vong chuẩn xác cho góc nguyên 0°..359°:
+     * - "dai" (Đại Không Vong): nằm sát 8 ranh giới chuyển quái (22.5° + k*45°, sai số <= 1° -> 16 độ: 22–23, 67–68, ...).
+     * - "tieu" (Tiểu Không Vong): giáp ranh 2 sơn trong cùng một quái (lệch tâm >= 6.5°).
+     * - "sat": gần biên sơn (lệch tâm 5°..6°).
+     * - "kiem": Kiêm hướng (lệch tâm 4°).
+     * - "chinh": Chính hướng (lệch tâm <= 3°).
+     */
+    fun khongVongKey(azimuthDeg: Int): String {
+        val norm = normalizeDeg(azimuthDeg.toDouble())
+        val distToQuaiBoundary = kotlin.math.abs((norm % 45.0) - 22.5)
+        if (distToQuaiBoundary <= 1.0) return "dai"
+        val posInSon = (norm + 7.5) % 15.0
+        val drift = kotlin.math.abs(posInSon - 7.5)
+        return when {
+            drift <= 3.0 -> "chinh"
+            drift <= 4.5 -> "kiem"
+            drift <= 6.0 -> "sat"
+            else -> "tieu"
+        }
+    }
+
+    fun isDaiKhongVong(azimuthDeg: Int): Boolean = khongVongKey(azimuthDeg) == "dai"
+
+    /** Khoảng cách góc ngắn nhất giữa 2 phương vị (0..180°). */
+    fun degDelta(a: Int, b: Int): Int {
+        val raw = ((a - b) % 360 + 360) % 360
+        return if (raw > 180) 360 - raw else raw
+    }
+
+    /** Chỉ dẫn quay lại hướng đã khóa (khớp bản cũ compass.js). */
+    fun headingLockHint(currentDeg: Int, targetDeg: Int): Pair<Boolean, String> {
+        val signed = ((targetDeg - currentDeg + 540) % 360) - 180
+        val absDiff = kotlin.math.abs(signed)
+        val targetName = directionOf(targetDeg).name
+        return if (absDiff <= 5) {
+            true to "Đang đúng hướng $targetName đã khóa ($targetDeg°)."
+        } else if (signed > 0) {
+            false to "Lệch sang trái $absDiff độ, quay sang phải về hướng $targetName."
+        } else {
+            false to "Lệch sang phải $absDiff độ, quay sang trái về hướng $targetName."
+        }
+    }
+
     fun normalizeDeg(deg: Double): Double = ((deg % 360.0) + 360.0) % 360.0
 
     fun directionOf(azimuthDeg: Int): CompassDirectionInfo {

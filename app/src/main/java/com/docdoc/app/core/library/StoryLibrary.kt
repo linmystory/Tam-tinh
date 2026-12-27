@@ -66,7 +66,7 @@ class StoryLibrary(
                 if (res.status == 200) return res
                 lastError = IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
             } catch (t: Throwable) {
-                DiagLogger.event("story", "[$sourceId] err=${t.message} url=$url")
+                DiagLogger.event("story", "[$sourceId] err=${t.message} url=$fullUrl")
                 lastError = t
             }
         }
@@ -149,38 +149,78 @@ class StoryLibrary(
         }
     }
 
-    suspend fun fetchChapters(storyUrl: String): List<StoryChapterItem> {
-        val res = http.fetch(storyUrl, quicHints = quicHints())
-        if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val baseHost = Regex("^https://[^/]+").find(res.url)?.value.orEmpty()
+    suspend fun fetchChapters(storyUrl: String, maxPages: Int = 20): List<StoryChapterItem> {
         val chapRe = Regex("""(?i)<a[^>]*href="([^"]*chuong[^"]*)"[^>]*>\s*([^<]{2,120})\s*</a>""")
-        val seen = HashSet<String>()
-        return buildList {
+        val nextPageRe = Regex("""(?is)<a[^>]*href="([^"]+)"[^>]*(?:rel="next"|title="[^"]*(?:tiếp|next)[^"]*")[^>]*>""")
+        val seenChapters = HashSet<String>()
+        val seenPages = HashSet<String>()
+        val out = mutableListOf<StoryChapterItem>()
+        var currentUrl = storyUrl
+        var pageCount = 0
+
+        while (currentUrl.isNotBlank() && pageCount < maxPages && seenPages.add(currentUrl)) {
+            pageCount++
+            val res = http.fetch(currentUrl, quicHints = quicHints())
+            if (res.status != 200) {
+                if (pageCount == 1) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
+                break
+            }
+            val baseHost = Regex("^https://[^/]+").find(res.url)?.value.orEmpty()
+            var addedOnPage = 0
             for (m in chapRe.findAll(res.data)) {
                 val rawHref = m.groupValues[1].trim()
                 val title = DocumentReader.stripHtml(m.groupValues[2]).trim()
                 val full = when {
-                    rawHref.startsWith("https://") -> rawHref
+                    rawHref.startsWith("https://", ignoreCase = true) -> rawHref
                     rawHref.startsWith("/") -> "$baseHost$rawHref"
                     else -> continue
                 }
-                if (!seen.add(full)) continue
-                add(StoryChapterItem(title, full))
+                if (!seenChapters.add(full)) continue
+                out.add(StoryChapterItem(title, full))
+                addedOnPage++
+            }
+            if (addedOnPage == 0) break
+            val nextHref = nextPageRe.find(res.data)?.groupValues?.get(1)?.replace("&amp;", "&")?.trim().orEmpty()
+            currentUrl = when {
+                nextHref.startsWith("https://", ignoreCase = true) -> nextHref
+                nextHref.startsWith("/") && baseHost.isNotEmpty() -> "$baseHost$nextHref"
+                else -> ""
             }
         }
+        return out
     }
 
     suspend fun fetchChapterText(chapterUrl: String): String {
         val res = http.fetch(chapterUrl, quicHints = quicHints())
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val containers = listOf(
-            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*chapter-c[^\"]*\"[^>]*>(.*?)</div>"),
-            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*chapter-content[^\"]*\"[^>]*>(.*?)</div>"),
-            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*box-chap[^\"]*\"[^>]*>(.*?)</div>"),
-            Regex("(?is)<article[^>]*>(.*?)</article>")
+        val openMarkers = listOf(
+            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*chapter-c[^\"]*\"[^>]*>"),
+            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*chapter-content[^\"]*\"[^>]*>"),
+            Regex("(?is)<div[^>]*(?:id|class)=\"[^\"]*box-chap[^\"]*\"[^>]*>")
         )
-        val rawBody = containers.firstNotNullOfOrNull { it.find(res.data)?.groupValues?.get(1) } ?: res.data
+        val rawBody = openMarkers.firstNotNullOfOrNull { extractBalancedDiv(res.data, it) }
+            ?: Regex("(?is)<article[^>]*>(.*?)</article>").find(res.data)?.groupValues?.get(1)
+            ?: res.data
         return DocumentReader.stripHtml(rawBody)
+    }
+
+    private fun extractBalancedDiv(html: String, openRegex: Regex): String? {
+        val startMatch = openRegex.find(html) ?: return null
+        val contentStart = startMatch.range.last + 1
+        var depth = 1
+        var pos = contentStart
+        val tagRe = Regex("(?i)<(/?)div\b[^>]*>")
+        while (depth > 0) {
+            val m = tagRe.find(html, pos) ?: return html.substring(contentStart)
+            if (m.groupValues[1] == "/") {
+                depth--
+                if (depth == 0) return html.substring(contentStart, m.range.first)
+            } else {
+                depth++
+            }
+            pos = m.range.last + 1
+        }
+        return null
     }
 
     private fun loadCachedOrDefault(): Map<String, StorySource> {

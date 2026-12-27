@@ -45,16 +45,7 @@ object CompassAssets {
             "Sơn $mountain"
         }
 
-        // Tính độ lệch tâm sơn (mỗi sơn 15°, tâm tại k*15°)
-        val posInSon = ((norm.toDouble() + 7.5) % 15.0)
-        val drift = abs(posInSon - 7.5)
-        val kvKey = when {
-            drift <= 3.0 -> "chinh"
-            drift <= 4.5 -> "kiem"
-            drift <= 6.0 -> "sat"
-            drift <= 7.0 -> "tieu"
-            else -> "dai"
-        }
+        val kvKey = CompassDirections.khongVongKey(norm)
         val kvObj = root.optJSONObject("kvDetail")
         val kvText = kvObj?.optString(kvKey, "")?.takeIf { it.isNotBlank() }
             ?: kvObj?.optString("dai", "").orEmpty()

@@ -84,11 +84,18 @@ object DiagLogger {
         }
     }
 
+    @Volatile
+    private var cachedAppCtx: Context? = null
+
+    fun event(tag: String, message: String) {
+        logNative(cachedAppCtx, tag, message)
+    }
+
     fun logNative(ctx: Context?, tag: String, message: String) {
-        if (ctx == null) return
+        val target = ctx?.applicationContext?.also { cachedAppCtx = it } ?: cachedAppCtx ?: return
         try {
             val now = LocalDateTime.now().format(LOG_TS_FMT)
-            appendToFile(nativeLogFile(ctx.applicationContext), "[$now] [$tag] ${sanitize(message)}\n")
+            appendToFile(nativeLogFile(target), "[$now] [$tag] ${sanitize(message)}\n")
         } catch (_: Throwable) {
         }
     }
