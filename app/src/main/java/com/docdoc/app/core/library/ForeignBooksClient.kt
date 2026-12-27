@@ -19,7 +19,7 @@ data class ForeignBookResult(
  * - fb  : Feedbooks Public Domain (OPDS Atom XML -> ePub)
  * - ao3 : Archive of Our Own (HTML -> tải ePub)
  * - rr  : Royal Road (HTML tìm kiếm -> mục lục -> đọc chương)
- * (Giữ ẩn Standard Ebooks 'std' khỏi giao diện như bản gốc.)
+ * - std : Standard Ebooks (OPDS Atom XML -> ePub)
  */
 class ForeignBooksClient(private val http: CronetHttpClient) {
     private val ENTRY_REGEX = Regex("(?is)<entry[\\s>].*?</entry>")
@@ -31,12 +31,45 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         return when (sourceId) {
+            "std" -> searchStandardEbooks(q)
             "ol" -> searchOpenLibrary(q)
             "ia" -> searchInternetArchive(q)
             "fb" -> searchFeedbooks(q)
             "ao3" -> searchAo3(q)
             "rr" -> searchRoyalRoad(q)
             else -> emptyList()
+        }
+    }
+
+    private suspend fun searchStandardEbooks(q: String): List<ForeignBookResult> {
+        val url = "https://standardebooks.org/opds/all?query=${URLEncoder.encode(q, "UTF-8")}"
+        val res = http.fetch(url)
+        DiagLogger.event("books", "StandardEbooks HTTP ${res.status} (${res.protocol}) len=${res.data.length}")
+        if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
+        return buildList {
+            for (m in ENTRY_REGEX.findAll(res.data)) {
+                val block = m.groupValues[1]
+                val title = DocumentReader.stripHtml(TITLE_TAG.find(block)?.groupValues?.get(1).orEmpty()).trim()
+                val author = DocumentReader.stripHtml(AUTHOR_TAG.find(block)?.groupValues?.get(1).orEmpty()).trim()
+                val rawHref = EPUB_HREF.find(block)?.groupValues?.get(1)?.replace("&amp;", "&").orEmpty().trim()
+                val epubUrl = when {
+                    rawHref.startsWith("https://", ignoreCase = true) -> rawHref
+                    rawHref.startsWith("/") -> "https://standardebooks.org$rawHref"
+                    else -> ""
+                }
+                if (title.isNotEmpty() && epubUrl.isNotEmpty()) {
+                    add(
+                        ForeignBookResult(
+                            source = "std",
+                            id = epubUrl,
+                            title = title,
+                            subtitle = author,
+                            url = epubUrl,
+                            isEpub = true
+                        )
+                    )
+                }
+            }
         }
     }
 

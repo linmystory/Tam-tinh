@@ -22,9 +22,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,7 +113,6 @@ fun SettingsScreen(
     var selectedEnginePkg by remember { mutableStateOf(ttsManager.currentEngine) }
     var voices by remember { mutableStateOf(ttsManager.listVoices(vietnameseFirst = true)) }
     var selectedVoiceName by remember { mutableStateOf(ttsManager.currentVoiceName) }
-    var onlyVietnamese by remember { mutableStateOf(true) }
     var deviceTtsNote by remember { mutableStateOf("") }
 
     // 2. Trạng thái Giọng đọc ONLINE (tùy chọn)
@@ -126,7 +127,7 @@ fun SettingsScreen(
     LaunchedEffect(selectedEnginePkg) {
         // Đợi nhẹ để engine mới khởi tạo xong rồi nạp lại danh sách giọng nói
         delay(450)
-        engines = ttsManager.listEngines()
+        engines = ttsManager.listEngines(logDiagnostics = true)
         voices = ttsManager.listVoices(vietnameseFirst = true)
         if (selectedVoiceName.isBlank() || voices.none { it.name == selectedVoiceName }) {
             selectedVoiceName = ttsManager.currentVoiceName.ifBlank {
@@ -158,14 +159,8 @@ fun SettingsScreen(
         2.0f to "2.0 - Cao nhất"
     )
 
-    val displayedVoices = remember(voices, onlyVietnamese) {
-        if (onlyVietnamese) {
-            val vi = voices.filter { it.isVietnamese }
-            if (vi.isNotEmpty()) vi else voices
-        } else {
-            voices
-        }
-    }
+    val displayedVoices = voices
+    var ttsSectionTab by remember { mutableIntStateOf(0) } // 0 = Trên thiết bị, 1 = Online
     val activeEngineLabel = engines.firstOrNull { it.name == selectedEnginePkg }?.label
         ?: selectedEnginePkg.ifBlank { "Mặc định hệ thống" }
     val activeVoiceLabel = displayedVoices.firstOrNull { it.name == selectedVoiceName }?.label
@@ -209,10 +204,38 @@ fun SettingsScreen(
             }
         }
 
-        // PHẦN A: CHỌN BỘ ĐỌC (TTS ENGINE) TRÊN THIẾT BỊ
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = ttsSectionTab == 0,
+                onClick = { clickSound(); ttsSectionTab = 0 },
+                label = { Text("Bộ đọc trên thiết bị") }
+            )
+            FilterChip(
+                selected = ttsSectionTab == 1,
+                onClick = { clickSound(); ttsSectionTab = 1 },
+                label = { Text("Giọng đọc Online") }
+            )
+        }
+
+        if (ttsSectionTab == 0) {
+        // BỘ ĐỌC (TTS ENGINE) TRÊN THIẾT BỊ
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("1. Bộ đọc trên thiết bị (${engines.size})", fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Bộ đọc trên thiết bị (${engines.size})", fontWeight = FontWeight.SemiBold)
+                    TextButton(onClick = {
+                        clickSound()
+                        engines = ttsManager.listEngines(logDiagnostics = true)
+                        voices = ttsManager.listVoices(vietnameseFirst = true)
+                        deviceTtsNote = "Đã quét lại: tìm thấy ${engines.size} bộ đọc trên thiết bị."
+                    }) {
+                        Text("Quét lại")
+                    }
+                }
                 if (engines.isEmpty()) {
                     Text("Đang khởi tạo hoặc không lấy được danh sách bộ đọc.", style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -240,21 +263,7 @@ fun SettingsScreen(
         // PHẦN B: CHỌN GIỌNG NÓI BÊN TRONG BỘ ĐỌC ĐANG CHỌN
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("2. Giọng nói trong bộ đọc (${displayedVoices.size})", fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Ưu tiên chỉ hiện giọng tiếng Việt", style = MaterialTheme.typography.bodySmall)
-                    Switch(
-                        checked = onlyVietnamese,
-                        onCheckedChange = {
-                            clickSound()
-                            onlyVietnamese = it
-                        }
-                    )
-                }
+                Text("Giọng nói trong bộ đọc (${displayedVoices.size})", fontWeight = FontWeight.SemiBold)
                 if (displayedVoices.isEmpty()) {
                     Text("Chưa nạp được danh sách giọng nói cho bộ đọc này.", style = MaterialTheme.typography.bodySmall)
                 } else {
@@ -289,55 +298,47 @@ fun SettingsScreen(
             }
         }
 
+        }
+
+        val activeRateLabel = rateLevels.firstOrNull { it.first == speechRate }?.second
+            ?: String.format("%.2gx", speechRate)
+        val activePitchLabel = pitchLevels.firstOrNull { it.first == speechPitch }?.second
+            ?: String.format("%.2g", speechPitch)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tốc độ đọc (${String.format("%.2gx", speechRate)})", fontWeight = FontWeight.SemiBold)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    rateLevels.forEach { (value, label) ->
-                        FilterChip(
-                            selected = speechRate == value,
-                            onClick = { clickSound(); onRateChange(value) },
-                            label = { Text(label) }
-                        )
-                    }
-                }
+                Text("Tốc độ & cao độ giọng nói", fontWeight = FontWeight.SemiBold)
+                SettingsDropdownButton(
+                    label = "Tốc độ đọc",
+                    selectedText = activeRateLabel,
+                    options = rateLevels,
+                    onSelect = { onRateChange(it) }
+                )
+                SettingsDropdownButton(
+                    label = "Cao độ giọng nói",
+                    selectedText = activePitchLabel,
+                    options = pitchLevels,
+                    onSelect = { onPitchChange(it) }
+                )
             }
         }
 
+        // GIỌNG ĐỌC ONLINE (TÙY CHỌN — TÁCH RIÊNG VỚI BỘ ĐỌC TRÊN THIẾT BỊ)
+        if (ttsSectionTab == 1) {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cao độ giọng nói (${String.format("%.2g", speechPitch)})", fontWeight = FontWeight.SemiBold)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    pitchLevels.forEach { (value, label) ->
-                        FilterChip(
-                            selected = speechPitch == value,
-                            onClick = { clickSound(); onPitchChange(value) },
-                            label = { Text(label) }
-                        )
+                Text("Giọng đọc Online (API riêng)", fontWeight = FontWeight.SemiBold)
+                val providerOptions = listOf("google" to "Google Cloud", "azure" to "Azure Speech")
+                val activeProviderLabel = providerOptions.firstOrNull { it.first == provider }?.second ?: "Google Cloud"
+                SettingsDropdownButton(
+                    label = "Nhà cung cấp",
+                    selectedText = activeProviderLabel,
+                    options = providerOptions,
+                    onSelect = { id ->
+                        provider = id
+                        onlineVoices = emptyList()
+                        selectedOnlineVoice = ""
                     }
-                }
-            }
-        }
-
-        // PHẦN C: GIỌNG ĐỌC ONLINE (TÙY CHỌN — TÁCH RIÊNG HOÀN TOÀN VỚI BỘ ĐỌC TRÊN THIẾT BỊ)
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("3. Giọng đọc Online (tùy chọn, dùng API riêng)", fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("google" to "Google Cloud", "azure" to "Azure Speech").forEach { (id, label) ->
-                        FilterChip(
-                            selected = provider == id,
-                            onClick = { clickSound(); provider = id; onlineVoices = emptyList(); selectedOnlineVoice = "" },
-                            label = { Text(label) }
-                        )
-                    }
-                }
+                )
                 OutlinedTextField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
@@ -395,12 +396,14 @@ fun SettingsScreen(
             }
         }
 
+        }
+
         // PHẦN D: SÁCH & TRUYỆN ĐÃ NGHE (chỉ lưu sách & truyện; Báo, Văn bản, Trang web không lưu)
         if (listenedBooksStore != null) {
             var listenedBooks by remember { mutableStateOf(listenedBooksStore.list()) }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("4. Sách & truyện đã nghe (${listenedBooks.size})", fontWeight = FontWeight.SemiBold)
+                    Text("Sách & truyện đã nghe (${listenedBooks.size})", fontWeight = FontWeight.SemiBold)
                     if (listenedBooks.isEmpty()) {
                         Text(
                             "Chưa có sách hoặc truyện nào. Báo, văn bản và trang web không được lưu.",
@@ -435,6 +438,19 @@ fun SettingsScreen(
                         })
                     }
                 }
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Giới thiệu ứng dụng", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text("Tam Tinh", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text("Đọc báo, sách truyện & xem lịch pháp", style = MaterialTheme.typography.bodyMedium)
+                Text("Phiên bản 4.9.2 · Yêu cầu Android 15 trở lên", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Ứng dụng đọc báo, sách/truyện, văn bản và trang web bằng giọng nói (hỗ trợ cả bộ đọc trên thiết bị lẫn giọng online, lưu file âm thanh theo từng chương, nhận dạng chữ PDF scan, La bàn nói, Gieo quẻ Kinh Dịch, Tử Vi & Xem tuổi, Văn khấn và Nhật ký chẩn đoán).",
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }

@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
@@ -108,7 +109,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh v4.7.1 started")
+        DiagEventTracker.event(this, "app", "Tam Tinh v4.9.2 started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
@@ -251,6 +252,8 @@ private fun TamTinhNativeApp(
     var currentScreen by remember { mutableStateOf(AppScreen.NEWS) }
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
+    var transportStepSeq by remember { mutableIntStateOf(0) }
+    var transportStepDir by remember { mutableIntStateOf(0) }
     var shareTitle by remember { mutableStateOf("") }
     var shareBody by remember { mutableStateOf("") }
     var saveItems by remember { mutableStateOf<List<ChapterSaveItem>>(emptyList()) }
@@ -419,19 +422,64 @@ private fun TamTinhNativeApp(
             )
         },
         bottomBar = {
-            NavigationBar {
-                primaryTabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentScreen == tab,
-                        onClick = { clickSound(); currentScreen = tab },
-                        icon = { Text(when (tab) {
-                            AppScreen.NEWS -> "📰"
-                            AppScreen.BOOKS -> "📚"
-                            AppScreen.TEXT -> "📝"
-                            else -> "🌐"
-                        }) },
-                        label = { Text(tab.title) }
-                    )
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                if (currentScreen in primaryTabs) {
+                    val hasPrevNext = currentScreen == AppScreen.NEWS || currentScreen == AppScreen.BOOKS
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        if (hasPrevNext) {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    clickSound()
+                                    transportStepDir = -1
+                                    transportStepSeq++
+                                }
+                            ) {
+                                Text("‹ Trước")
+                            }
+                            Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                        }
+                        androidx.compose.material3.ElevatedButton(
+                            onClick = {
+                                clickSound()
+                                ttsManager.stop()
+                            }
+                        ) {
+                            Text("⏹ Dừng đọc")
+                        }
+                        if (hasPrevNext) {
+                            Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    clickSound()
+                                    transportStepDir = 1
+                                    transportStepSeq++
+                                }
+                            ) {
+                                Text("Sau ›")
+                            }
+                        }
+                    }
+                }
+                NavigationBar {
+                    primaryTabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentScreen == tab,
+                            onClick = { clickSound(); currentScreen = tab },
+                            icon = { Text(when (tab) {
+                                AppScreen.NEWS -> "📰"
+                                AppScreen.BOOKS -> "📚"
+                                AppScreen.TEXT -> "📝"
+                                else -> "🌐"
+                            }) },
+                            label = { Text(tab.title) }
+                        )
+                    }
                 }
             }
         }
@@ -440,17 +488,23 @@ private fun TamTinhNativeApp(
             when (currentScreen) {
                 AppScreen.NEWS -> NewsScreen(
                     newsCatalog, articleExtractor, ttsManager, speechRate, speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    transportStepSeq = transportStepSeq,
+                    transportStepDir = transportStepDir,
                     onArticleLoaded = { t, b -> shareTitle = t; shareBody = b },
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.BOOKS -> BooksScreen(
                     wikisourceClient, gutenbergClient, foreignBooksClient, storyLibrary, ttsManager, speechRate, speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
+                    transportStepSeq = transportStepSeq,
+                    transportStepDir = transportStepDir,
                     listenedBooksStore = listenedBooksStore,
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.TEXT -> TextScreen(
                     ttsManager, speechRate, speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.WEB -> WebScreen(

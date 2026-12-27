@@ -8,8 +8,25 @@ data class CompassDirectionInfo(
     val centerDeg: Int
 )
 
+data class PhanKimInfo(
+    val index120: Int,
+    val mountain: String,
+    val stem: String,
+    val label: String,
+    val status: String,
+    val isGood: Boolean,
+    val advice: String
+)
+
+data class ThreeNeedlesInfo(
+    val diaBan: String,
+    val nhanBan: String,
+    val thienBan: String
+)
+
 /**
- * Quy đổi góc phương vị sang 8 hướng chính và 24 sơn hướng cổ điển (chuyển từ www/compass.js).
+ * Quy đổi góc phương vị sang 8 hướng chính, 24 sơn hướng, Tam châm và 120 Phân Kim cổ điển.
+ * Chuẩn hóa theo La Kinh Thấu Giải (Vương Đạo Hanh, 1823).
  */
 object CompassDirections {
     val EIGHT_DIRECTIONS = listOf(
@@ -23,13 +40,18 @@ object CompassDirections {
         CompassDirectionInfo(7, "Tây Bắc", "Càn", "Kim", 315)
     )
 
-    // 24 sơn bắt đầu từ Tý (352.5°..7.5°), mỗi sơn 15°
+    // 24 sơn Địa bàn Chính châm bắt đầu từ Tý (352.5°..7.5°), mỗi sơn 15°
     val TWENTY_FOUR_MOUNTAINS = listOf(
         "Tý", "Quý", "Sửu", "Cấn", "Dần", "Giáp",
         "Mão", "Ất", "Thìn", "Tốn", "Tỵ", "Bính",
         "Ngọ", "Đinh", "Mùi", "Khôn", "Thân", "Canh",
         "Dậu", "Tân", "Tuất", "Càn", "Hợi", "Nhâm"
     )
+
+    // 5 phân kim trong mỗi sơn (120 phân kim = 24 sơn × 5, mỗi phân kim 3°)
+    // Dương sơn (index chẵn) dùng Giáp/Bính/Mậu/Canh/Nhâm; Âm sơn (index lẻ) dùng Ất/Đinh/Kỷ/Tân/Quý.
+    private val STEMS_YANG = listOf("Giáp", "Bính", "Mậu", "Canh", "Nhâm")
+    private val STEMS_YIN = listOf("Ất", "Đinh", "Kỷ", "Tân", "Quý")
 
     fun normalizeDeg(deg: Double): Double = ((deg % 360.0) + 360.0) % 360.0
 
@@ -39,15 +61,104 @@ object CompassDirections {
         return EIGHT_DIRECTIONS[idx]
     }
 
-    fun mountainOf(azimuthDeg: Int): String {
-        val norm = normalizeDeg(azimuthDeg.toDouble())
+    fun mountainOf(azimuthDeg: Int): String = mountainOf(azimuthDeg.toDouble())
+
+    fun mountainOf(azimuthDeg: Double): String {
+        val norm = normalizeDeg(azimuthDeg)
         val idx = (((norm + 7.5) / 15.0).toInt()) % 24
         return TWENTY_FOUR_MOUNTAINS[idx]
+    }
+
+    /** Tọa đối xung với Hướng (+180°). */
+    fun toaDegOf(azimuthDeg: Int): Int = ((azimuthDeg + 180) % 360 + 360) % 360
+
+    /**
+     * Tam châm La Kinh (La Kinh Thấu Giải):
+     * - Địa bàn Chính châm (0°): lập hướng nhà/tọa hướng.
+     * - Nhân bàn Trung châm (-7.5°): tiêu sa / xem nạp âm 60 long.
+     * - Thiên bàn Phùng châm (+7.5°): nạp thủy / đường nước đến đi.
+     */
+    fun threeNeedlesOf(azimuthDeg: Double): ThreeNeedlesInfo = ThreeNeedlesInfo(
+        diaBan = mountainOf(azimuthDeg),
+        nhanBan = mountainOf(azimuthDeg - 7.5),
+        thienBan = mountainOf(azimuthDeg + 7.5)
+    )
+
+    /**
+     * Tầng 120 Phân Kim (3° mỗi phân):
+     * - Bính/Đinh = Vượng (khuyên đỏ, nên dùng)
+     * - Canh/Tân = Tướng (khuyên đỏ, nên dùng)
+     * - Giáp/Ất = Cô (chấm đen, tránh dùng)
+     * - Mậu/Kỷ = Sát diệu / Quy Giáp (chữ Thoa ×, tránh dùng)
+     * - Nhâm/Quý = Hư (chấm đen, tránh dùng)
+     */
+    fun phanKimOf(azimuthDeg: Double): PhanKimInfo {
+        val norm = normalizeDeg(azimuthDeg)
+        val shifted = normalizeDeg(norm + 7.5)
+        val sonIdx = (shifted / 15.0).toInt() % 24
+        val subIdx = ((shifted % 15.0) / 3.0).toInt().coerceIn(0, 4)
+        val mountain = TWENTY_FOUR_MOUNTAINS[sonIdx]
+        val stem = if (sonIdx % 2 == 0) STEMS_YANG[subIdx] else STEMS_YIN[subIdx]
+        val (status, good, advice) = when (subIdx) {
+            1 -> Triple("Vượng (Khuyên đỏ)", true, "Tuyến cát Vượng trong 120 Phân Kim — thuận dùng lập hướng.")
+            3 -> Triple("Tướng (Khuyên đỏ)", true, "Tuyến cát Tướng trong 120 Phân Kim — thuận dùng lập hướng.")
+            0 -> Triple("Cô (Chấm đen)", false, "Tuyến Cô Hư Không Vong — nên tránh.")
+            2 -> Triple("Sát diệu / Quy Giáp", false, "Tuyến chữ Thoa (×) giữa sơn — thường tránh khi lấy Vượng Tướng.")
+            else -> Triple("Hư (Chấm đen)", false, "Tuyến Cô Hư Không Vong — nên tránh.")
+        }
+        return PhanKimInfo(
+            index120 = sonIdx * 5 + subIdx + 1,
+            mountain = mountain,
+            stem = stem,
+            label = "$stem $mountain",
+            status = status,
+            isGood = good,
+            advice = advice
+        )
     }
 
     fun describeForSpeech(azimuthDeg: Int): String {
         val d = directionOf(azimuthDeg)
         val m = mountainOf(azimuthDeg)
-        return "Hướng ${d.name}, sơn $m, $azimuthDeg độ, quẻ ${d.trigram}, hành ${d.element}."
+        val toa = mountainOf(toaDegOf(azimuthDeg))
+        val pk = phanKimOf(azimuthDeg.toDouble())
+        return "Hướng ${d.name}, sơn $m, tọa $toa, $azimuthDeg độ, quẻ ${d.trigram}, hành ${d.element}, phân kim ${pk.label} ${pk.status}."
     }
+
+    // Giải nghĩa Hán–Việt & tiếng Việt cho các thuật ngữ cốt lõi của La Kinh
+    // Đối chiếu theo La Kinh Thấu Giải (Vương Đạo Hanh, 1823), Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) và Bát Trạch Minh Cảnh (Cố Ngô Tự).
+    fun glossForMountain(mountain: String): String {
+        val idx = TWENTY_FOUR_MOUNTAINS.indexOf(mountain)
+        if (idx < 0) return ""
+        val nguyenLong = when (idx % 3) {
+            0 -> "Địa Nguyên Long (mạch đất / trung tâm quái)"
+            1 -> "Thiên Nguyên Long (mạch trời / vị trí liền sau Địa)"
+            else -> "Nhân Nguyên Long (mạch người / vị trí giao tiếp)"
+        }
+        val amDuong = if (idx % 2 == 0) "Dương sơn" else "Âm sơn"
+        return "$amDuong · $nguyenLong"
+    }
+
+    fun phanKimGlossary(stemSubIdx: Int): String = when (stemSubIdx) {
+        0 -> "Cô (cô độc, thiếu trợ lực — Hán–Việt gọi tuyến Cô Hư Không Vong, tiếng Việt hiểu là tuyến lệch lực, nên tránh lập hướng)."
+        1 -> "Vượng (hưng thịnh, sung mãn — khuyên đỏ, tuyến cát bậc nhất trong 120 Phân Kim, thuận lập hướng)."
+        2 -> "Sát Diệu / Quy Giáp (chữ Thoa × nằm chính giữa sơn — Hán–Việt chỉ điểm sát/xung, thường tránh khi xét Vượng Tướng)."
+        3 -> "Tướng (được sinh trợ, nâng đỡ — khuyên đỏ, tuyến cát thứ nhì trong 120 Phân Kim, thuận lập hướng)."
+        else -> "Hư (trống rỗng, hư hao — Hán–Việt gọi tuyến Cô Hư Không Vong, tiếng Việt hiểu là khí tán khó tụ, nên tránh lập hướng)."
+    }
+
+    fun threeNeedlesGlossary(): String =
+        "Chú giải Hán–Việt & tiếng Việt Tam châm: " +
+            "Địa bàn Chính châm (kim chính 0° — đo Tọa và Hướng chính của nhà/đất); " +
+            "Nhân bàn Trung châm (lệch -7,5° — Tiêu Sa, tức xét hình thế gò núi, nhà cao, vật cản xung quanh); " +
+            "Thiên bàn Phùng châm (lệch +7,5° — Nạp Thủy, tức xét hướng dòng nước, đường đi, lối dẫn khí vào ra)."
+
+    fun compassTermsSummary(): String =
+        "Thuật ngữ Hán–Việt & tiếng Việt (theo La Kinh Thấu Giải, Dương Trạch Tam Yếu, Bát Trạch Minh Cảnh): " +
+            "Chính hướng (khí thuần một sơn, độ lệch tâm ≤ 3°); " +
+            "Kiêm hướng (lai pha sơn bên cạnh); " +
+            "Tiểu Không Vong (giáp ranh hai sơn cùng quái, khí yếu); " +
+            "Đại Không Vong (giáp ranh hai quái khác nhau, khí loạn cần đặc biệt tránh); " +
+            "Môn – Chủ – Táo (Cửa chính – Phòng chủ/giường ngủ – Bếp nấu)."
 }
+

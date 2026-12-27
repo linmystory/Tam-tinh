@@ -30,6 +30,7 @@ class WikisourceClient(private val http: CronetHttpClient) {
 
     private suspend fun getJson(params: Map<String, String>): JSONObject {
         val res = http.fetch(buildUrl(params))
+        DiagLogger.event("books", "Wikisource HTTP ${res.status} (${res.protocol}) len=${res.data.length}")
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         val obj = JSONObject(res.data)
         obj.optJSONObject("error")?.let { err ->

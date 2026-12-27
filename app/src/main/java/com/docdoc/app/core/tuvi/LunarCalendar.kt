@@ -12,10 +12,26 @@ data class LunarDate(
     val jd: Int
 )
 
+data class LyThuanPhongInfo(
+    val name: String,
+    val isGood: Boolean,
+    val meaning: String
+)
+
+data class HourSpiritInfo(
+    val index: Int,
+    val chi: String,
+    val range: String,
+    val spirit: String,
+    val isHoangDao: Boolean,
+    val travel: LyThuanPhongInfo
+)
+
 data class DayAlmanacInfo(
     val lunar: LunarDate,
     val yearCanChi: String,
     val monthCanChi: String,
+    val tietKhiMonthCanChi: String,
     val dayCanChi: String,
     val hourCanChi: String,
     val yearCanIdx: Int,
@@ -31,7 +47,14 @@ data class DayAlmanacInfo(
     val star28Name: String,
     val star28Nature: String,
     val lucDieuName: String,
-    val gioHoangDao: List<String>
+    val banhToCan: String,
+    val banhToChi: String,
+    val isDuongCongKy: Boolean,
+    val isTamNuong: Boolean,
+    val isNguyetKy: Boolean,
+    val gioHoangDao: List<String>,
+    val allHours: List<HourSpiritInfo>,
+    val selectedHourTravel: LyThuanPhongInfo
 )
 
 /**
@@ -60,6 +83,71 @@ object LunarCalendar {
     private val LUC_DIEU_6 = listOf(
         "Đại An", "Lưu Niên", "Tốc Hỷ", "Xích Khẩu", "Tiểu Cát", "Không Vong"
     )
+
+    // 12 Thần Sát Hoàng Đạo / Hắc Đạo theo canh giờ (Hiệp Kỷ Biện Phương Thư - Tập 1)
+    private val HOUR_SPIRITS_12 = listOf(
+        "Thanh Long" to true,
+        "Minh Đường" to true,
+        "Thiên Hình" to false,
+        "Chu Tước" to false,
+        "Kim Quỹ" to true,
+        "Thiên Đức" to true,
+        "Bạch Hổ" to false,
+        "Ngọc Đường" to true,
+        "Thiên Lao" to false,
+        "Huyền Vũ" to false,
+        "Tư Mệnh" to true,
+        "Câu Trận" to false
+    )
+
+    // 6 cung Giờ xuất hành Lý Thuần Phong (chuẩn Lịch Việt: Đại An -> Tốc Hỷ -> Lưu Niên -> Xích Khẩu -> Tiểu Cát -> Không Vong)
+    // Ghi chú: Sách Tiểu Lục Nhâm đảo chỗ Lưu Niên và Tốc Hỷ ở bước đếm.
+    private val LY_THUAN_PHONG_6 = listOf(
+        LyThuanPhongInfo("Đại An", true, "Mọi việc yên lành, cầu tài đi hướng Tây Nam, người xuất hành bình yên."),
+        LyThuanPhongInfo("Tốc Hỷ", true, "Tin vui sắp tới, cầu tài hướng Nam, gặp gỡ thuận lợi, mọi việc hanh thông."),
+        LyThuanPhongInfo("Lưu Niên", false, "Việc dễ chậm trễ, khó thành nhanh; nên kiên nhẫn, phòng lời thị phi."),
+        LyThuanPhongInfo("Xích Khẩu", false, "Dễ tranh cãi, mâu thuẫn, lời nói bất hòa; nên hoãn việc tranh luận, giữ miệng."),
+        LyThuanPhongInfo("Tiểu Cát", true, "Gặp may mắn, buôn bán có lợi, mọi việc hòa hợp, có quý nhân nâng đỡ."),
+        LyThuanPhongInfo("Không Vong", false, "Cầu tài bất lợi, mưu sự dễ hụt; tránh xuất hành hoặc quyết định lớn.")
+    )
+
+    // Bành Tổ bách kỵ theo Thiên Can ngày (Hiệp Kỷ Biện Phương Thư - Tập 1 & 2)
+    private val BANH_TO_CAN = listOf(
+        "Giáp bất khai thương (tài vật hao vong — kỵ mở kho, chi lớn)",
+        "Ất bất tài thực (thiên chu bất trưởng — kỵ gieo trồng, cấy hái)",
+        "Bính bất tu táo (tất kiến hỏa ương — kỵ sửa bếp, động lửa)",
+        "Đinh bất thế đầu (đầu chủ sinh sang — kỵ cạo, cắt tóc)",
+        "Mậu bất thụ điền (điền chủ bất tường — kỵ nhận, sang tên ruộng đất)",
+        "Kỷ bất phá khoán (nhị chủ tịnh vong — kỵ xé, phá bỏ khế ước)",
+        "Canh bất kinh lạc (chức cơ hư trương — kỵ giăng khung dệt, khởi mối dây)",
+        "Tân bất hợp tương (chủ nhân bất thường — kỵ ủ men, pha trộn tương rượu)",
+        "Nhâm bất ương thủy (nan canh đê phòng — kỵ khơi tháo, tát nước ao đê)",
+        "Quý bất từ tụng (lý nhược địch cường — kỵ khởi kiện, tranh tụng)"
+    )
+
+    // Bành Tổ bách kỵ theo Địa Chi ngày (Hiệp Kỷ Biện Phương Thư - Tập 1 & 2)
+    private val BANH_TO_CHI = listOf(
+        "Tý bất vấn bốc (kỵ gieo quẻ hỏi việc gấp)",
+        "Sửu bất quan đới (kỵ nhận chức, nhậm sự)",
+        "Dần bất tế tự (kỵ tế lễ thần linh)",
+        "Mão bất xuyên tỉnh (kỵ đào giếng)",
+        "Thìn bất khốc khấp (kỵ khóc than bi lụy)",
+        "Tỵ bất viễn hành (kỵ đi xa)",
+        "Ngọ bất thiêm cái (kỵ lợp mái nhà)",
+        "Mùi bất phục dược (kỵ dùng thuốc mới)",
+        "Thân bất an sàng (kỵ kê giường)",
+        "Dậu bất hội khách (kỵ đãi tiệc khách đông)",
+        "Tuất bất cật khuyển (kỵ sát sinh chó)",
+        "Hợi bất giá thú (kỵ cưới gả)"
+    )
+
+    // 13 ngày Dương Công Kỵ Nhật & ngày kỵ dân gian (Ngọc Hạp Thông Thư)
+    private val DUONG_CONG_KY = setOf(
+        "1/13", "2/11", "3/9", "4/7", "5/5", "6/3",
+        "7/1", "7/29", "8/27", "9/25", "10/23", "11/21", "12/19"
+    )
+    private val TAM_NUONG_DAYS = setOf(3, 7, 13, 18, 22, 27)
+    private val NGUYET_KY_DAYS = setOf(5, 14, 23)
     private val TIET_KHI_24 = listOf(
         "Xuân phân", "Thanh minh", "Cốc vũ", "Lập hạ", "Tiểu mãn", "Mang chủng",
         "Hạ chí", "Tiểu thử", "Đại thử", "Lập thu", "Xử thử", "Bạch lộ",
@@ -231,6 +319,31 @@ object LunarCalendar {
         return LUC_DIEU_6[idx]
     }
 
+    /** Tính cung giờ xuất hành Lý Thuần Phong: (tháng + ngày + thứ tự giờ Tý=1..Hợi=12 - 2) % 6. */
+    fun lyThuanPhongHour(lunarMonth: Int, lunarDay: Int, hourChiIdx: Int): LyThuanPhongInfo {
+        val safeHour = ((hourChiIdx % 12) + 12) % 12
+        val rem = (((lunarMonth + lunarDay + (safeHour + 1) - 2) % 6) + 6) % 6
+        val idx = if (rem == 0) 5 else rem - 1
+        return LY_THUAN_PHONG_6[idx]
+    }
+
+    /** Liệt kê đầy đủ 12 canh giờ Tý–Hợi kèm 12 Thần Sát Hoàng Đạo / Hắc Đạo & Lý Thuần Phong. */
+    fun allTwelveHours(lunarMonth: Int, lunarDay: Int, dayChiIdx: Int): List<HourSpiritInfo> {
+        val startThanhLong = (((dayChiIdx - 2) + 12) % 6) * 2
+        return (0 until 12).map { h ->
+            val spiritOffset = (h - startThanhLong + 12) % 12
+            val (spiritName, isGood) = HOUR_SPIRITS_12[spiritOffset]
+            HourSpiritInfo(
+                index = h,
+                chi = CHI[h],
+                range = HOUR_RANGES[h],
+                spirit = spiritName,
+                isHoangDao = isGood,
+                travel = lyThuanPhongHour(lunarMonth, lunarDay, h)
+            )
+        }
+    }
+
     fun gioHoangDao(dayChiIdx: Int): List<String> {
         val start = (((dayChiIdx - 2) + 12) % 6) * 2
         val offsets = listOf(0, 1, 4, 5, 7, 10)
@@ -251,12 +364,17 @@ object LunarCalendar {
         val (starName, starNature) = STARS_28[starIdx]
         val (yNapAm, yElem) = napAmOfYear(lunar.year)
         val (dNapAm, dElem) = napAmOfDay(lunar.jd)
+        val tietMonthNum = termMonthIdx + 1
+        val tietMonthCanChi = monthCanChi(tietMonthNum, yCan)
+        val allHrs = allTwelveHours(lunar.month, lunar.day, dChi)
+        val safeHour = ((hourChiIdx % 12) + 12) % 12
         return DayAlmanacInfo(
             lunar = lunar,
             yearCanChi = "${CAN[yCan]} ${CHI[yChi]}",
             monthCanChi = monthCanChi(lunar.month, yCan),
+            tietKhiMonthCanChi = tietMonthCanChi,
             dayCanChi = "${CAN[dCan]} ${CHI[dChi]}",
-            hourCanChi = hourCanChi(hourChiIdx, dCan),
+            hourCanChi = hourCanChi(safeHour, dCan),
             yearCanIdx = yCan,
             yearChiIdx = yChi,
             dayCanIdx = dCan,
@@ -270,7 +388,14 @@ object LunarCalendar {
             star28Name = starName,
             star28Nature = starNature,
             lucDieuName = lucDieuOf(lunar.month, lunar.day),
-            gioHoangDao = gioHoangDao(dChi)
+            banhToCan = BANH_TO_CAN[dCan],
+            banhToChi = BANH_TO_CHI[dChi],
+            isDuongCongKy = "${lunar.month}/${lunar.day}" in DUONG_CONG_KY,
+            isTamNuong = lunar.day in TAM_NUONG_DAYS,
+            isNguyetKy = lunar.day in NGUYET_KY_DAYS,
+            gioHoangDao = gioHoangDao(dChi),
+            allHours = allHrs,
+            selectedHourTravel = allHrs[safeHour].travel
         )
     }
 
@@ -306,7 +431,8 @@ object LunarCalendar {
 
     /** Kiểm tra Hoang Ốc đúng phép đếm vòng 6 cung. */
     fun checkHoangOc(tuoiMu: Int): String {
-        val chuc = (tuoiMu / 10).coerceAtLeast(1)
+        if (tuoiMu < 10) return "Chưa xét Hoang Ốc (tuổi mụ dưới 10)"
+        val chuc = tuoiMu / 10
         val donVi = tuoiMu % 10
         val idx = (chuc - 1 + donVi) % 6
         return HOANG_OC[idx]

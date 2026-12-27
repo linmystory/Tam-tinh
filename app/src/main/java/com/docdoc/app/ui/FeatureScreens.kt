@@ -111,11 +111,44 @@ fun NewsScreen(
     ttsManager: TtsEngineManager,
     speechRate: Float,
     speechPitch: Float = 1.0f,
+    speakFinishedSeq: Int = 0,
+    transportStepSeq: Int = 0,
+    transportStepDir: Int = 0,
     onArticleLoaded: (String, String) -> Unit = { _, _ -> },
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val clickSound = rememberClickSound()
+    var activeArticleIdx by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(transportStepSeq) {
+        if (transportStepSeq > 0 && chapters.isNotEmpty()) {
+            val base = if (activeChapterIdx in chapters.indices) activeChapterIdx else if (transportStepDir > 0) -1 else 0
+            val nextIdx = (base + transportStepDir).coerceIn(0, chapters.lastIndex)
+            playChapterAt(nextIdx)
+        }
+    }
+    LaunchedEffect(speakFinishedSeq) {
+        if (speakFinishedSeq > 0) readingTitle = ""
+    }
+    LaunchedEffect(transportStepSeq) {
+        if (transportStepSeq > 0 && items.isNotEmpty()) {
+            val base = if (activeArticleIdx in items.indices) activeArticleIdx else if (transportStepDir > 0) -1 else 0
+            val nextIdx = (base + transportStepDir).coerceIn(0, items.lastIndex)
+            activeArticleIdx = nextIdx
+            val article = items[nextIdx]
+            readingTitle = "Đang tải bài..."
+            try {
+                val ex = articleExtractor.fetchAndExtract(article.link, article.title)
+                readingTitle = ex.title
+                onArticleLoaded(ex.title, "${ex.title}\n${ex.url}")
+                onSaveItemsChanged(listOf(ChapterSaveItem(ex.title, text = "${ex.title}. ${ex.text}")))
+                ttsManager.speak("${ex.title}. ${ex.text}", rate = speechRate, pitch = speechPitch)
+            } catch (t: Throwable) {
+                readingTitle = ""
+                status = "Lỗi tải bài: ${t.message}"
+            }
+        }
+    }
     val papers = remember { newsCatalog.papers }
     var selectedPaper by remember { mutableIntStateOf(-1) }
     var selectedCat by remember { mutableIntStateOf(1) }
@@ -159,27 +192,46 @@ fun NewsScreen(
             }
         )
 
-        SelectorDropdownButton(
-            label = "Chuyên mục",
-            selectedText = activeCatLabel,
-            options = catOptions,
-            onSelect = { catIdx -> selectedCat = catIdx }
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ClickButton(text = "Tải tin", onClick = {
-                status = "Đang tải RSS..."
-                scope.launch {
-                    val res = newsCatalog.fetchCategory(selectedPaper, selectedCat)
-                    items = res
-                    status = if (res.isEmpty()) "Không có tin mới hoặc lỗi mạng." else "Đã tải ${res.size} bài."
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ClickOutlinedButton(
+                text = "‹",
+                onClick = {
+                    val cur = catOptions.indexOfFirst { it.first == selectedCat }.coerceAtLeast(0)
+                    if (catOptions.isNotEmpty()) {
+                        val prev = (cur - 1 + catOptions.size) % catOptions.size
+                        selectedCat = catOptions[prev].first
+                    }
                 }
-            })
-            ClickOutlinedButton(text = "Dừng đọc", onClick = {
-                ttsManager.stop()
-                readingTitle = ""
-                onArticleLoaded("", "")
-            })
+            )
+            Box(modifier = Modifier.weight(1f)) {
+                SelectorDropdownButton(
+                    label = "Chuyên mục",
+                    selectedText = activeCatLabel,
+                    options = catOptions,
+                    onSelect = { catIdx -> selectedCat = catIdx }
+                )
+            }
+            ClickOutlinedButton(
+                text = "›",
+                onClick = {
+                    val cur = catOptions.indexOfFirst { it.first == selectedCat }.coerceAtLeast(0)
+                    if (catOptions.isNotEmpty()) {
+                        val next = (cur + 1) % catOptions.size
+                        selectedCat = catOptions[next].first
+                    }
+                }
+            )
+        }
+
+        LaunchedEffect(selectedPaper, selectedCat) {
+            status = "Đang tự động tải RSS..."
+            val res = newsCatalog.fetchCategory(selectedPaper, selectedCat)
+            items = res
+            status = if (res.isEmpty()) "Không có tin mới hoặc lỗi mạng." else "Đã tải ${res.size} bài."
         }
 
         Text(
@@ -235,6 +287,8 @@ fun BooksScreen(
     speechRate: Float,
     speechPitch: Float = 1.0f,
     speakFinishedSeq: Int = 0,
+    transportStepSeq: Int = 0,
+    transportStepDir: Int = 0,
     listenedBooksStore: ListenedBooksStore? = null,
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
@@ -248,6 +302,7 @@ fun BooksScreen(
             "mtc" to "Mê Truyện Chữ",
             "ttv" to "Tàng Thư Viện",
             "mth" to "MeTruyenHot",
+            "std" to "Standard Ebooks",
             "ol" to "Open Library",
             "ia" to "Internet Archive",
             "fb" to "Feedbooks",
@@ -291,7 +346,8 @@ fun BooksScreen(
             )
             ttsManager.speak(txt, rate = speechRate, pitch = speechPitch, warmup = warmup)
         } catch (t: Throwable) {
-            status = "Lỗi đọc chương: ${t.message}"
+            DiagLogger.event("books", "Chapter err: ${t.message}")
+                            status = "Lỗi đọc chương: ${t.message}"
         }
     }
 
@@ -379,7 +435,8 @@ fun BooksScreen(
                             }
                         }
                     } catch (t: Throwable) {
-                        status = "Lỗi: ${t.message}"
+                        DiagLogger.event("books", "Search [$selectedSource] err: ${t.message}")
+                            status = "Lỗi: ${t.message}"
                     }
                 }
             })
@@ -410,6 +467,7 @@ fun BooksScreen(
                                 }
                             }
                         } catch (t: Throwable) {
+                            DiagLogger.event("books", "Browse [$selectedSource] err: ${t.message}")
                             status = "Lỗi tải danh mục: ${t.message}"
                         }
                     }
@@ -418,8 +476,7 @@ fun BooksScreen(
             if (viewingChapters) {
                 ClickOutlinedButton(text = "Quay lại", onClick = { viewingChapters = false; chapterQuery = "" })
             }
-            ClickOutlinedButton(text = "Dừng đọc", onClick = { activeChapterIdx = -1; ttsManager.stop() })
-        }
+            }
 
         Text(status, style = MaterialTheme.typography.bodySmall)
 
@@ -602,11 +659,21 @@ fun TextScreen(
     ttsManager: TtsEngineManager,
     speechRate: Float,
     speechPitch: Float,
+    speakFinishedSeq: Int = 0,
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var content by remember { mutableStateOf("") }
+    var isSpeaking by remember { mutableStateOf(false) }
+    LaunchedEffect(speakFinishedSeq) {
+        if (speakFinishedSeq > 0) isSpeaking = false
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (isSpeaking) ttsManager.stop()
+        }
+    }
     var status by remember { mutableStateOf("Dán văn bản hoặc mở tệp TXT/DOCX/ePub/PDF scan để đọc.") }
 
     val docPicker = rememberLauncherForActivityResult(
@@ -681,12 +748,18 @@ fun TextScreen(
                 .fillMaxWidth()
                 .height(260.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ClickButton(text = "Đọc văn bản", onClick = {
-                if (content.isNotBlank()) ttsManager.speak(content, rate = speechRate, pitch = speechPitch)
-            })
-            ClickOutlinedButton(text = "Dừng", onClick = { ttsManager.stop() })
-        }
+        ClickButton(
+            text = if (isSpeaking) "Dừng" else "Đọc văn bản",
+            onClick = {
+                if (isSpeaking) {
+                    ttsManager.stop()
+                    isSpeaking = false
+                } else if (content.isNotBlank()) {
+                    isSpeaking = true
+                    ttsManager.speak(content, rate = speechRate, pitch = speechPitch)
+                }
+            }
+        )
 
     }
 }
@@ -790,15 +863,31 @@ fun CompassScreen(
         else -> "Đặt phẳng"
     }
     val fsContext = LocalContext.current
-    val fsDetail = remember(compassAzimuth) { CompassAssets.explainForDegree(fsContext, compassAzimuth) }
+    var lockedAzimuth by remember { mutableStateOf<Int?>(null) }
+    val displayAzimuth = lockedAzimuth ?: compassAzimuth
+    val displayDir = CompassDirections.directionOf(displayAzimuth)
+    val displayMountain = CompassDirections.mountainOf(displayAzimuth)
+    val fsDetail = remember(displayAzimuth) { CompassAssets.explainForDegree(fsContext, displayAzimuth) }
+    val fieldWarning = compassFieldUt >= 0 && (compassFieldUt < 20.0 || compassFieldUt > 65.0)
 
-    LaunchedEffect(compassRunning, dir.index, isDaiKhongVong) {
-        if (!compassRunning) {
-            lastChimeDir = -1
-            lastWarnedKv = false
+    LaunchedEffect(Unit) {
+        if (!compassRunning) onToggleCompass()
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (compassRunning) onToggleCompass()
+        }
+    }
+
+    LaunchedEffect(compassRunning, lockedAzimuth, dir.index, isDaiKhongVong) {
+        if (!compassRunning || lockedAzimuth != null) {
+            if (!compassRunning) {
+                lastChimeDir = -1
+                lastWarnedKv = false
+            }
             return@LaunchedEffect
         }
-        if (isDaiKhongVong && !lastWarnedKv) {
+        if (tab == 1 && isDaiKhongVong && !lastWarnedKv) {
             lastWarnedKv = true
             if (sfxOn) SynthSfx.playWarningTone()
             if (autoSpeak) {
@@ -817,11 +906,12 @@ fun CompassScreen(
                 SynthSfx.playCompassDirectionChime(dir.index)
             }
             if (autoSpeak) {
-                ttsManager.speak(
-                    "$compassAzimuth độ, hướng ${dir.name}, sơn $mountain",
-                    rate = speechRate,
-                    pitch = speechPitch
-                )
+                val spoken = if (tab == 0) {
+                    "$compassAzimuth độ, hướng ${dir.name}"
+                } else {
+                    "$compassAzimuth độ, hướng ${dir.name}, sơn $mountain, quẻ ${dir.trigram}, hành ${dir.element}"
+                }
+                ttsManager.speak(spoken, rate = speechRate, pitch = speechPitch)
             }
         }
     }
@@ -844,61 +934,87 @@ fun CompassScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
-        if (tab == 0) {
-            Text(compassStatus, style = MaterialTheme.typography.bodySmall)
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${compassAzimuth}° — ${dir.name}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Sơn: $mountain · Quẻ: ${dir.trigram} · Hành: ${dir.element}")
-                    Text("Tư thế: $postureVi · Từ trường: ${if (compassFieldUt >= 0) "$compassFieldUt µT" else "—"}")
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ClickButton(
-                    text = if (compassRunning) "Dừng la bàn" else "Bật la bàn",
-                    onClick = onToggleCompass
+            if (tab == 0) {
+                Text(
+                    text = if (lockedAzimuth != null) "Đã khóa hướng tại ${displayAzimuth}°" else compassStatus,
+                    style = MaterialTheme.typography.bodySmall
                 )
-                ClickOutlinedButton(text = "Thử chuông đồng", onClick = {
-                    SynthSfx.playCompassDirectionChime(dir.index)
-                })
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ClickOutlinedButton(text = "Thử cảnh báo Không Vong", onClick = {
-                    SynthSfx.playWarningTone()
-                })
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Chuông đồng khi quay đổi hướng", modifier = Modifier.weight(1f))
-                        Switch(checked = sfxOn, onCheckedChange = { sfxOn = it })
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Đọc hướng tự động khi xoay máy", modifier = Modifier.weight(1f))
-                        Switch(checked = autoSpeak, onCheckedChange = { autoSpeak = it })
-                    }
-                }
-            }
-        } else {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Sơn $mountain — Hướng ${dir.name} (${dir.trigram}, ${dir.element})", fontWeight = FontWeight.Bold)
+                if (fieldWarning) {
                     Text(
-                        if (fsDetail.isNotBlank()) fsDetail else "Chưa có giải nghĩa chi tiết cho góc này.",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Cảnh báo nhiễu từ trường (${compassFieldUt} µT) — hãy xoay điện thoại theo hình số 8 để hiệu chuẩn lại cảm biến.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            clickSound()
+                            ttsManager.speak(
+                                "${displayAzimuth} độ, hướng ${displayDir.name}",
+                                rate = speechRate,
+                                pitch = speechPitch
+                            )
+                        }
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${displayAzimuth}° — ${displayDir.name}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text("Tư thế: $postureVi · Từ trường: ${if (compassFieldUt >= 0) "$compassFieldUt µT" else "—"}")
+                        Text("Chạm vào thẻ này để nghe đọc hướng hiện tại", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickButton(
+                        text = if (lockedAzimuth != null) "Mở khóa hướng" else "Khóa hướng",
+                        onClick = {
+                            lockedAzimuth = if (lockedAzimuth == null) compassAzimuth else null
+                        }
+                    )
+                    ClickOutlinedButton(
+                        text = if (compassRunning) "Tạm dừng" else "Bật lại",
+                        onClick = onToggleCompass
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickOutlinedButton(text = "Thử chuông đồng", onClick = {
+                        SynthSfx.playCompassDirectionChime(displayDir.index)
+                    })
+                    ClickOutlinedButton(text = "Thử Không Vong", onClick = {
+                        SynthSfx.playWarningTone()
+                    })
+                }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Chuông đồng khi quay đổi hướng", modifier = Modifier.weight(1f))
+                            Switch(checked = sfxOn, onCheckedChange = { sfxOn = it })
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Tự động đọc hướng khi xoay máy", modifier = Modifier.weight(1f))
+                            Switch(checked = autoSpeak, onCheckedChange = { autoSpeak = it })
+                        }
+                    }
+                }
+            } else {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Sơn $displayMountain — Hướng ${displayDir.name} (${displayDir.trigram}, ${displayDir.element})", fontWeight = FontWeight.Bold)
+                        Text(
+                            if (fsDetail.isNotBlank()) fsDetail else "Chưa có giải nghĩa chi tiết cho góc này.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
-        }
         }
     }
 }
@@ -1169,7 +1285,6 @@ fun TuViScreen(
                 1 to "Lá số bản mệnh",
                 2 to "Xem tuổi & Hạn năm",
                 3 to "Hợp tuổi & Bát Trạch",
-                4 to "Sách cổ học"
             ),
             onSelect = { tab = it }
         )
@@ -1226,13 +1341,31 @@ fun TuViScreen(
                     "Tiết khí: ${dayAlmanac.tietKhi24} · Ngày ${dayAlmanac.dayCanChi} (${dayAlmanac.dayNapAm})",
                     "Trực ${dayAlmanac.trucName} · Sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}) · ${dayAlmanac.lucDieuName}"
                 )
+                val folkWarnings = buildList {
+                    if (dayAlmanac.isDuongCongKy) add("Dương Công Kỵ Nhật")
+                    if (dayAlmanac.isTamNuong) add("Tam Nương")
+                    if (dayAlmanac.isNguyetKy) add("Nguyệt Kỵ")
+                }
+                val folkText = if (folkWarnings.isEmpty()) "Không phạm Dương Công / Tam Nương / Nguyệt Kỵ."
+                    else "Cảnh báo dân gian (Ngọc Hạp Thông Thư): ${folkWarnings.joinToString(", ")}."
+                val travel = dayAlmanac.selectedHourTravel
+                val travelKind = if (travel.isGood) "Cát" else "Hung"
+                val all12Summary = dayAlmanac.allHours.joinToString("; ") { h ->
+                    val kind = if (h.isHoangDao) "HĐ" else "Hắc Đạo"
+                    "${h.chi} (${h.range}): ${h.spirit} [$kind] · ${h.travel.name}"
+                }
                 val detailDay = listOf(
-                    "Năm: ${dayAlmanac.yearCanChi} · Tháng: ${dayAlmanac.monthCanChi} · Giờ: ${dayAlmanac.hourCanChi}",
+                    "Năm: ${dayAlmanac.yearCanChi} · Tháng âm: ${dayAlmanac.monthCanChi} · Nguyệt kiến Tiết khí: ${dayAlmanac.tietKhiMonthCanChi} · Giờ: ${dayAlmanac.hourCanChi}",
                     "Trực ${dayAlmanac.trucName}: $trucDetail",
                     "Sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}): $starDetail",
                     "Lục Diệu ${dayAlmanac.lucDieuName}: $lucDieuDetail",
+                    "Giờ xuất hành Lý Thuần Phong (${LunarCalendar.CHI[selHourIdx]}): ${travel.name} ($travelKind) — ${travel.meaning}",
+                    "Bành Tổ bách kỵ: ${dayAlmanac.banhToCan}. ${dayAlmanac.banhToChi}.",
+                    folkText,
                     "Giờ Hoàng Đạo: ${dayAlmanac.gioHoangDao.joinToString(", ")}",
-                    "Đương niên năm ${dayAlmanac.yearCanChi}: ${hk.quan}. ${hk.hanhBinh} ${hk.phanQuan}"
+                    "Đủ 12 canh giờ (Thần Sát & Lý Thuần Phong): $all12Summary",
+                    "Đương niên năm ${dayAlmanac.yearCanChi}: ${hk.quan}. ${hk.hanhBinh} ${hk.phanQuan}",
+                    "Nguồn: Âm lịch Hồ Ngọc Đức (UTC+7) · Hiệp Kỷ Biện Phương Thư (Tập 1 & 2) · Ngọc Hạp Thông Thư (Thiên Thành, 2021). Ghi chú: Lý Thuần Phong theo thứ tự Lịch Việt."
                 )
                 InterpretationExpandAndSpeakCard(
                     title = "Dương lịch: $safeSelDay/$selMonth/$selYear",
@@ -1616,12 +1749,26 @@ fun RitualScreen(ttsManager: TtsEngineManager, speechRate: Float, speechPitch: F
                     }
                 }
             }
+            val ritualLines = remember(personalizedFull) {
+                personalizedFull.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            }
             Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = personalizedFull,
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ritualLines.forEach { line ->
+                        val isSectionHeader = line.startsWith("[") && line.endsWith("]")
+                        Text(
+                            text = line,
+                            style = if (isSectionHeader) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isSectionHeader) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSectionHeader) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
             if (active.bowNote.isNotBlank()) {
                 Text(

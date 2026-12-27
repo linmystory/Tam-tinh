@@ -59,7 +59,28 @@ object CompassAssets {
         val kvText = kvObj?.optString(kvKey, "")?.takeIf { it.isNotBlank() }
             ?: kvObj?.optString("dai", "").orEmpty()
 
-        return listOf(qText, sonText, kvText).filter { it.isNotBlank() }.joinToString("\n")
+        val toaDeg = CompassDirections.toaDegOf(norm)
+        val toaSon = CompassDirections.mountainOf(toaDeg)
+        val toaDir = CompassDirections.directionOf(toaDeg)
+        val toaHuongText = "Tọa – Hướng: Hướng $mountain (${dir.name}, $norm°) — Tọa $toaSon (${toaDir.name}, $toaDeg°)"
+
+        val pk = CompassDirections.phanKimOf(norm.toDouble())
+        val shifted = CompassDirections.normalizeDeg(norm.toDouble() + 7.5)
+        val subIdx = ((shifted % 15.0) / 3.0).toInt().coerceIn(0, 4)
+        val sonGloss = CompassDirections.glossForMountain(mountain)
+        val pkGloss = CompassDirections.phanKimGlossary(subIdx)
+        val pkText = "120 Phân Kim (#${pk.index120}): ${pk.label} — ${pk.status}. $pkGloss"
+
+        val tn = CompassDirections.threeNeedlesOf(norm.toDouble())
+        val tnText = "Tam châm La Kinh: Địa bàn ${tn.diaBan} · Nhân bàn ${tn.nhanBan} · Thiên bàn ${tn.thienBan}. " +
+            CompassDirections.threeNeedlesGlossary()
+        val termText = CompassDirections.compassTermsSummary()
+
+        val refText = "Nguồn cổ thư chính thống: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức) · Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) · Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
+
+        return listOf(qText, "$sonText ($sonGloss)", toaHuongText, pkText, tnText, kvText, termText, refText)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
     }
 
     fun starDetail(context: Context, starName: String): String {

@@ -66,6 +66,7 @@ class StoryLibrary(
                 if (res.status == 200) return res
                 lastError = IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
             } catch (t: Throwable) {
+                DiagLogger.event("story", "[$sourceId] err=${t.message} url=$url")
                 lastError = t
             }
         }

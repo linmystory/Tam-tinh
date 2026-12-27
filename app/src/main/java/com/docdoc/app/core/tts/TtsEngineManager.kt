@@ -1,6 +1,8 @@
 package com.docdoc.app
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -194,19 +196,116 @@ class TtsEngineManager(
         init(enginePackage.ifBlank { null })
     }
 
-    fun listEngines(): List<TtsEngineInfo> {
-        val engine = tts ?: return emptyList()
-        return try {
-            engine.engines.map {
-                TtsEngineInfo(
-                    name = it.name,
-                    label = it.label,
-                    voiceCount = if (it.name == currentEngine) engine.voices?.size ?: 0 else 0
+    /**
+     * Liệt kê đầy đủ bộ đọc (TTS engine) trên mọi thiết bị Android 11–17+ bằng cách gộp 3 nguồn:
+     * 1. TextToSpeech.getEngines() (chuẩn AOSP, dùng MATCH_DEFAULT_ONLY).
+     * 2. PackageManager.queryIntentServices(TTS_SERVICE, MATCH_ALL | GET_META_DATA) để bắt cả
+     *    các bộ đọc thiếu <category android:name="android.intent.category.DEFAULT" /> hoặc bị OEM lọc.
+     * 3. PackageManager.queryIntentActivities(CHECK_TTS_DATA, MATCH_ALL) để bắt các bộ đọc đặc thù
+     *    chỉ khai báo activity kiểm tra dữ liệu giọng.
+     * Hoạt động ngay cả khi TextToSpeech chưa kịp khởi tạo xong (tts == null).
+     */
+    fun listEngines(logDiagnostics: Boolean = false): List<TtsEngineInfo> {
+        val pm = appCtx.packageManager
+        val activeEngine = tts
+        val activeVoiceCount = if (ready) {
+            try { activeEngine?.voices?.size ?: 0 } catch (_: Throwable) { 0 }
+        } else {
+            0
+        }
+        val merged = LinkedHashMap<String, TtsEngineInfo>()
+
+        val fromTtsApi = ArrayList<String>()
+        try {
+            activeEngine?.engines?.forEach { info ->
+                val pkg = info.name.orEmpty().trim()
+                if (pkg.isEmpty()) return@forEach
+                fromTtsApi.add(pkg)
+                val label = info.label?.takeIf { it.isNotBlank() } ?: pkg
+                merged[pkg] = TtsEngineInfo(
+                    name = pkg,
+                    label = label,
+                    voiceCount = if (pkg == currentEngine) activeVoiceCount else 0
                 )
             }
-        } catch (_: Throwable) {
-            emptyList()
+        } catch (t: Throwable) {
+            Log.w(TAG, "tts.engines lỗi: ${t.message}")
         }
+
+        val fromServices = ArrayList<String>()
+        try {
+            val svcIntent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
+            val flags = PackageManager.ResolveInfoFlags.of(
+                (PackageManager.MATCH_ALL or PackageManager.GET_META_DATA).toLong()
+            )
+            val resolved = pm.queryIntentServices(svcIntent, flags)
+            resolved.forEach { ri ->
+                val si = ri.serviceInfo ?: return@forEach
+                val pkg = si.packageName.orEmpty().trim()
+                if (pkg.isEmpty()) return@forEach
+                fromServices.add(pkg)
+                if (!merged.containsKey(pkg)) {
+                    val rawLabel = try { ri.loadLabel(pm)?.toString().orEmpty().trim() } catch (_: Throwable) { "" }
+                    val appLabel = try {
+                        val ai = pm.getApplicationInfo(pkg, 0)
+                        pm.getApplicationLabel(ai).toString().trim()
+                    } catch (_: Throwable) { "" }
+                    val label = rawLabel.ifBlank { appLabel.ifBlank { pkg } }
+                    merged[pkg] = TtsEngineInfo(
+                        name = pkg,
+                        label = label,
+                        voiceCount = if (pkg == currentEngine) activeVoiceCount else 0
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "queryIntentServices(TTS_SERVICE) lỗi: ${t.message}")
+        }
+
+        val fromCheckData = ArrayList<String>()
+        try {
+            val checkIntent = Intent(TextToSpeech.Engine.ACTION_CHECK_TTS_DATA)
+            val flags = PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong())
+            val resolved = pm.queryIntentActivities(checkIntent, flags)
+            resolved.forEach { ri ->
+                val ai = ri.activityInfo ?: return@forEach
+                val pkg = ai.packageName.orEmpty().trim()
+                if (pkg.isEmpty()) return@forEach
+                fromCheckData.add(pkg)
+                if (!merged.containsKey(pkg)) {
+                    val rawLabel = try { ri.loadLabel(pm)?.toString().orEmpty().trim() } catch (_: Throwable) { "" }
+                    val appLabel = try {
+                        val appInfo = pm.getApplicationInfo(pkg, 0)
+                        pm.getApplicationLabel(appInfo).toString().trim()
+                    } catch (_: Throwable) { "" }
+                    val label = rawLabel.ifBlank { appLabel.ifBlank { pkg } }
+                    merged[pkg] = TtsEngineInfo(
+                        name = pkg,
+                        label = label,
+                        voiceCount = if (pkg == currentEngine) activeVoiceCount else 0
+                    )
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "queryIntentActivities(CHECK_TTS_DATA) lỗi: ${t.message}")
+        }
+
+        val result = merged.values.sortedWith(
+            compareByDescending<TtsEngineInfo> { it.name == currentEngine }
+                .thenBy { it.label.lowercase(Locale.ROOT) }
+        )
+
+        if (logDiagnostics) {
+            val extraFromPm = (fromServices + fromCheckData).distinct().filterNot { it in fromTtsApi }
+            DiagLogger.logNative(
+                appCtx,
+                TAG,
+                "TTS engines: api=${fromTtsApi.distinct().size} [${fromTtsApi.distinct().joinToString(",")}]; " +
+                    "svc=${fromServices.distinct().size}; checkData=${fromCheckData.distinct().size}; " +
+                    "merged=${result.size}; extra=[${extraFromPm.joinToString(",")}]"
+            )
+        }
+        return result
     }
 
     /** Liệt kê giọng nói trong bộ đọc hiện tại, xếp tiếng Việt lên đầu. */

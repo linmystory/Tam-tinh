@@ -39,16 +39,15 @@ object SynthSfx {
     )
 
     private val DIRECTION_PROFILES = arrayOf(
-        DirectionProfile("Bắc",      doubleArrayOf(329.63),         0.62, 1.15), // Mi4 trầm ấm (1 tiếng)
-        DirectionProfile("Đông Bắc", doubleArrayOf(329.63, 440.00), 0.30, 1.35), // lướt Bắc -> Đông (2 tiếng)
-        DirectionProfile("Đông",     doubleArrayOf(440.00),         0.56, 1.40), // La4 sáng rõ (1 tiếng)
-        DirectionProfile("Đông Nam", doubleArrayOf(440.00, 587.33), 0.30, 1.55), // lướt Đông -> Nam (2 tiếng)
-        DirectionProfile("Nam",      doubleArrayOf(587.33),         0.54, 1.65), // Rê5 ấm cao (1 tiếng)
-        DirectionProfile("Tây Nam",  doubleArrayOf(587.33, 659.25), 0.30, 1.75), // lướt Nam -> Tây (2 tiếng)
-        DirectionProfile("Tây",      doubleArrayOf(659.25),         0.52, 1.85), // Mi5 thanh gọn (1 tiếng)
-        DirectionProfile("Tây Bắc",  doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // lướt Tây -> trầm (2 tiếng)
+        DirProfile(doubleArrayOf(329.63),         0.62, 1.15), // Bắc: Mi4 trầm ấm
+        DirProfile(doubleArrayOf(329.63, 440.00), 0.30, 1.35), // Đông Bắc: lướt Bắc -> Đông
+        DirProfile(doubleArrayOf(440.00),         0.56, 1.40), // Đông: La4 sáng rõ
+        DirProfile(doubleArrayOf(440.00, 587.33), 0.30, 1.55), // Đông Nam: lướt Đông -> Nam
+        DirProfile(doubleArrayOf(587.33),         0.54, 1.65), // Nam: Rê5 ấm cao
+        DirProfile(doubleArrayOf(587.33, 659.25), 0.30, 1.75), // Tây Nam: lướt Nam -> Tây
+        DirProfile(doubleArrayOf(659.25),         0.52, 1.85), // Tây: Mi5 thanh gọn
+        DirProfile(doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // Tây Bắc: lướt Tây -> trầm
     )
-
     private val BOWL_PARTIALS = listOf(
         BowlPartial(1.00, 0.52, 1.00, beat = true),
         BowlPartial(2.71, 0.24, 0.68, beat = false),
@@ -64,6 +63,40 @@ object SynthSfx {
     private val playGen = AtomicInteger(0)
     private val activeTrack = AtomicReference<AudioTrack?>(null)
 
+    /** Tiếng gõ dùi mềm rất khẽ khi chạm thành chuông đồng (khớp playMalletAttack từ sfx.js bản cũ). */
+    private fun mixMalletAttack(
+        buf: DoubleArray,
+        baseFreqHz: Double,
+        startSec: Double,
+        gainPeak: Double
+    ) {
+        val centerFreq = (baseFreqHz * 2.2).coerceIn(550.0, 3600.0)
+        val q = 2.6
+        val omega = 2.0 * PI * centerFreq / SAMPLE_RATE
+        val alpha = sin(omega) / (2.0 * q)
+        val b0 = alpha
+        val b2 = -alpha
+        val a0 = 1.0 + alpha
+        val a1 = -2.0 * kotlin.math.cos(omega)
+        val a2 = 1.0 - alpha
+
+        val startIdx = (startSec * SAMPLE_RATE).toInt().coerceAtLeast(0)
+        val count = (0.04 * SAMPLE_RATE).toInt()
+        val rng = java.util.Random(42L + baseFreqHz.toLong())
+        var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0
+        for (i in 0 until count) {
+            val idx = startIdx + i
+            if (idx >= buf.size) break
+            val t = i.toDouble() / SAMPLE_RATE
+            val white = rng.nextDouble() * 2.0 - 1.0
+            val y = (b0 * white + b2 * x2 - a1 * y1 - a2 * y2) / a0
+            x2 = x1; x1 = white
+            y2 = y1; y1 = y
+            val env = (gainPeak * 0.22) * exp(-t / 0.008)
+            buf[idx] += y * env
+        }
+    }
+
     private fun mixSingingBowl(
         buf: DoubleArray,
         baseFreqHz: Double,
@@ -73,6 +106,7 @@ object SynthSfx {
         detuneHz: Double,
         partials: List<BowlPartial> = BOWL_PARTIALS
     ) {
+        mixMalletAttack(buf, baseFreqHz, startSec, gainPeak)
         val startIdx = (startSec * SAMPLE_RATE).toInt().coerceAtLeast(0)
         val durSamples = (durSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val endIdx = min(buf.size, startIdx + durSamples + (0.04 * SAMPLE_RATE).toInt())

@@ -10,25 +10,40 @@ data class ExtractedArticle(
 )
 
 /**
- * Bộ bóc tách nội dung bài báo/trang web thuần Android (thay thế phần gọi Readability qua WebView).
- * Dùng CronetHttpClient và lọc bỏ script/style/nav/header/footer/aside trước khi đọc TTS.
+ * Bộ bóc tách nội dung bài báo/trang web thuần Android theo nguyên tắc Readability.
+ * Ưu tiên vùng nội dung chính của các báo Việt, chấm điểm mật độ chữ/liên kết và lọc sạch
+ * quảng cáo, tin liên quan, chia sẻ, bình luận, menu, chân trang trước khi đọc TTS.
  */
 class ArticleExtractor(private val http: CronetHttpClient) {
     private val NOISE_BLOCK_REGEX = Regex(
-        "(?is)<(script|style|noscript|svg|nav|header|footer|aside|form|iframe)[^>]*>.*?</\\1>"
+        "(?is)<(script|style|noscript|svg|nav|header|footer|aside|form|iframe|button|select|option|canvas)[^>]*>.*?</\\1>"
     )
-    private val ARTICLE_REGEX = Regex("(?is)<article[^>]*>(.*?)</article>")
-    private val MAIN_REGEX = Regex("(?is)<main[^>]*>(.*?)</main>")
+    private val NOISE_COMMENT_REGEX = Regex("(?s)<!--.*?-->")
+    private val NOISE_CLASS_DIV_REGEX = Regex(
+        "(?is)<(div|section|ul|ol)[^>]+(?:class|id)=[\"'][^\"']*(?:banner|advert|ads-|ad-|adbox|sponsor|promo|related|tin-lien-quan|tinlienquan|box-tin|more-news|comment|binh-luan|share|social|toolbar|breadcrumb|tag-box|tags|author-info|copyright|popup|modal|newsletter|subscribe|cookie|menu|sidebar|footer|header|navigation|widget|tab-content|recommended|suggest|most-read|xem-nhieu)[^\"']*[\"'][^>]*>(?:(?!</?\\1\\b).)*?</\\1>"
+    )
+    private val VN_CONTENT_CONTAINER_PATTERNS = listOf(
+        Regex("""(?is)<article[^>]*class=["'][^"']*(?:fck_detail|detail-content|singular-content|article-content|content-detail)[^"']*["'][^>]*>(.*?)</article>"""),
+        Regex("""(?is)<div[^>]*class=["'][^"']*(?:fck_detail|singular-content|detail-content|detail__content|article__body|article-content|content-detail|maincontent|entry-content|post-content|cms-body|wysiwyg-detail|nd-content|body-content|text-conent)[^"']*["'][^>]*>(.*?)</div>"""),
+        Regex("""(?is)<article[^>]*>(.*?)</article>"""),
+        Regex("""(?is)<main[^>]*>(.*?)</main>""")
+    )
     private val P_REGEX = Regex("(?is)<p[^>]*>(.*?)</p>")
+    private val A_REGEX = Regex("(?is)<a[^>]*>.*?</a>")
     private val TITLE_REGEX = Regex("(?is)<h1[^>]*>(.*?)</h1>|<title[^>]*>(.*?)</title>")
+    private val TAIL_NOISE_REGEX = Regex(
+        """(?i)^(?:xem thêm|đọc thêm|tin liên quan|bài liên quan|tin cùng chuyên mục|nguồn:|theo |ảnh:|video:|từ khóa:|chia sẻ|theo dõi|đăng ký|bản quyền|mọi ý kiến|gửi bình luận|bình luận|>>|>>>).*"""
+    )
 
     suspend fun fetchAndExtract(url: String, fallbackTitle: String = ""): ExtractedArticle {
         val res = http.fetch(url)
         if (res.status != 200) {
+            DiagLogger.event("news", "Extract HTTP ${res.status} url=$url")
             throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         }
         val title = extractTitle(res.data).ifBlank { fallbackTitle.trim() }
         val text = extractBody(res.data, title)
+        DiagLogger.event("news", "Extracted len=${text.length} (${res.protocol}) url=$url")
         return ExtractedArticle(
             title = title,
             text = Normalizer.normalize(text, Normalizer.Form.NFC),
@@ -43,23 +58,52 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         return DocumentReader.stripHtml(raw).lineSequence().firstOrNull()?.trim().orEmpty()
     }
 
-    fun extractBody(html: String, title: String = ""): String {
-        val cleaned = NOISE_BLOCK_REGEX.replace(html, "")
-        val scoped = ARTICLE_REGEX.find(cleaned)?.groupValues?.get(1)
-            ?: MAIN_REGEX.find(cleaned)?.groupValues?.get(1)
-            ?: cleaned
+    private fun linkDensity(fragment: String): Double {
+        val totalText = DocumentReader.stripHtml(fragment).trim()
+        if (totalText.isEmpty()) return 1.0
+        val linkChars = A_REGEX.findAll(fragment).sumOf { DocumentReader.stripHtml(it.value).trim().length }
+        return linkChars.toDouble() / totalText.length.toDouble()
+    }
 
-        val paragraphs = P_REGEX.findAll(scoped)
-            .map { DocumentReader.stripHtml(it.groupValues[1]).trim() }
-            .filter { it.length >= 25 }
-            .filter { title.isBlank() || !it.equals(title, ignoreCase = true) }
+    private fun extractCleanParagraphs(scope: String, title: String): List<String> {
+        return P_REGEX.findAll(scope)
+            .map { m -> m.groupValues[1] }
+            .filter { raw -> linkDensity(raw) < 0.45 }
+            .map { raw -> DocumentReader.stripHtml(raw).replace(Regex("\\s+"), " ").trim() }
+            .filter { p -> p.length >= 28 }
+            .filter { p -> !TAIL_NOISE_REGEX.matches(p) }
+            .filter { p -> !p.contains("http://", ignoreCase = true) && !p.contains("https://", ignoreCase = true) }
+            .filter { p -> title.isBlank() || !p.equals(title, ignoreCase = true) }
+            .distinct()
             .toList()
+    }
 
-        val body = if (paragraphs.size >= 2) {
-            paragraphs.joinToString("\n\n")
-        } else {
-            DocumentReader.stripHtml(scoped)
+    fun extractBody(html: String, title: String = ""): String {
+        var cleaned = NOISE_COMMENT_REGEX.replace(html, "")
+        cleaned = NOISE_BLOCK_REGEX.replace(cleaned, "")
+        // Loại bỏ dần các khối chứa quảng cáo / tin liên quan / mạng xã hội (tối đa 2 lượt)
+        repeat(2) {
+            cleaned = NOISE_CLASS_DIV_REGEX.replace(cleaned, "")
         }
-        return body.trim()
+
+        // Thử lần lượt vùng nội dung chuẩn báo Việt -> chọn ứng viên có nhiều đoạn văn sạch nhất
+        var bestParas: List<String> = emptyList()
+        for (pat in VN_CONTENT_CONTAINER_PATTERNS) {
+            for (m in pat.findAll(cleaned)) {
+                val cand = m.groupValues[1]
+                val paras = extractCleanParagraphs(cand, title)
+                val score = paras.sumOf { it.length }
+                if (score > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
+                    bestParas = paras
+                }
+            }
+            if (bestParas.sumOf { it.length } >= 400) break
+        }
+
+        if (bestParas.isEmpty()) {
+            bestParas = extractCleanParagraphs(cleaned, title)
+        }
+
+        return bestParas.joinToString("\n\n").trim()
     }
 }

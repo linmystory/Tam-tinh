@@ -38,6 +38,7 @@ class GutenbergClient(private val http: CronetHttpClient) {
             if (lang.isNotBlank()) append("&languages=").append(URLEncoder.encode(lang, "UTF-8"))
         }
         val res = http.fetch(url)
+        DiagLogger.event("books", "Gutenberg HTTP ${res.status} (${res.protocol}) len=${res.data.length}")
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         val arr = JSONObject(res.data).optJSONArray("results") ?: return emptyList()
         val out = mutableListOf<GutenbergBook>()
@@ -73,6 +74,7 @@ class GutenbergClient(private val http: CronetHttpClient) {
     private suspend fun searchOpds(query: String, lang: String): List<GutenbergBook> {
         val url = OPDS_URL + URLEncoder.encode(query, "UTF-8")
         val res = http.fetch(url)
+        DiagLogger.event("books", "Gutenberg HTTP ${res.status} (${res.protocol}) len=${res.data.length}")
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         val out = mutableListOf<GutenbergBook>()
         val seen = HashSet<String>()

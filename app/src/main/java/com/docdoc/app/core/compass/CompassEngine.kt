@@ -265,12 +265,17 @@ class CompassEngine(
         val zUp = rotationMatrix[8]
         val posture: String
         val activeMatrix: FloatArray
+        val isFaceDown = if (lastPosture == "facedown") zUp < -0.48f else zUp < -0.62f
+        val isUpright = when (lastPosture) {
+            "upright" -> abs(zUp) < 0.62f
+            else -> abs(zUp) < 0.48f
+        }
         when {
-            zUp < -0.55f -> {
+            isFaceDown -> {
                 posture = "facedown"
                 activeMatrix = rotationMatrix
             }
-            abs(zUp) < 0.55f -> {
+            isUpright -> {
                 posture = "upright"
                 SensorManager.remapCoordinateSystem(
                     rotationMatrix,
