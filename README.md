@@ -1,9 +1,9 @@
-# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.0)
+# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.1)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không còn phụ thuộc Capacitor).
 
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.2.0` (`versionCode = 48`)
+- **Phiên bản:** `5.2.1` (`versionCode = 49`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** `78` tệp (`35` `.kt`, `3` `.java`, `6` `.json`, `6` `.xml`, `15` `.png`, `3` `.kts`, `4` `.yml`, `3` `.py`, `2` `.properties`, `1` `.md`)

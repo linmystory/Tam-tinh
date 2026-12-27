@@ -55,7 +55,7 @@ object DocumentReader {
     }
 
     private val CHAPTER_HEAD_REGEX = Regex(
-        "^(?:chương|hồi|phần|quyển|tập|mục|bài|chapter|part|book|volume)\s+[0-9ivxlcdm]+(?:[\s:–—.-].*)?$",
+        "^(?:chương|hồi|phần|quyển|tập|mục|bài|chapter|part|book|volume)\\s+[0-9ivxlcdm]+(?:[\\s:–—.-].*)?$",
         RegexOption.IGNORE_CASE
     )
 
