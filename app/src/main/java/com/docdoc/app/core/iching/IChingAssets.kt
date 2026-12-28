@@ -28,11 +28,29 @@ data class IChingPalaceInfo(
     val ungLine: Int
 )
 
+data class NgoTatToLine(
+    val label: String,
+    val am: String,
+    val nghia: String
+)
+
+data class NgoTatToHexagram(
+    val number: Int,
+    val name: String,
+    val thoanTuAm: String,
+    val thoanTuNghia: String,
+    val daiTuongAm: String,
+    val daiTuongNghia: String,
+    val lines: Map<Int, NgoTatToLine>,
+    val dung: NgoTatToLine? = null
+)
+
 /** Nạp đầy đủ dữ liệu 64 quẻ, Bát Quái, 6 hào vị & Bát Cung Thế/Ứng từ assets/iching_hexagrams.json. */
 object IChingAssets {
     @Volatile private var jsonCache: JSONObject? = null
     @Volatile private var cache: Map<Int, IChingDetail>? = null
     @Volatile private var trigramCache: Map<String, IChingTrigram>? = null
+    @Volatile private var nttCache: Map<Int, NgoTatToHexagram>? = null
 
     private fun loadRoot(context: Context): JSONObject? {
         jsonCache?.let { return it }
@@ -152,4 +170,130 @@ object IChingAssets {
         }
         return null
     }
+
+    /** Quẻ Hỗ (lấy hào 2,3,4 làm hạ quái và hào 3,4,5 làm thượng quái; bits từ hào 1 dưới lên hào 6 trên). */
+    fun nuclearBits(bits: String): String {
+        if (bits.length != 6) return ""
+        return "${bits[1]}${bits[2]}${bits[3]}${bits[2]}${bits[3]}${bits[4]}"
+    }
+
+    /** Quẻ Thác (Bàng Thông / Đối Quái): đảo toàn bộ hào âm ↔ dương. */
+    fun oppositeBits(bits: String): String {
+        if (bits.length != 6) return ""
+        return buildString(6) {
+            for (c in bits) append(if (c == '1') '0' else '1')
+        }
+    }
+
+    /** Quẻ Tông (Phức Quái / Lật Ngược): đảo ngược thứ tự 6 hào từ trên xuống dưới. */
+    fun reverseBits(bits: String): String {
+        if (bits.length != 6) return ""
+        return bits.reversed()
+    }
+
+    /** Tính Lục Thân từ Ngũ Hành cung quẻ và Ngũ Hành của hào Nạp Giáp. */
+    fun lucThan(palaceElement: String, lineElement: String): String {
+        if (palaceElement == lineElement) return "Huynh Đệ"
+        val generates = mapOf(
+            "Mộc" to "Hỏa", "Hỏa" to "Thổ", "Thổ" to "Kim", "Kim" to "Thủy", "Thủy" to "Mộc"
+        )
+        val controls = mapOf(
+            "Mộc" to "Thổ", "Thổ" to "Thủy", "Thủy" to "Hỏa", "Hỏa" to "Kim", "Kim" to "Mộc"
+        )
+        return when {
+            generates[lineElement] == palaceElement -> "Phụ Mẫu"
+            generates[palaceElement] == lineElement -> "Tử Tôn"
+            controls[lineElement] == palaceElement -> "Quan Quỷ"
+            controls[palaceElement] == lineElement -> "Thê Tài"
+            else -> ""
+        }
+    }
+
+    /** Tính 6 Lục Thú (từ hào 1 dưới lên hào 6 trên) theo Thiên Can ngày (0=Giáp..9=Quý). */
+    fun lucThuForLines(dayStemIdx0To9: Int): List<String> {
+        val order = listOf("Thanh Long", "Chu Tước", "Câu Trần", "Đằng Xà", "Bạch Hổ", "Huyền Vũ")
+        val start = when (((dayStemIdx0To9 % 10) + 10) % 10) {
+            0, 1 -> 0 // Giáp, Ất -> Thanh Long
+            2, 3 -> 1 // Bính, Đinh -> Chu Tước
+            4 -> 2    // Mậu -> Câu Trần
+            5 -> 3    // Kỷ -> Đằng Xà
+            6, 7 -> 4 // Canh, Tân -> Bạch Hổ
+            else -> 5 // Nhâm, Quý -> Huyền Vũ
+        }
+        return List(6) { i -> order[(start + i) % 6] }
+    }
+
+    /**
+     * Quy tắc đọc hào động cổ truyền (Chu Hy — Dịch Học Khởi Mông, 0→6 hào động).
+     * Giúp người dùng biết chính xác nên xem Quái Từ hay Hào nào của quẻ chủ / quẻ biến.
+     */
+    fun movingLineRule(movingLines: List<Int>, primaryBits: String): String {
+        val sorted = movingLines.distinct().sorted()
+        val staticLines = (1..6).filter { it !in sorted }
+        return when (sorted.size) {
+            0 -> "Không có hào động: xem Quái Từ (Thoán Từ) của quẻ chủ."
+            1 -> "1 hào động (hào ${sorted[0]}): xem Hào Từ hào ${sorted[0]} của quẻ chủ."
+            2 -> "2 hào động (hào ${sorted[0]}, ${sorted[1]}): xem 2 hào động của quẻ chủ, lấy hào trên (hào ${sorted[1]}) làm chính."
+            3 -> "3 hào động: xem Quái Từ của cả quẻ chủ (việc hiện tại) và quẻ biến (xu hướng sắp tới)."
+            4 -> "4 hào động (tĩnh: hào ${staticLines.joinToString(", ")}): xem 2 hào tĩnh của quẻ biến, lấy hào dưới (hào ${staticLines.first()}) làm chính."
+            5 -> "5 hào động (tĩnh: hào ${staticLines.first()}): xem Hào Từ hào tĩnh duy nhất (hào ${staticLines.first()}) của quẻ biến."
+            6 -> when (primaryBits) {
+                "111111" -> "6 hào động quẻ Thuần Càn: xem lời Dụng Cửu (quần long vô thủ, cát)."
+                "000000" -> "6 hào động quẻ Thuần Khôn: xem lời Dụng Lục (lợi vĩnh trinh)."
+                else -> "6 hào đều động: xem Quái Từ (Thoán Từ) của quẻ biến."
+            }
+            else -> ""
+        }
+    }
+
+    /** Nạp toàn văn 64 quẻ (Thoán Từ, Đại Tượng, 384 Hào Từ, Dụng Cửu/Dụng Lục) từ assets/iching_ngo_tat_to.json (Ngô Tất Tố). */
+    fun loadNgoTatTo(context: Context): Map<Int, NgoTatToHexagram> {
+        nttCache?.let { return it }
+        val out = linkedMapOf<Int, NgoTatToHexagram>()
+        try {
+            val raw = context.assets.open("iching_ngo_tat_to.json").bufferedReader(Charsets.UTF_8).readText()
+            val root = JSONObject(raw).optJSONObject("hexagrams") ?: return out
+            for (num in 1..64) {
+                val obj = root.optJSONObject(num.toString()) ?: continue
+                val linesObj = obj.optJSONObject("lines")
+                val lineMap = linkedMapOf<Int, NgoTatToLine>()
+                if (linesObj != null) {
+                    for (pos in 1..6) {
+                        val lo = linesObj.optJSONObject(pos.toString()) ?: continue
+                        lineMap[pos] = NgoTatToLine(
+                            label = lo.optString("label", ""),
+                            am = lo.optString("am", ""),
+                            nghia = lo.optString("nghia", "")
+                        )
+                    }
+                }
+                val dungObj = obj.optJSONObject("dung")
+                val dung = if (dungObj != null) {
+                    NgoTatToLine(
+                        label = dungObj.optString("label", ""),
+                        am = dungObj.optString("am", ""),
+                        nghia = dungObj.optString("nghia", "")
+                    )
+                } else null
+                out[num] = NgoTatToHexagram(
+                    number = obj.optInt("number", num),
+                    name = obj.optString("name", ""),
+                    thoanTuAm = obj.optString("thoanTuAm", ""),
+                    thoanTuNghia = obj.optString("thoanTuNghia", ""),
+                    daiTuongAm = obj.optString("daiTuongAm", ""),
+                    daiTuongNghia = obj.optString("daiTuongNghia", ""),
+                    lines = lineMap,
+                    dung = dung
+                )
+            }
+        } catch (_: Throwable) {}
+        nttCache = out
+        return out
+    }
+
+    fun ngoTatToHexagram(context: Context, hexNumber1To64: Int): NgoTatToHexagram? =
+        loadNgoTatTo(context)[hexNumber1To64]
+
+    fun ngoTatToLine(context: Context, hexNumber1To64: Int, line1To6: Int): NgoTatToLine? =
+        loadNgoTatTo(context)[hexNumber1To64]?.lines?.get(line1To6)
 }

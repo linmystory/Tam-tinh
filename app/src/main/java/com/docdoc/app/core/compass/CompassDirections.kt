@@ -117,15 +117,15 @@ object CompassDirections {
     fun toaDegOf(azimuthDeg: Int): Int = ((azimuthDeg + 180) % 360 + 360) % 360
 
     /**
-     * Tam châm La Kinh (La Kinh Thấu Giải):
-     * - Địa bàn Chính châm (0°): lập hướng nhà/tọa hướng.
-     * - Nhân bàn Trung châm (-7.5°): tiêu sa / xem nạp âm 60 long.
-     * - Thiên bàn Phùng châm (+7.5°): nạp thủy / đường nước đến đi.
+     * Tam châm La Kinh (La Kinh Thấu Giải — Vương Đạo Hanh, 1823):
+     * - Địa bàn Chính châm (0°): lập hướng nhà/tọa hướng (tại 0° -> Tý).
+     * - Nhân bàn Trung châm (đĩa xoay ngược chiều kim đồng hồ 7,5° -> đọc +7,5°, tại 0° giáp Tý–Quý).
+     * - Thiên bàn Phùng châm (đĩa xoay xuôi chiều kim đồng hồ 7,5° -> đọc -7,5°, tại 0° giáp Nhâm–Tý).
      */
     fun threeNeedlesOf(azimuthDeg: Double): ThreeNeedlesInfo = ThreeNeedlesInfo(
         diaBan = mountainOf(azimuthDeg),
-        nhanBan = mountainOf(azimuthDeg - 7.5),
-        thienBan = mountainOf(azimuthDeg + 7.5)
+        nhanBan = mountainOf(azimuthDeg + 7.5),
+        thienBan = mountainOf(azimuthDeg - 7.5)
     )
 
     /**

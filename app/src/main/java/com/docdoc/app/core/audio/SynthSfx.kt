@@ -6,6 +6,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.SoundPool
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -29,6 +30,11 @@ import kotlin.random.Random
  * - Chuông xác nhận nhẹ khi quay về đúng hướng đã khóa (Heading Lock).
  * - Chống chồng tiếng khi xoay la bàn nhanh bằng bộ đếm thế hệ & ngắt AudioTrack cũ.
  */
+enum class CompassSoundMode(val label: String) {
+    TU_TUONG("Tứ Tượng (Rồng · Hổ · Chim · Nước)"),
+    SINGING_BOWL("Chuông xoay đồng")
+}
+
 object SynthSfx {
     private const val SAMPLE_RATE = 22_050
 
@@ -72,6 +78,102 @@ object SynthSfx {
 
     private val playGen = AtomicInteger(0)
     private val activeTrack = AtomicReference<AudioTrack?>(null)
+    @Volatile
+    private var tuTuongPool: SoundPool? = null
+    private val tuTuongSoundIds = HashMap<Int, Int>() // dirIdx (0,2,4,6) -> soundId
+    private var kvTieuSoundId: Int = 0
+    private var kvDaiSoundId: Int = 0
+    private var ichingCastSoundId: Int = 0
+    private val tuTuongLoaded = HashSet<Int>()
+    private val lastPoolStreamId = AtomicInteger(0)
+    private val poolLock = Any()
+
+    /** Nạp sẵn 4 tệp âm thanh Tứ Tượng (.ogg trong res/raw/) vào RAM với độ trễ < 10 ms.
+     *  Dùng USAGE_ASSISTANCE_SONIFICATION để phát song song cùng TalkBack/TTS mà không cướp AudioFocus. */
+    fun preloadTuTuong(context: Context) {
+        synchronized(poolLock) {
+            if (tuTuongPool != null) return
+            try {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                val pool = SoundPool.Builder()
+                    .setMaxStreams(2)
+                    .setAudioAttributes(attrs)
+                    .build()
+                pool.setOnLoadCompleteListener { _, sampleId, status ->
+                    if (status == 0) {
+                        synchronized(poolLock) { tuTuongLoaded.add(sampleId) }
+                    }
+                }
+                val appCtx = context.applicationContext
+                tuTuongSoundIds[0] = pool.load(appCtx, R.raw.tt_bac_huyen_vu, 1)     // Bắc: Huyền Vũ (nước)
+                tuTuongSoundIds[2] = pool.load(appCtx, R.raw.tt_dong_thanh_long, 1)  // Đông: Thanh Long (rồng)
+                tuTuongSoundIds[4] = pool.load(appCtx, R.raw.tt_nam_chu_tuoc, 1)     // Nam: Chu Tước (chim)
+                tuTuongSoundIds[6] = pool.load(appCtx, R.raw.tt_tay_bach_ho, 1)      // Tây: Bạch Hổ (hổ)
+                kvTieuSoundId = pool.load(appCtx, R.raw.kv_tieu, 1)                  // Tiểu Không Vong (chuông đồng 2 nhịp)
+                kvDaiSoundId = pool.load(appCtx, R.raw.kv_dai, 1)
+                ichingCastSoundId = pool.load(appCtx, R.raw.iching_cast, 1)      // Gió huyền không + chuông bát Tây Tạng + nhiều thẻ tre rơi                    // Đại Không Vong (Đại Hồng Chung)
+                tuTuongPool = pool
+            } catch (_: Throwable) {
+                tuTuongPool = null
+            }
+        }
+    }
+
+    /** Phát âm thanh Tứ Tượng theo hướng (độ trễ < 10 ms, tự ngắt tiếng cũ khi xoay nhanh).
+     *  Tự fallback về chuông xoay đồng nếu tệp chưa nạp xong. */
+    fun playTuTuongDirectionSound(
+        directionIndex: Int,
+        context: Context? = null,
+        stereoOnHeadphones: Boolean = true,
+        volume: Float = 0.62f
+    ) {
+        if (context != null && tuTuongPool == null) {
+            preloadTuTuong(context)
+        }
+        val idx = ((directionIndex % 8) + 8) % 8
+        val cardinalIdx = when (idx) {
+            0, 2, 4, 6 -> idx
+            1 -> 2 // Đông Bắc -> Thanh Long
+            3 -> 4 // Đông Nam -> Chu Tước
+            5 -> 6 // Tây Nam -> Bạch Hổ
+            else -> 0 // Tây Bắc -> Huyền Vũ
+        }
+        val isOrdinal = (idx % 2 == 1)
+        val pool = synchronized(poolLock) { tuTuongPool }
+        val soundId = synchronized(poolLock) { tuTuongSoundIds[cardinalIdx] }
+        val isReady = synchronized(poolLock) { soundId != null && soundId in tuTuongLoaded }
+
+        if (pool == null || soundId == null || !isReady) {
+            playCompassDirectionChime(idx, context, stereoOnHeadphones)
+            return
+        }
+
+        // Ngắt ngay tiếng Tứ Tượng hoặc chuông xoay đang phát để không bị chồng tiếng
+        playGen.incrementAndGet()
+        activeTrack.getAndSet(null)?.let { old ->
+            try { old.stop(); old.release() } catch (_: Throwable) {}
+        }
+        val prevStream = lastPoolStreamId.getAndSet(0)
+        if (prevStream != 0) {
+            try { pool.stop(prevStream) } catch (_: Throwable) {}
+        }
+
+        val pan = DIRECTION_PROFILES[idx].pan
+        val useStereo = stereoOnHeadphones && pan != 0.0f && isHeadphonesConnected(context)
+        val baseVol = if (isOrdinal) volume * 0.80f else volume
+        val leftVol = if (useStereo) (baseVol * (1f - pan.coerceAtLeast(0f))).coerceIn(0f, 1f) else baseVol
+        val rightVol = if (useStereo) (baseVol * (1f + pan.coerceAtMost(0f))).coerceIn(0f, 1f) else baseVol
+        val rate = if (isOrdinal) 1.04f else 1.0f
+        try {
+            val stream = pool.play(soundId, leftVol, rightVol, 1, 0, rate)
+            lastPoolStreamId.set(stream)
+        } catch (_: Throwable) {
+            playCompassDirectionChime(idx, context, stereoOnHeadphones)
+        }
+    }
 
     /** Tiếng gõ dùi mềm rất khẽ khi chạm thành chuông đồng (khớp playMalletAttack từ sfx.js bản cũ). */
     private fun mixMalletAttack(
@@ -248,8 +350,37 @@ object SynthSfx {
         }
     }
 
-    /** Cảnh báo Tiểu Không Vong: 2 tiếng chuông đồng trầm đục (196 Hz -> 174,61 Hz). */
+    /** Dừng ngay mọi âm thanh SoundPool & AudioTrack đang phát (dùng khi rời màn hình La bàn). */
+    fun stopActiveSounds() {
+        playGen.incrementAndGet()
+        activeTrack.getAndSet(null)?.let { old ->
+            try { old.stop(); old.release() } catch (_: Throwable) {}
+        }
+        val pool = synchronized(poolLock) { tuTuongPool }
+        val prevStream = lastPoolStreamId.getAndSet(0)
+        if (pool != null && prevStream != 0) {
+            try { pool.stop(prevStream) } catch (_: Throwable) {}
+        }
+    }
+
+    private fun playPoolWarning(soundId: Int, volume: Float = 0.68f): Boolean {
+        val pool = synchronized(poolLock) { tuTuongPool }
+        val ready = synchronized(poolLock) { soundId != 0 && soundId in tuTuongLoaded }
+        if (pool == null || !ready) return false
+        stopActiveSounds()
+        return try {
+            val stream = pool.play(soundId, volume, volume, 2, 0, 1.0f)
+            lastPoolStreamId.set(stream)
+            stream != 0
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Cảnh báo Tiểu Không Vong: ưu tiên tệp chuông đồng thật kv_tieu.ogg, fallback 2 tiếng chuông tổng hợp. */
     fun playTieuKhongVongTone() {
+        val id = synchronized(poolLock) { kvTieuSoundId }
+        if (playPoolWarning(id, 0.66f)) return
         val gen = playGen.incrementAndGet()
         thread(isDaemon = true, name = "sfx-warn-tieu") {
             val totalSec = 0.19 + 0.34 + 0.12
@@ -260,8 +391,10 @@ object SynthSfx {
         }
     }
 
-    /** Cảnh báo Đại Không Vong: 3 tiếng chuông đồng trầm đục liên tiếp (196 Hz -> 174,61 Hz -> 155,56 Hz). */
+    /** Cảnh báo Đại Không Vong: ưu tiên tệp Đại Hồng Chung thật kv_dai.ogg, fallback 3 tiếng chuông tổng hợp. */
     fun playDaiKhongVongTone() {
+        val id = synchronized(poolLock) { kvDaiSoundId }
+        if (playPoolWarning(id, 0.72f)) return
         val gen = playGen.incrementAndGet()
         thread(isDaemon = true, name = "sfx-warn-dai") {
             val totalSec = 0.38 + 0.38 + 0.14
@@ -276,35 +409,37 @@ object SynthSfx {
     /** Tương thích ngược: trỏ về tiếng cảnh báo trầm 2 nốt (Tiểu Không Vong). */
     fun playWarningTone() = playTieuKhongVongTone()
 
-    /** Chuỗi lắc 3 đồng xu kim loại khi gieo quẻ Kinh Dịch. */
-    fun playCoinToss() {
+    /** Âm thanh gieo quẻ Kinh Dịch: gió huyền không → chuông bát Tây Tạng → nhiều thẻ tre rơi (2.3s). */
+    fun playCoinToss(context: Context? = null) {
+        if (context != null && tuTuongPool == null) {
+            preloadTuTuong(context)
+        }
+        val id = synchronized(poolLock) { ichingCastSoundId }
+        if (id != 0 && playPoolWarning(id, 0.90f)) return
         val gen = playGen.incrementAndGet()
-        thread(isDaemon = true, name = "sfx-coin") {
-            val totalSamples = (SAMPLE_RATE * 0.45).toInt()
+        thread(isDaemon = true, name = "sfx-iching-fallback") {
+            val totalSamples = (SAMPLE_RATE * 1.35).toInt()
             val buf = DoubleArray(totalSamples)
+            // Chuông bát trầm nhẹ mở đầu (0.0 -> 0.85s)
+            mixSingingBowl(buf, 196.0, 0.00, 0.85, 0.32, 1.8, WARN_PARTIALS)
+            // Chuỗi nhiều thẻ tre rơi (0.45 -> 1.25s)
             val hits = listOf(
-                0.00 to 2450.0,
-                0.06 to 2980.0,
-                0.12 to 2680.0,
-                0.19 to 3150.0,
-                0.26 to 2550.0,
-                0.33 to 2860.0
+                0.45 to 920.0, 0.49 to 1280.0, 0.54 to 780.0, 0.60 to 1520.0,
+                0.66 to 1080.0, 0.73 to 860.0, 0.81 to 1390.0, 0.91 to 1010.0, 1.03 to 1180.0
             )
-            for (i in 0 until totalSamples) {
-                val t = i.toDouble() / SAMPLE_RATE
-                var sample = 0.0
-                for ((start, freq) in hits) {
-                    val dt = t - start
-                    if (dt >= 0.0 && dt < 0.18) {
-                        val env = exp(-dt * 28.0)
-                        val shimmer = sin(2.0 * PI * freq * dt) +
-                            0.45 * sin(2.0 * PI * freq * 2.13 * dt) +
-                            0.25 * sin(2.0 * PI * freq * 3.47 * dt)
-                        val noise = (Random.nextDouble() * 2.0 - 1.0) * 0.10 * exp(-dt * 55.0)
-                        sample += env * (shimmer * 0.22 + noise)
-                    }
+            for ((idx, pair) in hits.withIndex()) {
+                val (start, freq) = pair
+                val amp = 0.42 * (1.0 - idx * 0.08).coerceAtLeast(0.25)
+                val sIdx = (start * SAMPLE_RATE).toInt()
+                val eLen = min((SAMPLE_RATE * 0.075).toInt(), totalSamples - sIdx)
+                for (k in 0 until eLen) {
+                    val dt = k.toDouble() / SAMPLE_RATE
+                    val env = exp(-dt * 52.0)
+                    val wood = sin(2.0 * PI * freq * dt) * 0.6 +
+                        sin(2.0 * PI * freq * 1.47 * dt) * 0.25 +
+                        (Random.nextDouble() * 2.0 - 1.0) * 0.28 * exp(-dt * 120.0)
+                    buf[sIdx + k] += wood * env * amp
                 }
-                buf[i] = sample * 0.55
             }
             playPcmMono(toPcm16(buf), gen)
         }

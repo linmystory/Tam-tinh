@@ -4,9 +4,23 @@ import android.content.Context
 import org.json.JSONObject
 
 /**
- * Nạp nguyên văn 100% kho dữ liệu Tử Vi, Xem tuổi & Lịch pháp cổ học
- * từ assets/tuvi_data.json và assets/tuvi_guide.json (xuất từ www/tuvi.js & www/tuvi_guide.js).
+ * Nạp nguyên văn kho dữ liệu Tử Vi, Xem tuổi & Lịch pháp cổ học
+ * từ assets/tuvi_data.json và assets/tuvi_guide.json.
+ * Hỗ trợ tách bạch hoàn toàn hai hệ chuẩn: Tân Biên (Vân Đằng Thái Thứ Lang) và Toàn Thư (Vũ Tài Lục dịch).
  */
+
+enum class TuViSchool(val id: String, val shortLabel: String, val fullLabel: String) {
+    TAN_BIEN(
+        id = "tan_bien",
+        shortLabel = "Tân Biên",
+        fullLabel = "Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang, 1956)"
+    ),
+    TOAN_THU(
+        id = "toan_thu",
+        shortLabel = "Toàn Thư (Vũ Tài Lục)",
+        fullLabel = "Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn — Vũ Tài Lục dịch, 1972–1973)"
+    )
+}
 
 data class TuViPalaceChartItem(
     val chiIdx: Int,
@@ -16,6 +30,7 @@ data class TuViPalaceChartItem(
     val isThan: Boolean,
     val mainStars: List<String>,
     val subStars: List<String>,
+    val bangTinhStars: List<String> = emptyList(),
     val trangSinh: String,
     val daiVan: String
 )
@@ -30,7 +45,12 @@ data class TuViChartResult(
     val chuThan: String,
     val tieuVanLabel: String,
     val hoaSummary: List<String>,
+    val luuNienHoaSummary: List<String>,
+    val tuanLabel: String,
+    val trietLabel: String,
+    val cachCucList: List<String>,
     val palacesOrdered: List<TuViPalaceChartItem>,
+    val schoolLabel: String,
     val schoolNote: String
 )
 
@@ -133,16 +153,16 @@ object TuViAssets {
         val chiB = LunarCalendar.chiIndex(yearB)
         val out = mutableListOf<String>()
 
-        // Thiên Can hợp (CAN_HOP)
         val canHop = data.optJSONObject("CAN_HOP")
         val canPartner = canHop?.optInt(canA.toString(), -1) ?: -1
         if (canPartner == canB) {
             out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Tương Hợp")
+        } else if ((canA to canB) in setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9) || (canB to canA) in setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9)) {
+            out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Tương Xung (cần dung hòa)")
         } else {
             out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Bình hòa")
         }
 
-        // Địa Chi: Cùng Chi / Lục Hợp / Tam Hợp / Lục Xung / Tứ Hành Xung / Lục Hại
         val chiNameA = LunarCalendar.CHI[chiA]
         val chiNameB = LunarCalendar.CHI[chiB]
         val lucHop = data.optJSONObject("LUC_HOP")
@@ -160,6 +180,15 @@ object TuViAssets {
     }
 
     private fun norm12(n: Int): Int = ((n % 12) + 12) % 12
+
+    private fun brightnessFullName(code: String): String = when (code) {
+        "M" -> "Miếu"
+        "V" -> "Vượng"
+        "Đ" -> "Đắc"
+        "B" -> "Bình"
+        "H" -> "Hãm"
+        else -> ""
+    }
 
     private fun calcTuViPos(cuc: Int, day: Int): Int {
         var x = 0
@@ -213,11 +242,18 @@ object TuViAssets {
 
         val canA = LunarCalendar.canIndex(yearA)
         val canB = LunarCalendar.canIndex(yearB)
-        if ((canA - canB + 10) % 10 == 5) {
-            score += 1
-            notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} tương hợp (+1)")
-        } else {
-            notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} bình thường")
+        val canDiff = kotlin.math.abs(canA - canB)
+        val canXung = setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9)
+        when {
+            canDiff == 5 -> {
+                score += 1
+                notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} tương hợp (+1)")
+            }
+            (canA to canB) in canXung || (canB to canA) in canXung -> {
+                score -= 1
+                notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} tương xung (-1)")
+            }
+            else -> notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} bình thường")
         }
 
         val chiA = LunarCalendar.chiIndex(yearA)
@@ -225,23 +261,33 @@ object TuViAssets {
         val tamHop = listOf(setOf(8, 0, 4), setOf(2, 6, 10), setOf(5, 9, 1), setOf(11, 3, 7))
         val lucHop = setOf(0 to 1, 2 to 11, 3 to 10, 4 to 9, 5 to 8, 6 to 7)
         val xung = setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9, 4 to 10, 5 to 11)
+        val lucHai = setOf(0 to 7, 1 to 6, 2 to 5, 3 to 4, 8 to 11, 9 to 10)
         when {
-            (chiA to chiB) in lucHop || (chiB to chiA) in lucHop -> { score += 2; notes.add("Địa Chi: Lục hợp (+2)") }
-            tamHop.any { chiA in it && chiB in it } -> { score += 2; notes.add("Địa Chi: Tam hợp (+2)") }
-            (chiA to chiB) in xung || (chiB to chiA) in xung -> { score -= 2; notes.add("Địa Chi: Tứ hành xung (-2)") }
+            (chiA to chiB) in lucHop || (chiB to chiA) in lucHop -> { score += 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục hợp (+2)") }
+            tamHop.any { chiA in it && chiB in it } -> { score += 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Tam hợp (+2)") }
+            (chiA to chiB) in xung || (chiB to chiA) in xung -> { score -= 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục Xung (-2)") }
+            (chiA to chiB) in lucHai || (chiB to chiA) in lucHai -> { score -= 1; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục Hại (-1)") }
             else -> notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} bình hòa")
         }
 
         val kuaA = LunarCalendar.kuaNumber(yearA, isMaleA)
         val kuaB = LunarCalendar.kuaNumber(yearB, isMaleB)
+        val kuaToDirIdx = mapOf(1 to 0, 8 to 1, 3 to 2, 4 to 3, 9 to 4, 2 to 5, 7 to 6, 6 to 7)
+        val duTinh = kuaToDirIdx[kuaB]?.let { dirIdx ->
+            loadData(context)?.optJSONObject("BAT_TRACH_TABLE")
+                ?.optJSONArray(kuaA.toString())?.optString(dirIdx, "")
+        }.orEmpty()
         val dongTu = setOf(1, 3, 4, 9)
         val sameGroup = (kuaA in dongTu) == (kuaB in dongTu)
+        val duTinhDetail = if (duTinh.isNotEmpty()) guideEntryText(context, "DU_TINH_COMPAT_DETAIL", duTinh) else ""
         if (sameGroup) {
             score += 1
-            notes.add("Cung Phi Bát Trạch: Cùng nhóm trạch (+1)")
+            val label = if (duTinh.isNotEmpty()) " — Du Tinh: $duTinh" else ""
+            notes.add("Cung Phi Bát Trạch: Cùng nhóm trạch (+1)$label" + if (duTinhDetail.isNotEmpty()) " · $duTinhDetail" else "")
         } else {
             score -= 1
-            notes.add("Cung Phi Bát Trạch: Khác nhóm Đông/Tây Tứ Trạch (-1)")
+            val label = if (duTinh.isNotEmpty()) " — Du Tinh: $duTinh" else ""
+            notes.add("Cung Phi Bát Trạch: Khác nhóm Đông/Tây Tứ Trạch (-1)$label" + if (duTinhDetail.isNotEmpty()) " · $duTinhDetail" else "")
         }
 
         val finalScore = score.coerceIn(1, 10)
@@ -255,7 +301,13 @@ object TuViAssets {
         return finalScore to notes
     }
 
-    /** Lập lá số Tử Vi đầy đủ 12 cung, 14 chính tinh, phụ tinh, Tứ Hóa, Tràng Sinh, Đại/Tiểu vận, Chủ Mệnh/Chủ Thân. */
+    /**
+     * Lập lá số Tử Vi đầy đủ 12 cung, 14 chính tinh (kèm Miếu/Vượng/Đắc/Bình/Hãm),
+     * Lục Cát, Lục Sát (gồm Hỏa Tinh – Linh Tinh), Tuần Không – Triệt Lộ,
+     * Vòng Thái Tuế, Vòng Bác Sĩ, Vòng Tràng Sinh, Thiên Mã, Đào Hoa, Hồng Loan, Thiên Hỷ,
+     * Cô Thần, Quả Tú, Khốc, Hư, Long Trì, Phượng Các, Thiên/Nguyệt Đức, Tam Thai, Bát Tọa,
+     * Ân Quang, Thiên Quý, Tứ Hóa bản mệnh & Tứ Hóa Lưu Niên, Cách cục nổi bật.
+     */
     fun buildChart(
         context: Context,
         birthLunar: LunarDate,
@@ -263,16 +315,28 @@ object TuViAssets {
         birthYearChiIdx: Int,
         birthHourChiIdx: Int,
         isMale: Boolean,
-        targetYear: Int
+        targetYear: Int,
+        school: TuViSchool = TuViSchool.TAN_BIEN
     ): TuViChartResult? {
         val data = loadData(context) ?: return null
         val palaceNamesArr = data.optJSONArray("PALACE_NAMES") ?: return null
         val cucTable = data.optJSONArray("CUC_TABLE") ?: return null
         val cucInfoObj = data.optJSONObject("CUC_INFO") ?: return null
         val locArr = data.optJSONArray("LOC_TON_POS") ?: return null
-        val khoiArr = data.optJSONArray("KHOI_POS") ?: return null
-        val vietArr = data.optJSONArray("VIET_POS") ?: return null
-        val tuHoaArr = data.optJSONArray("TU_HOA") ?: return null
+        val thienQuanArr = data.optJSONArray("THIEN_QUAN_POS")
+        val thienPhucArr = data.optJSONArray("THIEN_PHUC_POS")
+        val thienTruArr = data.optJSONArray("THIEN_TRU_POS")
+        val luuHaArr = data.optJSONArray("LUU_HA_POS")
+        val brightnessObj = data.optJSONObject("MAIN_STAR_BRIGHTNESS")
+
+        // Tách bạch hoàn toàn bảng Khôi/Việt và Tứ Hóa theo từng trường phái — không pha trộn
+        val schoolObj = data.optJSONObject("SCHOOLS")?.optJSONObject(school.id)
+        val khoiArr = schoolObj?.optJSONArray("KHOI_POS") ?: data.optJSONArray("KHOI_POS") ?: return null
+        val vietArr = schoolObj?.optJSONArray("VIET_POS") ?: data.optJSONArray("VIET_POS") ?: return null
+        val tuHoaArr = schoolObj?.optJSONArray("TU_HOA") ?: data.optJSONArray("TU_HOA") ?: return null
+        val schoolLabel = schoolObj?.optString("label", school.fullLabel) ?: school.fullLabel
+        val schoolNote = schoolObj?.optString("note", data.optString("_ghiChuHocThuat"))
+            ?: data.optString("_ghiChuHocThuat")
 
         val menhPos = norm12(2 + (birthLunar.month - 1) - birthHourChiIdx)
         val thanPos = norm12(2 + (birthLunar.month - 1) + birthHourChiIdx)
@@ -280,10 +344,13 @@ object TuViAssets {
         val cucName = cucInfoObj.optString(cuc.toString(), "$cuc Cục")
         val isYangYear = birthYearCanIdx % 2 == 0
         val yinYangGender = "${if (isYangYear) "Dương" else "Âm"} ${if (isMale) "Nam" else "Nữ"}"
+        val dir = if ((isYangYear && isMale) || (!isYangYear && !isMale)) 1 else -1
 
         val names = Array(12) { "" }
-        val mains = Array(12) { mutableListOf<String>() }
+        val mainsRaw = Array(12) { mutableListOf<String>() }
+        val mainsDisplay = Array(12) { mutableListOf<String>() }
         val subs = Array(12) { mutableListOf<String>() }
+        val bangs = Array(12) { mutableListOf<String>() }
         val trangSinhs = Array(12) { "" }
         val daiVans = Array(12) { "" }
 
@@ -291,9 +358,18 @@ object TuViAssets {
             names[norm12(menhPos + i)] = palaceNamesArr.optString(i)
         }
 
-        fun addMain(p: Int, s: String) = mains[norm12(p)].add(s)
-        fun addSub(p: Int, s: String) = subs[norm12(p)].add(s)
+        fun addMain(p: Int, s: String) {
+            val pos = norm12(p)
+            mainsRaw[pos].add(s)
+            val bCode = brightnessObj?.optJSONArray(s)?.optString(pos, "").orEmpty()
+            val bName = brightnessFullName(bCode)
+            mainsDisplay[pos].add(if (bName.isNotEmpty()) "$s ($bName)" else s)
+        }
 
+        fun addSub(p: Int, s: String) = subs[norm12(p)].add(s)
+        fun addBang(p: Int, s: String) = bangs[norm12(p)].add(s)
+
+        // 14 chính tinh
         val tuVi = calcTuViPos(cuc, birthLunar.day)
         addMain(tuVi, "Tử Vi")
         addMain(tuVi - 1, "Thiên Cơ")
@@ -312,12 +388,25 @@ object TuViAssets {
         addMain(thienPhu + 6, "Thất Sát")
         addMain(thienPhu + 10, "Phá Quân")
 
-        addSub(4 + (birthLunar.month - 1), "Tả Phụ")
-        addSub(10 - (birthLunar.month - 1), "Hữu Bật")
-        addSub(10 - birthHourChiIdx, "Văn Xương")
-        addSub(4 + birthHourChiIdx, "Văn Khúc")
+        // Lục Cát & Văn tinh
+        val taPhu = norm12(4 + (birthLunar.month - 1))
+        val huuBat = norm12(10 - (birthLunar.month - 1))
+        val vanXuong = norm12(10 - birthHourChiIdx)
+        val vanKhuc = norm12(4 + birthHourChiIdx)
+        addSub(taPhu, "Tả Phụ")
+        addSub(huuBat, "Hữu Bật")
+        addSub(vanXuong, "Văn Xương")
+        addSub(vanKhuc, "Văn Khúc")
         addSub(khoiArr.optInt(birthYearCanIdx), "Thiên Khôi")
         addSub(vietArr.optInt(birthYearCanIdx), "Thiên Việt")
+
+        // Tam Thai / Bát Tọa & Ân Quang / Thiên Quý
+        addSub(taPhu + (birthLunar.day - 1), "Tam Thai")
+        addSub(huuBat - (birthLunar.day - 1), "Bát Tọa")
+        addSub(vanXuong + (birthLunar.day - 2), "Ân Quang")
+        addSub(vanKhuc - (birthLunar.day - 2), "Thiên Quý")
+
+        // Lộc Tồn & Lục Sát (Kình, Đà, Không, Kiếp, Hỏa, Linh)
         val loc = locArr.optInt(birthYearCanIdx)
         addSub(loc, "Lộc Tồn")
         addSub(loc + 1, "Kình Dương")
@@ -325,13 +414,141 @@ object TuViAssets {
         addSub(11 - birthHourChiIdx, "Địa Không")
         addSub(11 + birthHourChiIdx, "Địa Kiếp")
 
+        val hoaLinhStart = when (norm12(birthYearChiIdx)) {
+            2, 6, 10 -> 1 to 3   // Dần, Ngọ, Tuất: Sửu, Mão
+            8, 0, 4 -> 2 to 10   // Thân, Tý, Thìn: Dần, Tuất
+            5, 9, 1 -> 3 to 10   // Tỵ, Dậu, Sửu: Mão, Tuất
+            else -> 9 to 10      // Hợi, Mão, Mùi: Dậu, Tuất
+        }
+        addSub(hoaLinhStart.first + dir * birthHourChiIdx, "Hỏa Tinh")
+        addSub(hoaLinhStart.second - dir * birthHourChiIdx, "Linh Tinh")
+
+        // Tuần Không & Triệt Lộ
+        val tuanA = norm12(birthYearChiIdx - birthYearCanIdx - 2)
+        val tuanB = norm12(tuanA + 1)
+        addSub(tuanA, "Tuần Không")
+        addSub(tuanB, "Tuần Không")
+        val tuanLabel = "${LunarCalendar.CHI[tuanA]} (${names[tuanA]}) – ${LunarCalendar.CHI[tuanB]} (${names[tuanB]})"
+
+        val trietA = norm12(8 - (birthYearCanIdx % 5) * 2)
+        val trietB = norm12(trietA + 1)
+        addSub(trietA, "Triệt Lộ")
+        addSub(trietB, "Triệt Lộ")
+        val trietLabel = "${LunarCalendar.CHI[trietA]} (${names[trietA]}) – ${LunarCalendar.CHI[trietB]} (${names[trietB]})"
+
+        // Vòng Thái Tuế (12 sao, luôn đi thuận từ chi năm sinh)
+        val ttNames = listOf(
+            "Thái Tuế", "Thiếu Dương", "Tang Môn", "Thiếu Âm",
+            "Quan Phù", "Tử Phù", "Tuế Phá", "Long Đức",
+            "Bạch Hổ", "Phúc Đức", "Điếu Khách", "Trực Phù"
+        )
+        for (i in ttNames.indices) {
+            addBang(birthYearChiIdx + i, ttNames[i])
+        }
+
+        // Vòng Bác Sĩ (12 sao theo Lộc Tồn; Dương Nam/Âm Nữ thuận, Âm Nam/Dương Nữ nghịch)
+        val bsNames = listOf(
+            "Bác Sĩ", "Lực Sĩ", "Thanh Long", "Tiểu Hao",
+            "Tướng Quân", "Tấu Thư", "Phi Liêm", "Hỷ Thần",
+            "Bệnh Phù", "Đại Hao", "Phục Binh", "Quan Phủ"
+        )
+        for (i in bsNames.indices) {
+            addBang(loc + dir * i, bsNames[i])
+        }
+
+        // Thiên Mã & Đào Hoa (theo tam hợp năm sinh)
+        val (thienMaPos, daoHoaPos) = when (norm12(birthYearChiIdx)) {
+            8, 0, 4 -> 2 to 9   // Thân, Tý, Thìn -> Mã Dần, Đào Dậu
+            2, 6, 10 -> 8 to 3  // Dần, Ngọ, Tuất -> Mã Thân, Đào Mão
+            5, 9, 1 -> 11 to 6  // Tỵ, Dậu, Sửu -> Mã Hợi, Đào Ngọ
+            else -> 5 to 0      // Hợi, Mão, Mùi -> Mã Tỵ, Đào Tý
+        }
+        addSub(thienMaPos, "Thiên Mã")
+        addSub(daoHoaPos, "Đào Hoa")
+
+        // Hồng Loan / Thiên Hỷ
+        val hongLoanPos = norm12(3 - birthYearChiIdx)
+        addSub(hongLoanPos, "Hồng Loan")
+        addSub(hongLoanPos + 6, "Thiên Hỷ")
+
+        // Cô Thần / Quả Tú (theo tam hội phương)
+        val (coThanPos, quaTuPos) = when (norm12(birthYearChiIdx)) {
+            2, 3, 4 -> 5 to 1   // Dần, Mão, Thìn
+            5, 6, 7 -> 8 to 4   // Tỵ, Ngọ, Mùi
+            8, 9, 10 -> 11 to 7 // Thân, Dậu, Tuất
+            else -> 2 to 10     // Hợi, Tý, Sửu
+        }
+        addBang(coThanPos, "Cô Thần")
+        addBang(quaTuPos, "Quả Tú")
+
+        // Khốc / Hư, Long Trì / Phượng Các, Thiên Đức / Nguyệt Đức
+        addBang(6 - birthYearChiIdx, "Thiên Khốc")
+        addBang(6 + birthYearChiIdx, "Thiên Hư")
+        addBang(4 + birthYearChiIdx, "Long Trì")
+        addBang(10 - birthYearChiIdx, "Phượng Các")
+        addBang(9 + birthYearChiIdx, "Thiên Đức")
+        addBang(5 + birthYearChiIdx, "Nguyệt Đức")
+
+        // Quốc Ấn, Đường Phù, Lưu Niên Văn Tinh (theo Lộc Tồn)
+        addBang(loc + 8, "Quốc Ấn")
+        addBang(loc - 7, "Đường Phù")
+        addBang(loc + 3, "Lưu Niên Văn Tinh")
+
+        // Thiên Quan, Thiên Phúc, Thiên Trù, Lưu Hà (theo Can năm — bảng nguyên bản Tân Biên)
+        thienQuanArr?.optInt(birthYearCanIdx, -1)?.takeIf { it >= 0 }?.let { addBang(it, "Thiên Quan") }
+        thienPhucArr?.optInt(birthYearCanIdx, -1)?.takeIf { it >= 0 }?.let { addBang(it, "Thiên Phúc") }
+        thienTruArr?.optInt(birthYearCanIdx, -1)?.takeIf { it >= 0 }?.let { addBang(it, "Thiên Trù") }
+        luuHaArr?.optInt(birthYearCanIdx, -1)?.takeIf { it >= 0 }?.let { addBang(it, "Lưu Hà") }
+
+        // Thiên Không, Giải Thần, Hoa Cái, Kiếp Sát, Phá Toái (theo Chi năm)
+        addBang(birthYearChiIdx + 1, "Thiên Không")
+        addBang(10 - birthYearChiIdx, "Giải Thần")
+        val (hoaCaiPos, kiepSatPos) = when (norm12(birthYearChiIdx)) {
+            8, 0, 4 -> 4 to 5   // Thân, Tý, Thìn -> Hoa Cái Thìn, Kiếp Sát Tỵ
+            2, 6, 10 -> 10 to 11 // Dần, Ngọ, Tuất -> Hoa Cái Tuất, Kiếp Sát Hợi
+            5, 9, 1 -> 1 to 2   // Tỵ, Dậu, Sửu -> Hoa Cái Sửu, Kiếp Sát Dần
+            else -> 7 to 8      // Hợi, Mão, Mùi -> Hoa Cái Mùi, Kiếp Sát Thân
+        }
+        addBang(hoaCaiPos, "Hoa Cái")
+        addBang(kiepSatPos, "Kiếp Sát")
+        val phaToaiPos = when (norm12(birthYearChiIdx)) {
+            0, 6, 3, 9 -> 5     // Tý, Ngọ, Mão, Dậu -> Tỵ
+            2, 8, 5, 11 -> 9    // Dần, Thân, Tỵ, Hợi -> Dậu
+            else -> 1           // Thìn, Tuất, Sửu, Mùi -> Sửu
+        }
+        addBang(phaToaiPos, "Phá Toái")
+
+        // Thiên Hình, Thiên Diêu, Thiên Y, Thiên Giải, Địa Giải (theo tháng sinh âm lịch)
+        val mOff = birthLunar.month - 1
+        addBang(9 + mOff, "Thiên Hình")
+        addBang(1 + mOff, "Thiên Diêu")
+        addBang(1 + mOff, "Thiên Y")
+        addBang(8 + mOff, "Thiên Giải")
+        addBang(7 + mOff, "Địa Giải")
+
+        // Thai Phụ, Phong Cáo (theo giờ sinh); Đầu Quân (theo Chi năm, tháng, giờ)
+        addBang(6 + birthHourChiIdx, "Thai Phụ")
+        addBang(2 + birthHourChiIdx, "Phong Cáo")
+        addBang(birthYearChiIdx - mOff + birthHourChiIdx, "Đầu Quân")
+
+        // Thiên Tài (từ Mệnh), Thiên Thọ (từ Thân)
+        addBang(menhPos + birthYearChiIdx, "Thiên Tài")
+        addBang(thanPos + birthYearChiIdx, "Thiên Thọ")
+
+        // Cố định: Thiên Thương (Nô Bộc), Thiên Sứ (Tật Ách), Thiên La (Thìn), Địa Võng (Tuất)
+        addBang(menhPos + 5, "Thiên Thương")
+        addBang(menhPos + 7, "Thiên Sứ")
+        addBang(4, "Thiên La")
+        addBang(10, "Địa Võng")
+
+        // Tứ Hóa Bản mệnh (theo trường phái đã chọn)
         val hoaLabels = listOf("Hóa Lộc", "Hóa Quyền", "Hóa Khoa", "Hóa Kỵ")
         val hoaRow = tuHoaArr.optJSONArray(birthYearCanIdx)
         val hoaSummary = mutableListOf<String>()
         if (hoaRow != null) {
             for (i in 0 until minOf(4, hoaRow.length())) {
                 val starName = hoaRow.optString(i)
-                val target = (0 until 12).firstOrNull { starName in mains[it] || starName in subs[it] }
+                val target = (0 until 12).firstOrNull { starName in mainsRaw[it] || starName in subs[it] || starName in bangs[it] }
                 if (target != null) {
                     subs[target].add("${hoaLabels[i]} ($starName)")
                     hoaSummary.add("${hoaLabels[i]}: $starName tại ${names[target]} (${LunarCalendar.CHI[target]})")
@@ -339,6 +556,22 @@ object TuViAssets {
             }
         }
 
+        // Tứ Hóa Lưu Niên theo can của targetYear (cùng trường phái)
+        val lnCanIdx = LunarCalendar.canIndex(targetYear)
+        val lnCanName = LunarCalendar.CAN[lnCanIdx]
+        val lnHoaRow = tuHoaArr.optJSONArray(lnCanIdx)
+        val luuNienHoaSummary = mutableListOf<String>()
+        if (lnHoaRow != null) {
+            for (i in 0 until minOf(4, lnHoaRow.length())) {
+                val starName = lnHoaRow.optString(i)
+                val target = (0 until 12).firstOrNull { starName in mainsRaw[it] || starName in subs[it] || starName in bangs[it] }
+                if (target != null) {
+                    luuNienHoaSummary.add("Lưu ${hoaLabels[i]} ($lnCanName): $starName tại ${names[target]} (${LunarCalendar.CHI[target]})")
+                }
+            }
+        }
+
+        // Vòng Tràng Sinh & Đại Vận
         val tsNames = listOf(
             "Tràng Sinh", "Mộc Dục", "Quan Đới", "Lâm Quan", "Đế Vượng", "Suy",
             "Bệnh", "Tử", "Mộ", "Tuyệt", "Thai", "Dưỡng"
@@ -349,7 +582,6 @@ object TuViAssets {
             6 -> 2
             else -> 8
         }
-        val dir = if ((isYangYear && isMale) || (!isYangYear && !isMale)) 1 else -1
         for (i in 0 until 12) {
             trangSinhs[norm12(tsStart + dir * i)] = tsNames[i]
             val startAge = cuc + i * 10
@@ -372,6 +604,25 @@ object TuViAssets {
         val tvPos = norm12(tvStart + tvDir * (tm - 1))
         val tieuVanLabel = "Tiểu vận năm $targetYear ($tm tuổi mụ): cung ${names[tvPos]} (${LunarCalendar.CHI[tvPos]})"
 
+        // Tự động nhận diện Cách cục nổi bật theo tam phương tứ chính cung Mệnh
+        val menhTamHop = setOf(menhPos, norm12(menhPos + 4), norm12(menhPos + 8), norm12(menhPos + 6))
+        val tpMainStars = menhTamHop.flatMap { mainsRaw[it] }.toSet()
+        val cachCucList = buildList {
+            if (mainsRaw[menhPos].isEmpty()) add("Vô Chính Diệu")
+            if (listOf("Tử Vi", "Thiên Phủ", "Vũ Khúc", "Thiên Tướng").count { it in tpMainStars } >= 3) {
+                add("Tử Phủ Vũ Tướng")
+            }
+            if (listOf("Thất Sát", "Phá Quân", "Tham Lang").count { it in tpMainStars } >= 2) {
+                add("Sát Phá Lang")
+            }
+            if (listOf("Thiên Cơ", "Thái Âm", "Thiên Đồng", "Thiên Lương").count { it in tpMainStars } >= 3) {
+                add("Cơ Nguyệt Đồng Lương")
+            }
+            if ("Cự Môn" in tpMainStars && "Thái Dương" in tpMainStars) add("Cự Nhật")
+            if ("Thái Dương" in tpMainStars && "Thái Âm" in tpMainStars) add("Nhật Nguyệt")
+            if ("Thiên Phủ" in tpMainStars && "Thiên Tướng" in tpMainStars) add("Phủ Tướng Triều Viên")
+        }
+
         val ordered = (0 until 12).map { i ->
             val p = norm12(menhPos + i)
             TuViPalaceChartItem(
@@ -380,8 +631,9 @@ object TuViAssets {
                 name = names[p],
                 isMenh = p == menhPos,
                 isThan = p == thanPos,
-                mainStars = mains[p].toList(),
+                mainStars = mainsDisplay[p].toList(),
                 subStars = subs[p].toList(),
+                bangTinhStars = bangs[p].toList(),
                 trangSinh = trangSinhs[p],
                 daiVan = daiVans[p]
             )
@@ -397,8 +649,13 @@ object TuViAssets {
             chuThan = chuThan,
             tieuVanLabel = tieuVanLabel,
             hoaSummary = hoaSummary,
+            luuNienHoaSummary = luuNienHoaSummary,
+            tuanLabel = tuanLabel,
+            trietLabel = trietLabel,
+            cachCucList = cachCucList,
             palacesOrdered = ordered,
-            schoolNote = data.optString("_ghiChuHocThuat")
+            schoolLabel = schoolLabel,
+            schoolNote = schoolNote
         )
     }
 }

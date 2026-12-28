@@ -6,10 +6,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.xmlpull.v1.XmlPullParser
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.StringReader
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import java.util.zip.GZIPInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -85,15 +93,24 @@ class NewsCatalog(
             }.awaitAll().flatten()
         }
         val seen = HashSet<String>(merged.size)
-        merged.filter { item ->
+        val deduped = merged.filter { item ->
             val key = item.link.substringBefore('#').trimEnd('/').lowercase()
             seen.add(key)
         }
+        // Sắp xếp mới nhất lên đầu cho MỌI chuyên mục và MỌI đầu báo (tin không đọc được ngày giữ ở cuối).
+        deduped.withIndex()
+            .sortedWith(
+                compareByDescending<IndexedValue<NewsItem>> { parsePubDateEpochMs(it.value.pubDate) }
+                    .thenBy { it.index }
+            )
+            .map { it.value }
     }
 
     private suspend fun fetchSingleFeed(name: String, url: String): List<NewsItem> {
         val rssHeaders = mapOf(
             "Accept" to "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+            "Cache-Control" to "no-cache, no-store, max-age=0",
+            "Pragma" to "no-cache",
             "User-Agent" to "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         )
         var body = ""
@@ -103,13 +120,15 @@ class NewsCatalog(
             status = res.status
             body = res.data
             if (status == 200 && body.isNotBlank()) {
-                val parsed = parseRss(body, name)
+                val parsed = parseRss(body, name, url)
                 if (parsed.isNotEmpty()) {
                     DiagEventTracker.event(appCtx, "news", "$name HTTP 200 (${parsed.size} items, ${res.protocol})")
                     return parsed
                 }
             }
             DiagEventTracker.event(appCtx, "news", "$name Cronet HTTP $status len=${body.length}, trying fallback")
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (t: Throwable) {
             DiagEventTracker.error(appCtx, "news_cronet", t)
         }
@@ -123,20 +142,29 @@ class NewsCatalog(
                 instanceFollowRedirects = true
                 rssHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
             }
+            conn.useCaches = false
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val rawStream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val enc = conn.contentEncoding.orEmpty()
+            val text = rawStream?.use { readStreamSmartUtf8(it, enc, maxBytes = 750_000) }.orEmpty()
             conn.disconnect()
-            val parsed = if (code in 200..299 && text.isNotBlank()) parseRss(text, name) else emptyList()
-            DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=${parsed.size}")
+            val parsed = if (code in 200..299 && text.isNotBlank()) parseRss(text, name, url) else emptyList()
+            if (code in 200..299 && text.isNotBlank() && parsed.isEmpty()) {
+                val preview = text.take(120).replace(Regex("\\s+"), " ").trim()
+                DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=0 preview=$preview")
+            } else {
+                DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=${parsed.size}")
+            }
             parsed
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (t: Throwable) {
             DiagEventTracker.error(appCtx, "news_fallback", t)
             emptyList()
         }
     }
 
-    fun parseRss(xml: String, sourceName: String): List<NewsItem> {
+    fun parseRss(xml: String, sourceName: String, feedUrl: String = ""): List<NewsItem> {
         val out = mutableListOf<NewsItem>()
         val trimmedXml = xml.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
         if (trimmedXml.isEmpty()) return out
@@ -181,12 +209,7 @@ class NewsCatalog(
                     XmlPullParser.END_TAG -> {
                         val endTag = parser.name?.lowercase().orEmpty()
                         if (endTag == "item" || endTag == "entry") {
-                            val rawUrl = link.trim()
-                            val cleanUrl = when {
-                                rawUrl.startsWith("https://", ignoreCase = true) -> rawUrl
-                                rawUrl.startsWith("http://", ignoreCase = true) -> "https://" + rawUrl.substring(7)
-                                else -> ""
-                            }
+                            val cleanUrl = normalizeFeedItemUrl(link, feedUrl)
                             val cleanTitle = DocumentReader.stripHtml(title).trim()
                             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
                                 if (out.size >= 80) break
@@ -209,6 +232,60 @@ class NewsCatalog(
             }
         } catch (t: Throwable) {
             DiagEventTracker.error(appCtx, "rss", t)
+        }
+        if (out.isEmpty() && (trimmedXml.contains("<item", ignoreCase = true) || trimmedXml.contains("<entry", ignoreCase = true))) {
+            return parseRssRegexFallback(trimmedXml, sourceName, feedUrl)
+        }
+        return out
+    }
+
+    private fun normalizeFeedItemUrl(rawLink: String, feedUrl: String): String {
+        val raw = rawLink.replace("<![CDATA[", "").replace("]]>", "").trim()
+        if (raw.isEmpty()) return ""
+        return when {
+            raw.startsWith("https://", ignoreCase = true) -> raw
+            raw.startsWith("http://", ignoreCase = true) -> "https://" + raw.substring(7)
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("/") && feedUrl.startsWith("https://", ignoreCase = true) -> {
+                val origin = Regex("""^https://[^/]+""", RegexOption.IGNORE_CASE).find(feedUrl)?.value.orEmpty()
+                if (origin.isNotEmpty()) "$origin$raw" else ""
+            }
+            else -> ""
+        }
+    }
+
+    private fun parseRssRegexFallback(xml: String, sourceName: String, feedUrl: String): List<NewsItem> {
+        val out = mutableListOf<NewsItem>()
+        val itemRe = Regex("""(?is)<(?:item|entry)\b[^>]*>(.*?)</(?:item|entry)>""")
+        val titleRe = Regex("""(?is)<title[^>]*>(.*?)</title>""")
+        val linkTextRe = Regex("""(?is)<link[^>]*>(.*?)</link>""")
+        val linkHrefRe = Regex("""(?is)<link[^>]*\bhref=["']([^"']+)["']""")
+        val descRe = Regex("""(?is)<(?:description|summary|content)(?:\s[^>]*)?>(.*?)</(?:description|summary|content)>""")
+        val dateRe = Regex("""(?is)<(?:pubDate|updated|published)[^>]*>(.*?)</(?:pubDate|updated|published)>""")
+        for (m in itemRe.findAll(xml)) {
+            val block = m.groupValues[1]
+            val rawTitle = titleRe.find(block)?.groupValues?.get(1).orEmpty()
+                .replace("<![CDATA[", "").replace("]]>", "")
+            val rawLink = linkHrefRe.find(block)?.groupValues?.get(1)
+                ?: linkTextRe.find(block)?.groupValues?.get(1).orEmpty()
+            val rawDesc = descRe.find(block)?.groupValues?.get(1).orEmpty()
+                .replace("<![CDATA[", "").replace("]]>", "")
+            val rawDate = dateRe.find(block)?.groupValues?.get(1).orEmpty()
+                .replace("<![CDATA[", "").replace("]]>", "").trim()
+            val cleanUrl = normalizeFeedItemUrl(rawLink, feedUrl)
+            val cleanTitle = DocumentReader.stripHtml(rawTitle).trim()
+            if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
+                out.add(
+                    NewsItem(
+                        title = cleanTitle,
+                        link = cleanUrl,
+                        summary = DocumentReader.stripHtml(rawDesc).take(320),
+                        pubDate = rawDate,
+                        source = sourceName
+                    )
+                )
+                if (out.size >= 80) break
+            }
         }
         return out
     }
@@ -266,6 +343,76 @@ class NewsCatalog(
         out
     } catch (_: Throwable) {
         emptyList()
+    }
+
+    /** Đọc luồng RSS an toàn: tự giải nén GZIP (theo header hoặc 2 byte 0x1F 0x8B) và giới hạn dung lượng để tránh đứt luồng feed >1 MB. */
+    private fun readStreamSmartUtf8(input: InputStream, contentEncoding: String, maxBytes: Int): String {
+        val buffered = BufferedInputStream(input)
+        buffered.mark(2)
+        val b1 = buffered.read()
+        val b2 = buffered.read()
+        buffered.reset()
+        val isGzip = contentEncoding.contains("gzip", ignoreCase = true) || (b1 == 0x1F && b2 == 0x8B)
+        val stream = if (isGzip) GZIPInputStream(buffered) else buffered
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (total < maxBytes) {
+            val read = stream.read(buf, 0, minOf(buf.size, maxBytes - total))
+            if (read <= 0) break
+            out.write(buf, 0, read)
+            total += read
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    /** Phân tích đa định dạng pubDate của 22 báo Việt Nam về epoch millis (UTC) để sắp xếp mới nhất lên đầu. */
+    internal fun parsePubDateEpochMs(raw: String): Long {
+        var s = raw.replace("<![CDATA[", "").replace("]]>", "").trim()
+            .replace('\u202F', ' ')
+            .replace('\u00A0', ' ')
+        if (s.isEmpty()) return 0L
+        s = s.replace(Regex("\\bGMT([+-])(\\d{1,2})\\b", RegexOption.IGNORE_CASE)) { m ->
+            val h = m.groupValues[2].padStart(2, '0')
+            "${m.groupValues[1]}${h}00"
+        }
+        s = s.replace(Regex("\\s([+-]\\d{2})$")) { m -> " ${m.groupValues[1]}00" }
+        s = s.replace(Regex("\\s([+-]\\d{2}):(\\d{2})$")) { m -> " ${m.groupValues[1]}${m.groupValues[2]}" }
+
+        val patterns = listOf(
+            "EEE, dd MMM yyyy HH:mm:ss Z",
+            "EEE, d MMM yyyy HH:mm:ss Z",
+            "EEE, dd MMM yy HH:mm:ss Z",
+            "EEE, d MMM yy HH:mm:ss Z",
+            "EEEE, dd MMMM yyyy HH:mm:ss Z",
+            "EEEE, d MMMM yyyy HH:mm:ss Z",
+            "EEE, dd MMM yyyy HH:mm:ss z",
+            "dd MMM yyyy HH:mm:ss Z",
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+            "yyyy-MM-dd HH:mm:ss"
+        )
+        for (pat in patterns) {
+            try {
+                val sdf = SimpleDateFormat(pat, Locale.US).apply {
+                    isLenient = true
+                    timeZone = TimeZone.getTimeZone("GMT+07:00")
+                }
+                val dt = sdf.parse(s)
+                if (dt != null) return dt.time
+            } catch (_: Throwable) {}
+        }
+        for (pat in listOf("M/d/yyyy h:mm:ss a", "M/d/yyyy H:mm:ss", "dd/MM/yyyy HH:mm:ss")) {
+            try {
+                val sdf = SimpleDateFormat(pat, Locale.US).apply {
+                    isLenient = true
+                    timeZone = TimeZone.getTimeZone("GMT+07:00")
+                }
+                val dt = sdf.parse(s)
+                if (dt != null) return dt.time
+            } catch (_: Throwable) {}
+        }
+        return 0L
     }
 
     companion object {

@@ -393,66 +393,66 @@
     },
     {
       "layer": 25,
-      "name": "Phân Dã (Nhị Thập Bát Tú phân dã)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Ứng thiên văn với châu quận mặt đất",
-      "detail": "Phép cổ phân chia địa vực ứng với 12 thứ tinh và 28 tú trên bầu trời."
+      "name": "Thập Nhị Cung Phân Dã (12 Cung)",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Đối chiếu 12 cung với địa vực phát quý",
+      "detail": "Phương vị của 12 cung (Tinh Kỷ, Huyền Hiêu, Tưu Tư, Giáng Lâu, Đại Lương, Thực Trầm, Thuần Thủ, Thuần Hỏa, Thuần Vĩ, Thọ Tinh, Đại Hỏa, Tích Mộc). Nếu được tinh phong đẹp đẽ, sa thủy trong sáng ứng ở phương nào thì cung ấy phát quý, hưởng lộc."
     },
     {
       "layer": 26,
-      "name": "Nhị Thập Tứ Khí (24 Tiết khí)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Định lịch tiết khí & chọn ngày",
-      "detail": "24 tiết khí vòng tròn 360° (15° mỗi tiết) từ Đông Chí, Tiểu Hàn... đến Đại Tuyết, dùng nghênh Thái Dương đáo sơn."
+      "name": "Nhị Thập Bát Tú Triền Phân Dã Độ",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Định vị độ số 28 sao ứng tỉnh, châu, thành, huyện",
+      "detail": "Vị trí của 28 ngôi sao trên bầu trời: ngôi nào đóng ở độ số nào thì ứng với tỉnh, châu, thành, huyện ở cung ấy dưới mặt đất."
     },
     {
       "layer": 27,
-      "name": "Thập Nhị Tướng (12 Nguyệt tướng)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Xét mặt trời đóng cung theo tháng",
-      "detail": "Đăng Minh (Hợi), Hà Khôi (Tuất), Tòng Khôi (Dậu)... ứng 12 tháng âm để chọn ngày giờ."
+      "name": "Nhị Thập Tứ Khí (Thái Dương Đáo Cung)",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Đón Thái Dương đáo cung & chọn Tứ Đại Cát Thời",
+      "detail": "24 khí tiết của hàng tháng (mỗi tiết 15°) đón Thái Dương đến cung để tránh hung sát, tìm tốt lành; lấy 4 Đại Cát Thời làm Thần Tàng Sát khi tạo táng để đạt Thượng Cát."
     },
     {
       "layer": 28,
-      "name": "Thập Nhị Thần (12 Thứ tinh)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "12 cung hoàng đạo phương Đông",
-      "detail": "Tinh Kỷ, Huyền Hiêu, Tưu Tư (Tần Tí), Giáng Lâu, Đại Lương, Thực Trầm, Thuần Thủ, Thuần Hỏa, Thuần Vĩ, Thọ Tinh, Đại Hỏa, Tích Mộc."
+      "name": "Thập Nhị Tướng (Đăng Minh)",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Xét 12 Nguyệt Tướng theo Thái Dương đáo cung",
+      "detail": "Vị trí của 12 Tướng Đăng Minh (Đăng Minh, Hà Khôi, Tòng Khôi...) đón Thái Dương đến cung: nửa tháng tới 1 sơn, mỗi tháng qua 1 cung, đi ngược lại 24 sơn."
     },
     {
       "layer": 29,
-      "name": "Cung Xá (12 Cung)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Đối chiếu cung vị thiên văn",
-      "detail": "Phối hợp vị trí cung Tưu Tư / Tần Tí và các cung mặt trời vận hành."
+      "name": "Nghinh Thái Dương Đáo Cung Triều Xá",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Rước Quý Nhân lên Thiên Môn giữa kỳ khí tiết",
+      "detail": "12 vị tinh thể nghinh đón Thái Dương đáo cung triều xá vào mỗi tháng giữa kỳ khí tiết, dùng để rước Quý Nhân lên Thiên Môn khi trạch nhật, lập hướng."
     },
     {
       "layer": 30,
-      "name": "Thiên Tinh",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Lý khí tinh tú ứng sơn hướng",
-      "detail": "Dùng phép Thiên Tinh (Ngũ hành, Cửu tinh) kiểm tra cát hung các phương vị trọng yếu."
+      "name": "Cung Xá Quán Dịch (Thần Thái Dương)",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Hội tụ Thần Thái Dương áp chế sát khí",
+      "detail": "Cung xá quán dịch của Thần Thái Dương, đưa văn võ bá quan đến chỗ chân thủ; mỗi tháng cùng Thái Dương qua 1 cung. Tạo táng gặp cung này rất tốt, mọi hung sát đều tiềm tàng."
     },
     {
       "layer": 31,
-      "name": "Hồn Thiên (Hỗn Thiên Lục Giáp)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Tra cứu Thiên Can Địa Chi nạp giáp",
-      "detail": "Phối 60 hoa giáp nạp vào bát quái để chọn ngày giờ hóa giải và nghênh khí."
+      "name": "Nhị Thập Tứ Thiên Tinh",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Soi 24 ngôi Thiên Tinh chiếu cục đất",
+      "detail": "24 ngôi Thiên Tinh chiếu vào cục đất, chia thành Tam Cát, Lục Tú, Cửu Tinh để thu sa, thôi quan, phát phúc. Long lấy xung hòa làm đẹp, Tinh lấy phối hợp làm tốt."
     },
     {
       "layer": 32,
-      "name": "Bình Phân Lục Thập Long (60 Long Thiên Bàn)",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Chia đều 60 long trên vòng 360°",
-      "detail": "Mỗi long chiếm đúng 6° trên vòng tròn (60 × 6° = 360°), dùng hỗ trợ trạch nhật và nạp âm."
+      "name": "Hỗn Thiên Tinh Độ Ngũ Hành",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Phối Ngũ Hành 28 sao (61 vị) với long mạch",
+      "detail": "Tại 28 vì sao chia làm Thất Chính (Nhật, Nguyệt, Ngũ Tinh), mang ngũ hành với tổng 61 vị: Kim 12, Mộc 13, Thủy 12, Hỏa 12, Thổ 12 (riêng cung Cấn thêm 1 chữ Mộc), hợp 72 khí tiết và 365 độ."
     },
     {
       "layer": 33,
-      "name": "Thái Dương Đáo Sơn / Đáo Hướng",
-      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
-      "usage": "Chọn ngày giờ mặt trời chiếu sơn hướng",
-      "detail": "Kết hợp 24 tiết khí và 12 nguyệt tướng để định thời điểm Tam Cát / Thái Dương đáo sơn trấn áp hung sát."
+      "name": "Bình Phân Lục Thập Long (Hợp Hỗn Thiên)",
+      "group": "Phân dã & Nghênh Thái Dương (25–33)",
+      "usage": "Chia đều 60 Long hợp 61 vị Hỗn Thiên",
+      "detail": "Chia đều 60 Long tham hợp với 61 Hỗn Thiên Ngũ Hành; mỗi chữ 1 Long quản 6 ngày, thành 365 ngày 3 giờ, ứng với 72 thời tiết trong một năm để căng dây phân kim, thấu địa, tọa huyệt."
     },
     {
       "layer": 34,
@@ -1862,5 +1862,51 @@
       "meaning": "Thuận lợi mua bán, cưới gả, an táng, khởi công."
     }
   ],
-  "_laKinhRef": "Đối chiếu theo La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức & bản giảng Vũ Giới - Phong Thủy Liên Hoa)."
+  "_laKinhRef": "Đối chiếu 100% mục lục 36 tầng theo nguyên bản La Kinh Thấu Giải (羅經透解, Vương Đạo Hanh, 1823) và bản dịch tiếng Việt (Trung tâm Nghiên cứu Lý học Đông phương, 3/2009).",
+  "tuTuongFixed": [
+    {
+      "direction": "Đông",
+      "deg": 90,
+      "name": "Thanh Long",
+      "alias": "Rồng xanh",
+      "element": "Mộc",
+      "season": "Xuân",
+      "loanDauRole": "Tả Thanh Long (bên trái khi tọa Bắc hướng Nam)",
+      "stars": "Giác, Cang, Đê, Phòng, Tâm, Vĩ, Cơ",
+      "meaning": "Dương khí, sinh sôi, phát triển công danh và quý nhân phù trợ."
+    },
+    {
+      "direction": "Nam",
+      "deg": 180,
+      "name": "Chu Tước",
+      "alias": "Chim sẻ đỏ",
+      "element": "Hỏa",
+      "season": "Hạ",
+      "loanDauRole": "Tiền Chu Tước (phía trước khi tọa Bắc hướng Nam)",
+      "stars": "Tỉnh, Quỷ, Liễu, Tinh, Trương, Dực, Chẩn",
+      "meaning": "Minh Đường thoáng đãng, tầm nhìn, giao tiếp và cơ hội mới."
+    },
+    {
+      "direction": "Tây",
+      "deg": 270,
+      "name": "Bạch Hổ",
+      "alias": "Hổ trắng",
+      "element": "Kim",
+      "season": "Thu",
+      "loanDauRole": "Hữu Bạch Hổ (bên phải khi tọa Bắc hướng Nam)",
+      "stars": "Khuê, Lâu, Vị, Mão, Tất, Chủy, Sâm",
+      "meaning": "Âm khí, trầm tĩnh, che chở và giữ sự ổn định."
+    },
+    {
+      "direction": "Bắc",
+      "deg": 0,
+      "name": "Huyền Vũ",
+      "alias": "Rùa đen quấn rắn",
+      "element": "Thủy",
+      "season": "Đông",
+      "loanDauRole": "Hậu Huyền Vũ (phía sau khi tọa Bắc hướng Nam)",
+      "stars": "Đẩu, Ngưu, Nữ, Hư, Nguy, Thất, Bích",
+      "meaning": "Tọa Sơn, điểm tựa vững chắc, nền tảng gia đạo và trường thọ."
+    }
+  ]
 }

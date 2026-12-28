@@ -1,5 +1,6 @@
 package com.docdoc.app
 
+import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import java.net.URLEncoder
 
@@ -65,6 +66,8 @@ class StoryLibrary(
                 val res = http.fetch(fullUrl, quicHints = quicHints())
                 if (res.status == 200) return res
                 lastError = IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (t: Throwable) {
                 DiagLogger.event("story", "[$sourceId] err=${t.message} url=$fullUrl")
                 lastError = t

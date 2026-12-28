@@ -172,7 +172,7 @@ object LunarCalendar {
         "Dương Liễu Mộc" to "Mộc", "Tuyền Trung Thủy" to "Thủy", "Ốc Thượng Thổ" to "Thổ",
         "Tích Lịch Hỏa" to "Hỏa", "Tùng Bách Mộc" to "Mộc", "Trường Lưu Thủy" to "Thủy",
         "Sa Trung Kim" to "Kim", "Sơn Hạ Hỏa" to "Hỏa", "Bình Địa Mộc" to "Mộc",
-        "Bích Thượng Thổ" to "Thổ", "Kim Bạch Kim" to "Kim", "Phú Đăng Hỏa" to "Hỏa",
+        "Bích Thượng Thổ" to "Thổ", "Kim Bạch Kim" to "Kim", "Phúc Đăng Hỏa" to "Hỏa",
         "Thiên Hà Thủy" to "Thủy", "Đại Trạch Thổ" to "Thổ", "Thoa Xuyến Kim" to "Kim",
         "Tang Đố Mộc" to "Mộc", "Đại Khê Thủy" to "Thủy", "Sa Trung Thổ" to "Thổ",
         "Thiên Thượng Hỏa" to "Hỏa", "Thạch Lựu Mộc" to "Mộc", "Đại Hải Thủy" to "Thủy"
@@ -536,7 +536,7 @@ object LunarCalendar {
         1 -> "Kim Lâu Thân"
         3 -> "Kim Lâu Thê"
         6 -> "Kim Lâu Tử"
-        8 -> "Kim Lâu Lục Súc"
+        8 -> "Kim Lâu Súc"
         else -> null
     }
 

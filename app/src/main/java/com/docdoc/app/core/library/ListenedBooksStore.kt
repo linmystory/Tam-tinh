@@ -12,7 +12,8 @@ data class ListenedBookEntry(
     val lastChapterIndex: Int,
     val totalChapters: Int,
     val heardChapters: Set<Int>,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val bookUrl: String = ""
 )
 
 /**
@@ -46,7 +47,8 @@ class ListenedBooksStore(private val store: AppStore) {
                         lastChapterIndex = o.optInt("lastChapterIndex", 0),
                         totalChapters = o.optInt("totalChapters", 1),
                         heardChapters = heard,
-                        updatedAt = o.optLong("updatedAt", 0L)
+                        updatedAt = o.optLong("updatedAt", 0L),
+                        bookUrl = o.optString("bookUrl", "")
                     )
                 )
             }
@@ -56,13 +58,21 @@ class ListenedBooksStore(private val store: AppStore) {
         }
     }
 
+    fun findByBook(sourceId: String, title: String): ListenedBookEntry? {
+        val cleanTitle = title.trim().lowercase()
+        if (cleanTitle.isEmpty()) return null
+        val key = "${sourceId}::$cleanTitle"
+        return list().firstOrNull { it.key == key }
+    }
+
     fun record(
         sourceId: String,
         sourceLabel: String,
         title: String,
         chapterTitle: String,
         chapterIndex: Int,
-        totalChapters: Int
+        totalChapters: Int,
+        bookUrl: String = ""
     ) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
@@ -85,7 +95,8 @@ class ListenedBooksStore(private val store: AppStore) {
                 lastChapterIndex = chapterIndex.coerceAtLeast(0),
                 totalChapters = totalChapters.coerceAtLeast(1),
                 heardChapters = heard,
-                updatedAt = System.currentTimeMillis()
+                updatedAt = System.currentTimeMillis(),
+                bookUrl = bookUrl.ifBlank { old?.bookUrl.orEmpty() }
             )
         )
         save(existing.take(50))
@@ -115,6 +126,7 @@ class ListenedBooksStore(private val store: AppStore) {
                     .put("totalChapters", it.totalChapters)
                     .put("heard", heardArr)
                     .put("updatedAt", it.updatedAt)
+                    .put("bookUrl", it.bookUrl)
             )
         }
         store.putString(prefKey, arr.toString())

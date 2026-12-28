@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.view.WindowManager
@@ -102,6 +103,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val REMOTE_STATUS_BASE = "https://raw.githubusercontent.com/linmystory/Tam-tinh/main/trang-thai"
+        @Volatile
+        private var startupGreetingSpoken = false
     }
 
     private fun applyKeepAwake(on: Boolean) {
@@ -141,6 +144,15 @@ class MainActivity : ComponentActivity() {
             onSpeakFinished = { _, _ -> runOnUiThread { speakFinishedSeq++ } }
         )
         ttsManager.init()
+        if (!startupGreetingSpoken) {
+            lifecycleScope.launch {
+                delay(900L)
+                if (!startupGreetingSpoken && !isFinishing && !isDestroyed) {
+                    startupGreetingSpoken = true
+                    ttsManager.speak("Tam Tinh. Đọc báo, sách truyện và xem lịch pháp.", rate = speechRate, pitch = speechPitch)
+                }
+            }
+        }
 
         compassEngine = CompassEngine(this) { reading ->
             runOnUiThread {

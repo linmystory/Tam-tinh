@@ -19,14 +19,16 @@ data class PdfExtractResult(
     val text: String,
     val pages: Int,
     val textLayerPages: Int,
-    val ocrPages: Int
+    val ocrPages: Int,
+    val pageTexts: List<String> = emptyList()
 )
 
 /**
- * Bộ máy đọc PDF thuần Android (tách từ PdfOcr.kt, không phụ thuộc Capacitor).
- * Ưu tiên trích xuất lớp chữ gốc siêu nhanh bằng API Android 15+ (PdfRenderer.Page.getTextContents).
- * Chỉ khi trang PDF là bản scan hoặc quá ít chữ (< 20 ký tự) mới vẽ Bitmap và chạy ML Kit OCR.
- * Nên gọi trên luồng nền (Dispatchers.IO).
+ * Bộ máy đọc PDF thuần Android:
+ * - Ưu tiên trích xuất lớp chữ gốc nhanh bằng Android 15+ (PdfRenderer.Page.getTextContents).
+ * - Tự động fallback sang ML Kit OCR khi trang PDF là bản scan, ít ký tự thực (< 40),
+ *   hoặc có ảnh lớn kèm rất ít chữ watermark (< 80).
+ * - Tự động loại bỏ số trang lẻ, tiêu đề đầu/cuối trang lặp lại và nối dòng gãy câu để TTS đọc mượt.
  */
 class PdfOcrEngine(context: Context) {
     private val appCtx = context.applicationContext
@@ -73,7 +75,7 @@ class PdfOcrEngine(context: Context) {
         if (!file.exists()) throw IllegalArgumentException("Tệp PDF không tồn tại")
         if (file.length() > MAX_BYTES) throw IllegalArgumentException("PDF quá lớn để đọc")
 
-        val out = StringBuilder()
+        val rawPages = mutableListOf<String>()
         var totalPages = 0
         var textLayerPages = 0
         var ocrPages = 0
@@ -93,8 +95,16 @@ class PdfOcrEngine(context: Context) {
                         } catch (_: Throwable) {
                             ""
                         }
+                        val hasImages = try {
+                            page.imageContents.isNotEmpty()
+                        } catch (_: Throwable) {
+                            false
+                        }
+                        val nativeAlnum = nativeText.count { it.isLetterOrDigit() }
+                        val needOcr = nativeAlnum < MIN_NATIVE_PAGE_CHARS ||
+                            (hasImages && nativeAlnum < MIN_MIXED_IMAGE_CHARS)
 
-                        if (nativeText.length >= MIN_NATIVE_PAGE_CHARS) {
+                        if (!needOcr) {
                             onProgress(index + 1, count, false)
                             textLayerPages++
                             nativeText
@@ -105,7 +115,7 @@ class PdfOcrEngine(context: Context) {
                             val w = (page.width * scale).toInt().coerceAtLeast(1)
                             val h = (page.height * scale).toInt().coerceAtLeast(1)
                             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                            try {
+                            val ocrRaw = try {
                                 bmp.eraseColor(Color.WHITE)
                                 page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                 Tasks.await(
@@ -116,21 +126,61 @@ class PdfOcrEngine(context: Context) {
                             } finally {
                                 bmp.recycle()
                             }
+                            if (ocrRaw.count { it.isLetterOrDigit() } >= nativeAlnum) ocrRaw else nativeText
                         }
                     }
-                    if (pageText.isNotBlank()) {
-                        if (out.isNotEmpty()) out.append("\n\n")
-                        out.append(pageText.trim())
-                    }
+                    rawPages.add(cleanSinglePage(pageText))
                 }
             }
         }
+
+        val cleanedPages = stripRepeatedHeadersFooters(rawPages)
+        val combined = cleanedPages.filter { it.isNotBlank() }.joinToString("\n\n")
         return PdfExtractResult(
-            text = out.toString(),
+            text = combined,
             pages = totalPages,
             textLayerPages = textLayerPages,
-            ocrPages = ocrPages
+            ocrPages = ocrPages,
+            pageTexts = cleanedPages
         )
+    }
+
+    private fun cleanSinglePage(raw: String): String {
+        if (raw.isBlank()) return ""
+        val normalized = raw
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
+            .replace(HYPHEN_BREAK_RE, "$1$2")
+        val kept = normalized.split('\n')
+            .map { it.replace(MULTI_SPACE_RE, " ").trim() }
+            .filter { line -> line.isNotEmpty() && !PAGE_NUMBER_LINE_RE.matches(line) }
+        return kept.joinToString("\n").trim()
+    }
+
+    /** Loại bỏ dòng header/footer ngắn lặp lại trên >= 40% số trang (từ 4 trang trở lên). */
+    private fun stripRepeatedHeadersFooters(pages: List<String>): List<String> {
+        if (pages.size < 4) return pages
+        val freq = HashMap<String, Int>()
+        pages.forEach { p ->
+            val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+            val candidates = (lines.take(2) + lines.takeLast(2))
+                .filter { it.length in 3..80 }
+                .distinct()
+            candidates.forEach { c ->
+                val key = c.lowercase()
+                freq[key] = (freq[key] ?: 0) + 1
+            }
+        }
+        val threshold = (pages.size * 0.4).toInt().coerceAtLeast(3)
+        val noise = freq.filterValues { it >= threshold }.keys
+        if (noise.isEmpty()) return pages
+        return pages.map { p ->
+            val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+            lines.filterIndexed { idx, line ->
+                val isEdge = idx < 2 || idx >= lines.size - 2
+                !(isEdge && line.lowercase() in noise)
+            }.joinToString("\n").trim()
+        }
     }
 
     fun close() {
@@ -142,6 +192,13 @@ class PdfOcrEngine(context: Context) {
     companion object {
         const val MAX_BYTES = 60L * 1024 * 1024
         const val MAX_SIDE = 2200f
-        const val MIN_NATIVE_PAGE_CHARS = 20
+        const val MIN_NATIVE_PAGE_CHARS = 40
+        const val MIN_MIXED_IMAGE_CHARS = 80
+        private val MULTI_SPACE_RE = Regex("[ \\t\\f]+")
+        private val HYPHEN_BREAK_RE = Regex("""(\p{L})-\s*\n\s*(\p{L})""")
+        private val PAGE_NUMBER_LINE_RE = Regex(
+            """^(?:(?:trang|page|tr\.?|p\.?)\s*[-–—\[\(]?\s*(?:\d{1,4}(?:\s*/\s*\d{1,4})?|[ivxlcdm]{1,7})\s*[-–—\]\)]?|[-–—\[\(]?\s*\d{1,4}(?:\s*/\s*\d{1,4})?\s*[-–—\]\)]?)$""",
+            RegexOption.IGNORE_CASE
+        )
     }
 }

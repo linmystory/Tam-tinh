@@ -18,8 +18,11 @@ data class DocPart(
 
 /**
  * Bộ đọc tài liệu thuần Android (thay thế www/docs.js, không cần pdf.js hay jszip.js).
- * Hỗ trợ: TXT/MD/HTML, DOCX (word/document.xml), ePub (container.xml -> OPF -> spine -> XHTML),
- * và PDF scan (chuyển qua OcrCoordinator).
+ * Hỗ trợ:
+ * - TXT/MD/HTML: Unicode (UTF-8, UTF-16LE/BE BOM, windows-1258), VNI-Windows, TCVN3 (ABC), VISCII + UniversalDetector.
+ * - DOCX (word/document.xml): nhận diện thuộc tính phông w:rFonts (VNI-*, .Vn*, VISCII) theo từng run.
+ * - ePub (container.xml -> OPF -> nav.xhtml / toc.ncx -> spine -> XHTML): ưu tiên mục lục gốc & chuyển mã phông cũ.
+ * - PDF (PdfRenderer.Page.getTextContents() + ML Kit OCR fallback): giải mã theo từng trang & tách chương thông minh.
  */
 object DocumentReader {
     private const val MAX_PART_CHARS = 48_000
@@ -28,51 +31,7 @@ object DocumentReader {
     private val MULTI_SPACE_REGEX = Regex("[ \\t\\f\\r]+")
     private val MULTI_NEWLINE_REGEX = Regex("\\n{3,}")
     private val DRM_ALLOWED_REGEX = Regex("obfuscation|pdf/enc#RC")
-    private val VNI_UNICODE_CHECK = Regex("[ạ-ỹưđ]", RegexOption.IGNORE_CASE)
-    private val VNI_PATTERN_CHECK = Regex("[aeouy][ùøûõï]|ñ|ö", RegexOption.IGNORE_CASE)
     private val BLOCK_END_PUNCT = Regex("[.!?…:]$")
-
-    private val VNI_MAP: Map<String, String> by lazy {
-        val marks = mapOf(
-            "a" to "ùá,øà,ûả,õã,ïạ,êă,éắ,èằ,úẳ,üẵ,ëặ,ââ,áấ,àầ,åẩ,ãẫ,äậ",
-            "e" to "ùé,øè,ûẻ,õẽ,ïẹ,âê,áế,àề,åể,ãễ,äệ",
-            "o" to "ùó,øò,ûỏ,õõ,ïọ,âô,áố,àồ,åổ,ãỗ,äộ",
-            "u" to "ùú,øù,ûủ,õũ,ïụ",
-            "y" to "ùý,øỳ,ûỷ,õỹ",
-            "ô" to "ùớ,øờ,ûở,õỡ,ïợ",
-            "ö" to "ùứ,øừ,ûử,õữ,ïự"
-        )
-        val map = linkedMapOf(
-            "ô" to "ơ", "ö" to "ư", "í" to "í", "ì" to "ì",
-            "æ" to "ỉ", "ó" to "ĩ", "ò" to "ị", "î" to "ỵ", "ñ" to "đ"
-        )
-        for ((base, spec) in marks) {
-            for (pair in spec.split(",")) {
-                if (pair.length >= 2) map[base + pair[0]] = pair[1].toString()
-            }
-        }
-        for ((k, v) in map.toList()) {
-            map[k.uppercase()] = v.uppercase()
-            if (k.length >= 2) {
-                map[k[0].uppercase() + k.substring(1)] = v.uppercase()
-            }
-        }
-        map
-    }
-
-    private val VNI_REGEX: Regex by lazy {
-        Regex(VNI_MAP.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) })
-    }
-
-    private fun isVni(s: String): Boolean {
-        if (s.isEmpty()) return false
-        val uniCount = VNI_UNICODE_CHECK.findAll(s).count()
-        val vniCount = VNI_PATTERN_CHECK.findAll(s).count()
-        return uniCount < s.length / 500.0 && vniCount > s.length / 200.0
-    }
-
-    private fun fromVni(s: String): String =
-        VNI_REGEX.replace(s) { m -> VNI_MAP[m.value] ?: m.value }
 
     fun splitParts(chapters: List<DocPart>): List<DocPart> {
         val result = mutableListOf<DocPart>()
@@ -100,89 +59,171 @@ object DocumentReader {
     }
 
     private val CHAPTER_HEAD_REGEX = Regex(
-        "^(?:chương|hồi|phần|quyển|tập|mục|bài|chapter|part|book|volume)\\s+[0-9ivxlcdm]+(?:[\\s:–—.-].*)?$",
+        """^(?:(?:chương|hồi|phần|quyển|tập|mục|bài|tiết|thiên|điều|chapter|part|book|volume)\s+(?:[0-9ivxlcdm]+|thứ\s+(?:nhất|nhì|hai|ba|tư|bốn|năm|sáu|bảy|tám|chín|mười)|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|thượng|trung|hạ|đầu|cuối)(?:[\s:–—.-].*)?|(?:lời\s+nói\s+đầu|lời\s+mở\s+đầu|lời\s+tựa|lời\s+kính\s+thưa|lời\s+cảm\s+ơn|lời\s+bạt|bài\s+đọc\s+thêm|tổng\s+kết|mở\s+đầu|lời\s+kết|kết\s+luận|tài\s+liệu\s+tham\s+khảo|phụ\s+lục(?:\s+[a-z0-9ivx]+)?)(?:[\s:–—.-].*)?)$""",
         RegexOption.IGNORE_CASE
     )
+    private val BARE_CHAPTER_HEAD_REGEX = Regex(
+        """^(?:(?:chương|hồi|phần|quyển|tập|phụ\s+lục|chapter|part|book|volume)\s+(?:[0-9ivxlcdm]+|thứ\s+(?:nhất|nhì|hai|ba|tư|bốn|năm|sáu|bảy|tám|chín|mười)|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|thượng|trung|hạ)|bài\s+đọc\s+thêm)$""",
+        RegexOption.IGNORE_CASE
+    )
+    private val ROMAN_OR_NUM_HEAD_REGEX = Regex(
+        """^(?:[IVXLCDM]{1,5}\.\s+[A-ZÀ-Ỹ][^.,;]{2,70}|\d{1,2}\.\s+[A-ZÀ-Ỹ][^\n]{3,65})$"""
+    )
+    private val TOC_LINE_REGEX = Regex("""(?:\.\s*){3,}|…|\t\s*\d{1,4}\s*$|\s{3,}\d{1,4}\s*$""")
+
+    fun isChapterHeading(line: String): Boolean {
+        val clean = line.trim()
+        if (clean.length !in 3..95) return false
+        if (TOC_LINE_REGEX.containsMatchIn(clean)) return false
+        if (CHAPTER_HEAD_REGEX.matches(clean)) return true
+        // Đề mục La Mã / số đầu dòng chỉ nhận khi không kết thúc bằng dấu câu giữa đoạn
+        if (ROMAN_OR_NUM_HEAD_REGEX.matches(clean) && !clean.endsWith(",") && !clean.endsWith(";")) {
+            return true
+        }
+        return false
+    }
+
+    /** Nối các dòng bị ngắt cứng giữa câu từ PDF/OCR để giọng đọc TTS trôi chảy hơn. */
+    fun reflowPdfParagraphs(text: String): String {
+        val lines = cleanWhitespace(text).split('\n')
+        if (lines.size <= 1) return cleanWhitespace(text)
+        val out = StringBuilder()
+        var prev = ""
+        for (raw in lines) {
+            val line = raw.trim()
+            if (line.isEmpty()) {
+                if (prev.isNotEmpty()) {
+                    out.append(prev).append("\n\n")
+                    prev = ""
+                }
+                continue
+            }
+            if (isChapterHeading(line)) {
+                if (prev.isNotEmpty()) {
+                    out.append(prev).append("\n\n")
+                    prev = ""
+                }
+                out.append(line).append("\n\n")
+                continue
+            }
+            if (prev.isEmpty()) {
+                prev = line
+            } else {
+                val endsSentence = BLOCK_END_PUNCT.containsMatchIn(prev)
+                val nextLooksBullet = line.startsWith("-") || line.startsWith("•") || line.startsWith("–")
+                if (endsSentence || nextLooksBullet || prev.length < 28) {
+                    out.append(prev).append('\n')
+                    prev = line
+                } else {
+                    prev = "$prev $line"
+                }
+            }
+        }
+        if (prev.isNotEmpty()) out.append(prev)
+        return cleanWhitespace(out.toString())
+    }
+
+    private fun isAllCapsSubtitle(line: String): Boolean {
+        val clean = line.trim()
+        if (clean.length !in 2..70) return false
+        if (TOC_LINE_REGEX.containsMatchIn(clean)) return false
+        if (BLOCK_END_PUNCT.containsMatchIn(clean) && !clean.endsWith(":")) return false
+        val letters = clean.filter { it.isLetter() }
+        if (letters.length < 2) return false
+        return letters.all { it.isUpperCase() }
+    }
 
     fun splitByHeadings(fallbackTitle: String, text: String): List<DocPart> {
         val normalized = cleanWhitespace(text)
         if (normalized.isEmpty()) return emptyList()
+        val lines = normalized.split('\n')
         val chapters = mutableListOf<Pair<String, StringBuilder>>()
         var currentTitle = fallbackTitle.ifBlank { "Mở đầu" }
         var currentBuf = StringBuilder()
         var foundHeading = false
 
-        for (rawLine in normalized.split('\n')) {
+        var i = 0
+        while (i < lines.size) {
+            val rawLine = lines[i]
             val line = rawLine.trim()
-            val isHeading = line.length in 3..85 &&
-                !line.contains("...") &&
-                CHAPTER_HEAD_REGEX.matches(line)
-            if (isHeading) {
+            if (isChapterHeading(line)) {
                 foundHeading = true
                 if (currentBuf.isNotBlank()) {
                     chapters.add(currentTitle to currentBuf)
                 }
-                currentTitle = line
+                var mergedTitle = line
+                if (BARE_CHAPTER_HEAD_REGEX.matches(line)) {
+                    val subParts = mutableListOf<String>()
+                    var j = i + 1
+                    var skippedBlank = 0
+                    while (j < lines.size && subParts.size < 2) {
+                        val nextTrim = lines[j].trim()
+                        if (nextTrim.isEmpty()) {
+                            if (subParts.isNotEmpty() || skippedBlank >= 1) break
+                            skippedBlank++
+                            j++
+                            continue
+                        }
+                        if (isAllCapsSubtitle(nextTrim) && !isChapterHeading(nextTrim)) {
+                            subParts.add(nextTrim)
+                            j++
+                            i = j - 1
+                        } else {
+                            break
+                        }
+                    }
+                    if (subParts.isNotEmpty()) {
+                        mergedTitle = "$line — ${subParts.joinToString(" ")}"
+                    }
+                }
+                currentTitle = mergedTitle
                 currentBuf = StringBuilder()
             } else {
                 if (currentBuf.isNotEmpty()) currentBuf.append('\n')
                 currentBuf.append(rawLine)
             }
+            i++
         }
         if (currentBuf.isNotBlank()) {
             chapters.add(currentTitle to currentBuf)
         }
         val docParts = if (foundHeading && chapters.size >= 2) {
-            chapters.map { (t, sb) -> DocPart(t, sb.toString().trim()) }
+            chapters
+                .map { (t, sb) -> DocPart(t, sb.toString().trim()) }
+                .filter { it.text.length >= 20 }
         } else {
             listOf(DocPart(fallbackTitle.ifBlank { "Tài liệu" }, normalized))
         }
         return splitParts(docParts)
     }
 
-    fun readPlainText(title: String, raw: String): List<DocPart> {
-        val decoded = if (isVni(raw)) fromVni(raw) else raw
+    fun readPlainText(
+        title: String,
+        raw: String,
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO
+    ): List<DocPart> {
+        val decoded = VietnameseEncodingDecoder.decode(raw, encodingMode)
         return splitByHeadings(title, decoded)
     }
 
-    fun readHtmlFile(title: String, raw: String): List<DocPart> =
-        splitByHeadings(title, stripHtml(raw))
-
-    fun decodeSmartText(bytes: ByteArray): String {
-        if (bytes.size >= 2) {
-            val b0 = bytes[0].toInt() and 0xFF
-            val b1 = bytes[1].toInt() and 0xFF
-            if (b0 == 0xFF && b1 == 0xFE) {
-                return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
-            }
-            if (b0 == 0xFE && b1 == 0xFF) {
-                return String(bytes, Charsets.UTF_16BE).removePrefix("\uFEFF")
-            }
-        }
-        val utf8 = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
-        val bad = utf8.count { it == '\uFFFD' }
-        if (utf8.isNotEmpty() && bad > utf8.length / 500) {
-            // Ưu tiên kiểm tra VNI-Windows trên bảng mã 1-byte Latin-1 / windows-1252
-            // trước khi fallback sang windows-1258 (vì windows-1258 ánh xạ 0xE3->ă, 0xF2/0xEC/0xD2/0xDE->dấu tổ hợp
-            // sẽ làm hỏng chữ VNI như aã->ẫ, ò->ị, ì).
-            val latin = try {
-                String(bytes, java.nio.charset.Charset.forName("windows-1252")).removePrefix("\uFEFF")
-            } catch (_: Throwable) {
-                String(bytes, Charsets.ISO_8859_1).removePrefix("\uFEFF")
-            }
-            if (isVni(latin)) {
-                return latin
-            }
-            try {
-                return String(bytes, java.nio.charset.Charset.forName("windows-1258")).removePrefix("\uFEFF")
-            } catch (_: Throwable) {
-                // Giữ bản UTF-8 nếu thiết bị không có bảng mã windows-1258
-            }
-        }
-        return utf8
+    fun readHtmlFile(
+        title: String,
+        raw: String,
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO
+    ): List<DocPart> {
+        val decoded = VietnameseEncodingDecoder.decode(stripHtml(raw), encodingMode)
+        return splitByHeadings(title, decoded)
     }
 
-    suspend fun readEpub(file: File): List<DocPart> = withContext(Dispatchers.IO) {
+    fun decodeSmartText(
+        bytes: ByteArray,
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO
+    ): String = VietnameseEncodingDecoder.decodeBytes(bytes, encodingMode)
+
+    suspend fun readEpub(
+        file: File,
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO
+    ): List<DocPart> = withContext(Dispatchers.IO) {
         ZipFile(file).use { zip ->
             val encEntry = zip.getEntry("META-INF/encryption.xml")
             if (encEntry != null) {
@@ -202,20 +243,28 @@ object DocumentReader {
             val opfDir = opfPath.substringBeforeLast('/', "")
             val opfXml = zip.getInputStream(opfEntry).bufferedReader(Charsets.UTF_8).readText()
 
-            val manifest = parseManifest(opfXml)
+            val manifest = parseManifestItems(opfXml)
             val spineIds = parseAttributeValues(opfXml, "itemref", "idref")
+            val tocTitles = parseEpubTocTitles(zip, opfDir, manifest)
             val chapters = mutableListOf<DocPart>()
 
             spineIds.forEachIndexed { idx, idRef ->
-                val rawHref = manifest[idRef] ?: return@forEachIndexed
-                val fullPath = resolveZipPath(opfDir, rawHref)
+                val item = manifest[idRef] ?: return@forEachIndexed
+                val fullPath = resolveZipPath(opfDir, item.href)
                 val entry = zip.getEntry(fullPath)
                     ?: zip.getEntry(java.net.URLDecoder.decode(fullPath, "UTF-8"))
                     ?: return@forEachIndexed
-                val html = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
-                val text = stripHtmlWithSentenceBreaks(html)
+                val htmlBytes = zip.getInputStream(entry).use { it.readBytes() }
+                val html = VietnameseEncodingDecoder.decodeBytes(htmlBytes, encodingMode)
+                val text = VietnameseEncodingDecoder.decode(stripHtmlWithSentenceBreaks(html), encodingMode)
                 if (text.length >= 20) {
-                    val heading = extractHtmlTitle(html).ifBlank { "Phần ${idx + 1}" }
+                    val tocHeading = tocTitles[fullPath]
+                        ?: tocTitles[java.net.URLDecoder.decode(fullPath, "UTF-8")]
+                        ?: ""
+                    val rawHeading = tocHeading
+                        .ifBlank { extractHtmlTitle(html) }
+                        .ifBlank { "Phần ${idx + 1}" }
+                    val heading = VietnameseEncodingDecoder.decode(rawHeading, encodingMode)
                     chapters.add(DocPart(heading, text))
                 }
             }
@@ -223,12 +272,15 @@ object DocumentReader {
         }
     }
 
-    suspend fun readDocx(file: File): List<DocPart> = withContext(Dispatchers.IO) {
+    suspend fun readDocx(
+        file: File,
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO
+    ): List<DocPart> = withContext(Dispatchers.IO) {
         ZipFile(file).use { zip ->
             val entry = zip.getEntry("word/document.xml")
                 ?: throw IllegalStateException("Tệp DOCX thiếu word/document.xml.")
             val xml = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
-            val text = extractDocxText(xml)
+            val text = extractDocxText(xml, encodingMode)
             splitByHeadings(file.nameWithoutExtension, text)
         }
     }
@@ -236,53 +288,159 @@ object DocumentReader {
     suspend fun readPdfWithOcr(
         context: Context,
         uri: Uri,
+        displayName: String = "",
+        encodingMode: TextEncodingMode = TextEncodingMode.AUTO,
         onProgress: (String) -> Unit = {}
     ): List<DocPart> {
         val coord = OcrCoordinator(context)
         try {
             val res = coord.runUri(uri, onProgress)
-            val fixedText = if (isVni(res.text)) fromVni(res.text) else res.text
-            val title = when {
-                res.ocrPages == 0 -> "Tài liệu PDF"
-                res.textLayerPages == 0 -> "Tài liệu PDF (OCR)"
-                else -> "Tài liệu PDF (văn bản + OCR)"
+            val rawFixed = if (res.pageTexts.isNotEmpty()) {
+                val wholeDetected = if (encodingMode == TextEncodingMode.AUTO) {
+                    VietnameseEncodingDecoder.detectEncoding(res.text)
+                } else {
+                    encodingMode
+                }
+                res.pageTexts
+                    .map { p ->
+                        val pageMode = if (encodingMode != TextEncodingMode.AUTO) {
+                            encodingMode
+                        } else if (wholeDetected != TextEncodingMode.UNICODE) {
+                            wholeDetected
+                        } else {
+                            VietnameseEncodingDecoder.detectEncoding(p)
+                        }
+                        VietnameseEncodingDecoder.decode(p, pageMode)
+                    }
+                    .filter { it.isNotBlank() }
+                    .joinToString("\n\n")
+            } else {
+                VietnameseEncodingDecoder.decode(res.text, encodingMode)
             }
-            return splitByHeadings(title, fixedText)
+            val reflowed = reflowPdfParagraphs(rawFixed)
+            val cleanBase = displayName.substringBeforeLast('.').trim()
+            val title = cleanBase.ifBlank {
+                when {
+                    res.ocrPages == 0 -> "Tài liệu PDF"
+                    res.textLayerPages == 0 -> "Tài liệu PDF (OCR)"
+                    else -> "Tài liệu PDF (văn bản + OCR)"
+                }
+            }
+            val byHeadings = splitByHeadings(title, reflowed)
+            // Nếu PDF nhiều trang không có từ khóa Chương/Phần rõ ràng, chia gọn theo cụm ~10 trang để dễ chọn nghe
+            if (byHeadings.size == 1 && res.pageTexts.size >= 12) {
+                val pagesPerChunk = 10
+                val grouped = mutableListOf<DocPart>()
+                var pIdx = 0
+                var partNum = 1
+                while (pIdx < res.pageTexts.size) {
+                    val end = (pIdx + pagesPerChunk).coerceAtMost(res.pageTexts.size)
+                    val chunkRaw = res.pageTexts.subList(pIdx, end).filter { it.isNotBlank() }.joinToString("\n\n")
+                    val chunkFixed = VietnameseEncodingDecoder.decode(chunkRaw, encodingMode)
+                    val chunkText = reflowPdfParagraphs(chunkFixed)
+                    if (chunkText.isNotBlank()) {
+                        grouped.add(DocPart("$title — Phần $partNum (tr. ${pIdx + 1}–$end)", chunkText))
+                        partNum++
+                    }
+                    pIdx = end
+                }
+                if (grouped.isNotEmpty()) return splitParts(grouped)
+            }
+            return byHeadings
         } finally {
             coord.close()
         }
     }
 
-    private fun extractDocxText(xml: String): String {
+    /**
+     * Đọc nội dung word/document.xml có xét thuộc tính phông w:rFonts (w:ascii / w:hAnsi)
+     * để giải mã chính xác từng run văn bản dùng phông cũ VNI-*, .Vn* (TCVN3), VISCII
+     * mà không làm hỏng các đoạn Unicode hiện đại.
+     */
+    private fun extractDocxText(xml: String, encodingMode: TextEncodingMode): String {
         val sb = StringBuilder()
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
         parser.setInput(StringReader(xml))
         var event = parser.eventType
         var inText = false
+        var inRun = false
+        var runFont = ""
+        val runBuf = StringBuilder()
+        var usedFontHint = false
+
+        fun flushRun() {
+            if (runBuf.isNotEmpty()) {
+                val chunk = runBuf.toString()
+                val hint = if (encodingMode == TextEncodingMode.AUTO) {
+                    VietnameseEncodingDecoder.fontEncodingHint(runFont)
+                } else {
+                    encodingMode
+                }
+                if (hint != null && hint != TextEncodingMode.UNICODE) {
+                    usedFontHint = true
+                    sb.append(VietnameseEncodingDecoder.decode(chunk, hint))
+                } else {
+                    sb.append(chunk)
+                }
+                runBuf.setLength(0)
+            }
+        }
+
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
                     when (parser.name) {
+                        "r" -> {
+                            inRun = true
+                            runFont = ""
+                        }
+                        "rFonts" -> {
+                            if (inRun) {
+                                val f = parser.getAttributeValue(null, "ascii")
+                                    ?: parser.getAttributeValue(null, "hAnsi")
+                                    ?: parser.getAttributeValue(null, "cs")
+                                    ?: ""
+                                if (f.isNotBlank()) runFont = f
+                            }
+                        }
                         "t" -> inText = true
-                        "tab" -> sb.append('\t')
-                        "br", "cr" -> sb.append('\n')
+                        "tab" -> if (inRun) runBuf.append('\t') else sb.append('\t')
+                        "br", "cr" -> if (inRun) runBuf.append('\n') else sb.append('\n')
                     }
                 }
                 XmlPullParser.TEXT -> {
-                    if (inText) sb.append(parser.text)
+                    if (inText) {
+                        if (inRun) runBuf.append(parser.text) else sb.append(parser.text)
+                    }
                 }
                 XmlPullParser.END_TAG -> {
                     when (parser.name) {
                         "t" -> inText = false
-                        "p" -> sb.append('\n')
+                        "r" -> {
+                            flushRun()
+                            inRun = false
+                            runFont = ""
+                        }
+                        "p" -> {
+                            flushRun()
+                            sb.append('\n')
+                        }
                     }
                 }
             }
             event = parser.next()
         }
-        return cleanWhitespace(sb.toString())
+        flushRun()
+        val combined = cleanWhitespace(sb.toString())
+        return if (!usedFontHint || encodingMode != TextEncodingMode.AUTO) {
+            VietnameseEncodingDecoder.decode(combined, encodingMode)
+        } else {
+            Normalizer.normalize(combined, Normalizer.Form.NFC)
+        }
     }
+
+    private data class ManifestItem(val href: String, val mediaType: String, val properties: String)
 
     private fun parseAttributeValues(xml: String, tagLocalName: String, attrName: String): List<String> {
         val out = mutableListOf<String>()
@@ -300,8 +458,8 @@ object DocumentReader {
         return out
     }
 
-    private fun parseManifest(opfXml: String): Map<String, String> {
-        val map = mutableMapOf<String, String>()
+    private fun parseManifestItems(opfXml: String): Map<String, ManifestItem> {
+        val map = mutableMapOf<String, ManifestItem>()
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
         parser.setInput(StringReader(opfXml))
@@ -310,11 +468,97 @@ object DocumentReader {
             if (event == XmlPullParser.START_TAG && parser.name == "item") {
                 val id = parser.getAttributeValue(null, "id")
                 val href = parser.getAttributeValue(null, "href")
-                if (!id.isNullOrBlank() && !href.isNullOrBlank()) map[id] = href
+                val mt = parser.getAttributeValue(null, "media-type").orEmpty()
+                val props = parser.getAttributeValue(null, "properties").orEmpty()
+                if (!id.isNullOrBlank() && !href.isNullOrBlank()) {
+                    map[id] = ManifestItem(href, mt, props)
+                }
             }
             event = parser.next()
         }
         return map
+    }
+
+    /**
+     * Đọc tên chương gốc từ EPUB 3 (`nav.xhtml`) hoặc EPUB 2 (`toc.ncx`).
+     * Trả về map: đường_dẫn_trong_zip -> tên_chương.
+     */
+    private fun parseEpubTocTitles(
+        zip: ZipFile,
+        opfDir: String,
+        manifest: Map<String, ManifestItem>
+    ): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+
+        // 1. Ưu tiên EPUB 3 nav.xhtml (properties chứa "nav")
+        val navItem = manifest.values.firstOrNull { it.properties.contains("nav") }
+        if (navItem != null) {
+            val navPath = resolveZipPath(opfDir, navItem.href)
+            val navDir = navPath.substringBeforeLast('/', "")
+            val navEntry = zip.getEntry(navPath)
+            if (navEntry != null) {
+                try {
+                    val navHtml = zip.getInputStream(navEntry).bufferedReader(Charsets.UTF_8).readText()
+                    val linkRe = Regex("""(?is)<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(.*?)</a>""")
+                    for (m in linkRe.findAll(navHtml)) {
+                        val href = resolveZipPath(navDir, m.groupValues[1])
+                        val label = stripHtml(m.groupValues[2]).replace('\n', ' ').trim().take(100)
+                        if (href.isNotBlank() && label.isNotBlank() && href !in result) {
+                            result[href] = label
+                        }
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+        if (result.isNotEmpty()) return result
+
+        // 2. Fallback EPUB 2 toc.ncx
+        val ncxItem = manifest.values.firstOrNull {
+            it.mediaType.contains("dtbncx") || it.href.endsWith(".ncx", ignoreCase = true)
+        }
+        if (ncxItem != null) {
+            val ncxPath = resolveZipPath(opfDir, ncxItem.href)
+            val ncxDir = ncxPath.substringBeforeLast('/', "")
+            val ncxEntry = zip.getEntry(ncxPath)
+            if (ncxEntry != null) {
+                try {
+                    val ncxXml = zip.getInputStream(ncxEntry).bufferedReader(Charsets.UTF_8).readText()
+                    val parser = Xml.newPullParser()
+                    parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+                    parser.setInput(StringReader(ncxXml))
+                    var event = parser.eventType
+                    var inNavLabel = false
+                    var inText = false
+                    var currentLabel = ""
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        when (event) {
+                            XmlPullParser.START_TAG -> when (parser.name) {
+                                "navLabel" -> inNavLabel = true
+                                "text" -> if (inNavLabel) inText = true
+                                "content" -> {
+                                    val src = parser.getAttributeValue(null, "src").orEmpty()
+                                    if (src.isNotBlank() && currentLabel.isNotBlank()) {
+                                        val full = resolveZipPath(ncxDir, src)
+                                        if (full !in result) result[full] = currentLabel.take(100)
+                                    }
+                                    currentLabel = ""
+                                }
+                            }
+                            XmlPullParser.TEXT -> if (inText) currentLabel += parser.text
+                            XmlPullParser.END_TAG -> when (parser.name) {
+                                "text" -> inText = false
+                                "navLabel" -> {
+                                    inNavLabel = false
+                                    currentLabel = currentLabel.trim()
+                                }
+                            }
+                        }
+                        event = parser.next()
+                    }
+                } catch (_: Throwable) {}
+            }
+        }
+        return result
     }
 
     private fun extractHtmlTitle(html: String): String {

@@ -52,4 +52,10 @@ dependencies {
 
     // ML Kit OCR cho PdfOcr.kt
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
+
+    // Nhận diện bảng mã ngoại ngữ cho tệp .txt (nhẹ, không đụng tới VNI/TCVN3/VISCII)
+    implementation("com.github.albfernandez:juniversalchardet:2.5.0")
+
+    // Kiểm thử tự động (chạy trên GitHub Actions)
+    testImplementation("junit:junit:4.13.2")
 }

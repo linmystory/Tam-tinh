@@ -8,6 +8,18 @@ import kotlin.math.abs
  * Nạp nguyên văn dữ liệu phong thủy 24 sơn, Bát Quái & Không Vong
  * từ assets/compass_fengshui.json (khớp 100% www/compass.js).
  */
+data class TuTuongLoanDau(
+    val frontDir: String,
+    val frontDeg: Int,
+    val backDir: String,
+    val backDeg: Int,
+    val leftDir: String,
+    val leftDeg: Int,
+    val rightDir: String,
+    val rightDeg: Int,
+    val coincidesWithFixed: Boolean
+)
+
 object CompassAssets {
     @Volatile
     private var cache: JSONObject? = null
@@ -69,9 +81,14 @@ object CompassAssets {
 
         val xsText = xuyenSonSummaryForDegree(context, norm)
         val tdText = thauDiaSummaryForDegree(context, norm)
+        val tt = tuTuongLoanDauForDegree(norm)
+        val ttText = "Tứ Tượng Loan Đầu (đứng trong nhà nhìn ra ${tt.frontDir} ${tt.frontDeg}°): " +
+            "Tiền Chu Tước ${tt.frontDir} · Hậu Huyền Vũ ${tt.backDir} · " +
+            "Tả Thanh Long ${tt.leftDir} · Hữu Bạch Hổ ${tt.rightDir}." +
+            if (tt.coincidesWithFixed) " (Trùng phương vị gốc Tọa Bắc hướng Nam)" else " (Gốc cố định: Đông Thanh Long, Nam Chu Tước, Tây Bạch Hổ, Bắc Huyền Vũ)"
         val refText = "Nguồn cổ thư chính thống: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức & bản giảng Vũ Giới - Phong Thủy Liên Hoa) · Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) · Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
 
-        return listOf(qText, "$sonText ($sonGloss)", toaHuongText, pkText, xsText, tdText, tnText, kvText, termText, refText)
+        return listOf(qText, "$sonText ($sonGloss)", toaHuongText, ttText, pkText, xsText, tdText, tnText, kvText, termText, refText)
             .filter { it.isNotBlank() }
             .joinToString("\n")
     }
@@ -124,11 +141,66 @@ object CompassAssets {
         return "Sao ${o.optString("name")} (${o.optString("element")} ${o.optString("animal")}, ${o.optString("nature")}) · ${o.optString("direction")} — ${o.optString("meaning")}"
     }
 
+    /** Tính Tứ Tượng Loan Đầu theo hướng nhà/điện thoại đang chỉ tới (nhìn từ trong ra ngoài). */
+    fun tuTuongLoanDauForDegree(azimuthDeg: Int): TuTuongLoanDau {
+        val front = ((azimuthDeg % 360) + 360) % 360
+        val back = (front + 180) % 360
+        val left = (front + 270) % 360
+        val right = (front + 90) % 360
+        val frontDir = CompassDirections.directionOf(front).name
+        return TuTuongLoanDau(
+            frontDir = frontDir,
+            frontDeg = front,
+            backDir = CompassDirections.directionOf(back).name,
+            backDeg = back,
+            leftDir = CompassDirections.directionOf(left).name,
+            leftDeg = left,
+            rightDir = CompassDirections.directionOf(right).name,
+            rightDeg = right,
+            coincidesWithFixed = (frontDir == "Nam")
+        )
+    }
+
+    /** Tóm tắt Tứ Tượng cố định theo phương vị Thiên văn & 28 Tú từ assets/compass_fengshui.json. */
+    fun tuTuongFixedList(context: Context): List<String> {
+        val arr = loadRoot(context)?.optJSONArray("tuTuongFixed") ?: return listOf(
+            "Đông (90°): Thanh Long — Rồng xanh · Mộc · Xuân",
+            "Nam (180°): Chu Tước — Chim sẻ đỏ · Hỏa · Hạ",
+            "Tây (270°): Bạch Hổ — Hổ trắng · Kim · Thu",
+            "Bắc (0°): Huyền Vũ — Rùa quấn rắn đen · Thủy · Đông"
+        )
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add("${o.optString("direction")} (${o.optInt("deg")}°): ${o.optString("name")} (${o.optString("alias")}) · ${o.optString("element")}, mùa ${o.optString("season")}")
+            }
+        }
+    }
+
     fun starDetail(context: Context, starName: String): String {
         val root = loadRoot(context) ?: return ""
         val obj = root.optJSONObject("starDetail")?.optJSONObject(starName) ?: return ""
         val desc = obj.optString("desc", "").ifBlank { obj.optString("meaning", "") }
         val tip = obj.optString("tip", "")
         return listOf(desc, tip).filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    private var flyingStarCache: JSONObject? = null
+
+    private fun loadFlyingStarData(context: Context): JSONObject? {
+        flyingStarCache?.let { return it }
+        return try {
+            val raw = context.assets.open("flying_star_data.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { flyingStarCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Tra cứu chính xác 1 trong 81 tổ hợp Sơn–Hướng tinh (theo tài liệu Huyền Không Phi Tinh trên Drive). */
+    fun flyingStarPairMeaning81(context: Context, sonStar: Int, huongStar: Int): String {
+        if (sonStar !in 1..9 || huongStar !in 1..9) return ""
+        val pairs = loadFlyingStarData(context)?.optJSONObject("pairs") ?: return ""
+        return pairs.optString("$sonStar$huongStar", "")
     }
 }

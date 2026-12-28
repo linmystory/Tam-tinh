@@ -276,4 +276,59 @@ object FlyingStarEngine {
             else -> ""
         }
     }
+
+    /**
+     * Phân loại trạng thái khí của sao theo Vận hiện tại (Tam Nguyên Cửu Vận).
+     * - Đương vận (Vượng khí): star == period
+     * - Sinh khí (vận kế tiếp): (period % 9) + 1
+     * - Thoái khí (vừa qua 1 vận): ((period - 2 + 9) % 9) + 1
+     * - Sát / Tử khí: các sao xa hơn theo vòng Lượng Thiên Xích
+     */
+    fun starQiState(star: Int, period: Int): String {
+        val s = ((star - 1) % 9 + 9) % 9 + 1
+        val p = ((period - 1) % 9 + 9) % 9 + 1
+        if (s == p) return "Vượng khí (đương vận)"
+        val ahead = (s - p + 9) % 9
+        return when (ahead) {
+            1, 2 -> "Sinh khí (tương lai)"
+            8 -> "Thoái khí (vừa qua)"
+            7, 6, 5 -> "Sát khí (suy)"
+            else -> "Tử khí (cũ)"
+        }
+    }
+
+    /**
+     * Lưu Niên Phi Tinh nhập trung cung theo năm dương lịch (chuẩn Tam Nguyên Cửu Vận).
+     * Kiểm chứng: 2023 -> 4 (Tứ Lục), 2024 -> 3 (Tam Bích), 2025 -> 2 (Nhị Hắc), 2026 -> 1 (Nhất Bạch).
+     */
+    fun annualCenterStar(year: Int): Int {
+        val mod = (year - 1864) % 9
+        val normalized = (mod + 9) % 9
+        return ((1 - normalized - 1) % 9 + 9) % 9 + 1
+    }
+
+    /** Tinh bàn Lưu Niên 9 cung (bay thuận từ sao năm nhập trung cung). */
+    fun flyYearMap(year: Int): Map<Int, Int> = fly(annualCenterStar(year), isYang = true)
+
+    /**
+     * Lưu Nguyệt Phi Tinh nhập trung cung theo Địa Chi năm (0=Tý..11=Hợi) và tháng tiết khí (1=Dần..12=Sửu).
+     * - Tý/Ngọ/Mão/Dậu (0,6,3,9): tháng Giêng (Dần) = 8 Bát Bạch
+     * - Thìn/Tuất/Sửu/Mùi (4,10,1,7): tháng Giêng (Dần) = 5 Ngũ Hoàng
+     * - Dần/Thân/Tỵ/Hợi (2,8,5,11): tháng Giêng (Dần) = 2 Nhị Hắc
+     * Các tháng tiếp theo giảm 1 (xoay vòng 1..9).
+     */
+    fun monthlyCenterStar(yearBranchIdx0To11: Int, solarMonth1To12: Int): Int {
+        val b = ((yearBranchIdx0To11 % 12) + 12) % 12
+        val m = ((solarMonth1To12 - 1) % 12 + 12) % 12 + 1
+        val start = when (b % 3) {
+            0 -> 8 // Tý (0), Mão (3), Ngọ (6), Dậu (9)
+            1 -> 5 // Sửu (1), Thìn (4), Mùi (7), Tuất (10)
+            else -> 2 // Dần (2), Tỵ (5), Thân (8), Hợi (11)
+        }
+        return ((start - (m - 1) - 1) % 9 + 9) % 9 + 1
+    }
+
+    /** Tinh bàn Lưu Nguyệt 9 cung (bay thuận từ sao tháng nhập trung cung). */
+    fun flyMonthMap(yearBranchIdx0To11: Int, solarMonth1To12: Int): Map<Int, Int> =
+        fly(monthlyCenterStar(yearBranchIdx0To11, solarMonth1To12), isYang = true)
 }
