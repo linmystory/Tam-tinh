@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-28T02:16:04Z",
+ "updatedAt": "2026-12-28T03:52:17Z",
  "tf": {
   "bases": [
    "https://truyenfull.live",
@@ -159,5 +159,55 @@
     "path": "/?s=tien"
    }
   ]
+ },
+ "international": {
+  "ws": {
+   "label": "Wikisource",
+   "ok": false,
+   "status": 429,
+   "reason": "http-429"
+  },
+  "gb": {
+   "label": "Project Gutenberg",
+   "ok": true,
+   "status": 200,
+   "finalUrl": "https://gutendex.com/books/?page=1"
+  },
+  "std": {
+   "label": "Standard Ebooks",
+   "ok": false,
+   "status": 401,
+   "reason": "http-401"
+  },
+  "ol": {
+   "label": "Open Library",
+   "ok": true,
+   "status": 200,
+   "finalUrl": "https://openlibrary.org/subjects/fiction.json?limit=1"
+  },
+  "ia": {
+   "label": "Internet Archive",
+   "ok": true,
+   "status": 200,
+   "finalUrl": "https://archive.org/advancedsearch.php?q=mediatype:texts&rows=1&output=json"
+  },
+  "fb": {
+   "label": "Feedbooks",
+   "ok": false,
+   "status": 404,
+   "reason": "http-404"
+  },
+  "ao3": {
+   "label": "AO3",
+   "ok": true,
+   "status": 200,
+   "finalUrl": "https://archiveofourown.org/"
+  },
+  "rr": {
+   "label": "Royal Road",
+   "ok": false,
+   "status": 403,
+   "reason": "http-403"
+  }
  }
 }
