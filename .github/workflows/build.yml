@@ -34,6 +34,9 @@ jobs:
         with:
           gradle-version: ${{ steps.gradle_ver.outputs.version }}
 
+      - name: Chạy Unit Test tự động (Bảng mã & Tách chương)
+        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
