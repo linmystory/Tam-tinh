@@ -24,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -446,8 +447,9 @@ fun SettingsScreen(
                 Text("Giới thiệu ứng dụng", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Text("Tam Tinh", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
                 Text("Đọc báo, sách truyện & xem lịch pháp", style = MaterialTheme.typography.bodyMedium)
-                val verName = remember(context) {
-                    try { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() } catch (_: Throwable) { "?" }
+                val appContext = LocalContext.current
+                val verName = remember(appContext) {
+                    try { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty() } catch (_: Throwable) { "?" }
                 }
                 Text("Phiên bản $verName · Yêu cầu Android 15 trở lên", style = MaterialTheme.typography.bodySmall)
                 Text(

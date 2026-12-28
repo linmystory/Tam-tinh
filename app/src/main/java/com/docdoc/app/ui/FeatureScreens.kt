@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1688,14 +1689,14 @@ fun CompassScreen(
                             SelectorDropdownButton(
                                 label = "Ngày sinh",
                                 selectedText = "$safeOwnerDay",
-                                options = dayOptions,
+                                options = dayOptions.mapIndexed { idx, s -> idx to s },
                                 onSelect = { ownerDay = it + 1 },
                                 modifier = Modifier.weight(1f)
                             )
                             SelectorDropdownButton(
                                 label = "Tháng sinh",
                                 selectedText = "$ownerMonth",
-                                options = monthOptions,
+                                options = monthOptions.mapIndexed { idx, s -> idx to s },
                                 onSelect = { ownerMonth = it + 1 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -1750,8 +1751,7 @@ fun CompassScreen(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(
-                                        "• Vận 7: 1984–2003  ·  Vận 8: 2004–2023
-• Vận 9 (hiện tại): 2024–2043  ·  Vận 1 tiếp: 2044–2063",
+                                        "• Vận 7: 1984–2003  ·  Vận 8: 2004–2023\n• Vận 9 (hiện tại): 2024–2043  ·  Vận 1 tiếp: 2044–2063",
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium
                                     )
