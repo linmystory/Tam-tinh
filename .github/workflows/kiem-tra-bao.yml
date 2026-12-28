@@ -7,6 +7,8 @@ on:
     paths:
       - "app/src/main/assets/papers.json"
       - "app/src/main/java/com/docdoc/app/core/library/StoryLibrary.kt"
+      - "scripts/check_feeds.py"
+      - "scripts/check_library.py"
   workflow_dispatch:
 
 permissions:
