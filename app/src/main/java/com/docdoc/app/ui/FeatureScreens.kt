@@ -228,76 +228,6 @@ fun NewsScreen(
     var readingTitle by remember { mutableStateOf("") }
     var readingArticleLink by remember { mutableStateOf("") }
 
-    suspend fun openBookByTarget(
-        src: String,
-        title: String,
-        target: String,
-        resumeChapterIdx: Int = -1,
-        autoPlay: Boolean = false
-    ) {
-        try {
-            selectedSource = src
-            activeBookTitle = title
-            activeBookTarget = target
-            chapterQuery = ""
-            val savedIdx = if (resumeChapterIdx >= 0) {
-                resumeChapterIdx
-            } else {
-                listenedBooksStore?.findByBook(src, title)?.lastChapterIndex ?: -1
-            }
-            when (src) {
-                "ws" -> {
-                    status = "Đang tải mục lục $title..."
-                    val list = wikisourceClient.chapters(target)
-                    if (list.size <= 1) {
-                        val txt = wikisourceClient.chapterText(target)
-                        status = "Đang đọc: $title"
-                        ttsManager.speak(VietnameseDateTimeSpeech.normalizeForSpeech(txt), rate = speechRate, pitch = speechPitch)
-                        return
-                    } else {
-                        chapters = list.map { it to it }
-                        viewingChapters = true
-                        onSaveItemsChanged(list.map { c -> ChapterSaveItem(c, loader = { wikisourceClient.chapterText(c) }) })
-                    }
-                }
-                "tf", "mtc", "ttv", "mth" -> {
-                    status = "Đang tải mục lục $title..."
-                    val list = storyLibrary.fetchChapters(target)
-                    chapters = list.map { it.title to it.url }
-                    viewingChapters = true
-                    onSaveItemsChanged(list.map { c -> ChapterSaveItem(c.title, loader = { storyLibrary.fetchChapterText(c.url) }) })
-                }
-                "rr" -> {
-                    status = "Đang tải mục lục $title..."
-                    val list = foreignBooksClient.fetchRoyalRoadChapters(target)
-                    chapters = list
-                    viewingChapters = true
-                    onSaveItemsChanged(list.map { (ct, cu) -> ChapterSaveItem(ct, loader = { foreignBooksClient.fetchChapterText(cu) }) })
-                }
-                else -> {
-                    status = "Đang tải ePub $title..."
-                    val epubFile = foreignBooksClient.downloadEpub(booksCtx, target)
-                    val parsed = DocumentReader.readEpub(epubFile)
-                    val parts = if (src == "gb") gutenbergClient.cleanLicense(parsed) else parsed
-                    if (parts.isEmpty()) {
-                        throw IllegalStateException("Tệp ePub không có nội dung văn bản đọc được.")
-                    }
-                    epubParts = parts
-                    chapters = parts.mapIndexed { i, p -> p.title.ifBlank { "Phần ${i + 1}" } to "$target#$i" }
-                    viewingChapters = true
-                    onSaveItemsChanged(parts.map { p -> ChapterSaveItem(p.title, text = p.text) })
-                }
-            }
-            activeChapterIdx = if (savedIdx in chapters.indices) savedIdx else -1
-            status = "${chapters.size} chương." + if (activeChapterIdx >= 0) " (Đang ở chương ${activeChapterIdx + 1})" else ""
-            if (autoPlay && activeChapterIdx in chapters.indices) {
-                playChapterAt(activeChapterIdx)
-            }
-        } catch (t: Throwable) {
-            status = "Lỗi: ${t.message}"
-        }
-    }
-
     LaunchedEffect(speakFinishedSeq) {
         if (speakFinishedSeq > 0) {
             readingTitle = ""
@@ -675,6 +605,77 @@ fun BooksScreen(
                             status = "Lỗi đọc chương: ${t.message}"
         }
     }
+
+    suspend fun openBookByTarget(
+        src: String,
+        title: String,
+        target: String,
+        resumeChapterIdx: Int = -1,
+        autoPlay: Boolean = false
+    ) {
+        try {
+            selectedSource = src
+            activeBookTitle = title
+            activeBookTarget = target
+            chapterQuery = ""
+            val savedIdx = if (resumeChapterIdx >= 0) {
+                resumeChapterIdx
+            } else {
+                listenedBooksStore?.findByBook(src, title)?.lastChapterIndex ?: -1
+            }
+            when (src) {
+                "ws" -> {
+                    status = "Đang tải mục lục $title..."
+                    val list = wikisourceClient.chapters(target)
+                    if (list.size <= 1) {
+                        val txt = wikisourceClient.chapterText(target)
+                        status = "Đang đọc: $title"
+                        ttsManager.speak(VietnameseDateTimeSpeech.normalizeForSpeech(txt), rate = speechRate, pitch = speechPitch)
+                        return
+                    } else {
+                        chapters = list.map { it to it }
+                        viewingChapters = true
+                        onSaveItemsChanged(list.map { c -> ChapterSaveItem(c, loader = { wikisourceClient.chapterText(c) }) })
+                    }
+                }
+                "tf", "mtc", "ttv", "mth" -> {
+                    status = "Đang tải mục lục $title..."
+                    val list = storyLibrary.fetchChapters(target)
+                    chapters = list.map { it.title to it.url }
+                    viewingChapters = true
+                    onSaveItemsChanged(list.map { c -> ChapterSaveItem(c.title, loader = { storyLibrary.fetchChapterText(c.url) }) })
+                }
+                "rr" -> {
+                    status = "Đang tải mục lục $title..."
+                    val list = foreignBooksClient.fetchRoyalRoadChapters(target)
+                    chapters = list
+                    viewingChapters = true
+                    onSaveItemsChanged(list.map { (ct, cu) -> ChapterSaveItem(ct, loader = { foreignBooksClient.fetchChapterText(cu) }) })
+                }
+                else -> {
+                    status = "Đang tải ePub $title..."
+                    val epubFile = foreignBooksClient.downloadEpub(booksCtx, target)
+                    val parsed = DocumentReader.readEpub(epubFile)
+                    val parts = if (src == "gb") gutenbergClient.cleanLicense(parsed) else parsed
+                    if (parts.isEmpty()) {
+                        throw IllegalStateException("Tệp ePub không có nội dung văn bản đọc được.")
+                    }
+                    epubParts = parts
+                    chapters = parts.mapIndexed { i, p -> p.title.ifBlank { "Phần ${i + 1}" } to "$target#$i" }
+                    viewingChapters = true
+                    onSaveItemsChanged(parts.map { p -> ChapterSaveItem(p.title, text = p.text) })
+                }
+            }
+            activeChapterIdx = if (savedIdx in chapters.indices) savedIdx else -1
+            status = "${chapters.size} chương." + if (activeChapterIdx >= 0) " (Đang ở chương ${activeChapterIdx + 1})" else ""
+            if (autoPlay && activeChapterIdx in chapters.indices) {
+                playChapterAt(activeChapterIdx)
+            }
+        } catch (t: Throwable) {
+            status = "Lỗi: ${t.message}"
+        }
+    }
+
 
     LaunchedEffect(speakFinishedSeq) {
         if (speakFinishedSeq > 0 && autoNextChapter && viewingChapters && activeChapterIdx >= 0) {

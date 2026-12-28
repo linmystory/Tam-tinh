@@ -11,7 +11,8 @@ data class OcrResult(
     val pages: Int,
     val processed: Int,
     val textLayerPages: Int = 0,
-    val ocrPages: Int = 0
+    val ocrPages: Int = 0,
+    val pageTexts: List<String> = emptyList()
 )
 
 /**
@@ -41,7 +42,8 @@ class OcrCoordinator(context: Context) {
             pages = res.pages,
             processed = donePages,
             textLayerPages = res.textLayerPages,
-            ocrPages = res.ocrPages
+            ocrPages = res.ocrPages,
+            pageTexts = res.pageTexts
         )
     }
 
@@ -66,7 +68,8 @@ class OcrCoordinator(context: Context) {
             pages = res.pages,
             processed = donePages,
             textLayerPages = res.textLayerPages,
-            ocrPages = res.ocrPages
+            ocrPages = res.ocrPages,
+            pageTexts = res.pageTexts
         )
     }
 
