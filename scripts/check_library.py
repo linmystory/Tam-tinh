@@ -5,7 +5,7 @@
 - ttv : Tàng Thư Viện
 - mth : Mê Truyện Hot
 
-Lưu kết quả vào trang-thai/library.json để app (applyLiveConfig trong www/library.js)
+Lưu kết quả vào trang-thai/library.json để app (StoryLibrary.kt)
 tự ưu tiên tên miền đang sống và cập nhật khi có chuyển hướng HTTPS hợp lệ.
 Lưu ý: Không tự tìm tên miền lạ theo từ khóa trên web để tránh trỏ nhầm trang giả mạo;
 chỉ kiểm tra trong danh sách gốc/cũ hoặc chuyển hướng HTTPS đúng cấu trúc truyện.
@@ -75,6 +75,31 @@ SOURCES = {
     },
 }
 
+
+INTERNATIONAL_SOURCES = {
+    "ws": ("Wikisource", "https://vi.wikisource.org/w/api.php?action=query&meta=siteinfo&format=json"),
+    "gb": ("Project Gutenberg", "https://gutendex.com/books/?page=1"),
+    "std": ("Standard Ebooks", "https://standardebooks.org/opds/all"),
+    "ol": ("Open Library", "https://openlibrary.org/subjects/fiction.json?limit=1"),
+    "ia": ("Internet Archive", "https://archive.org/advancedsearch.php?q=mediatype:texts&rows=1&output=json"),
+    "fb": ("Feedbooks", "https://catalog.feedbooks.com/publicdomain/browse/top.atom"),
+    "ao3": ("AO3", "https://archiveofourown.org/"),
+    "rr": ("Royal Road", "https://www.royalroad.com/fictions/trending"),
+}
+
+
+def check_international(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            status = getattr(r, "status", 200)
+            final_url = r.geturl()
+            r.read(1024)
+            return {"ok": 200 <= status < 400, "status": status, "finalUrl": final_url}
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "status": e.code, "reason": f"http-{e.code}"}
+    except Exception as e:
+        return {"ok": False, "reason": str(e)[:120]}
 
 def read_json(path, default):
     try:
@@ -197,6 +222,14 @@ def main():
         out[key] = section
         if ok:
             any_alive = True
+
+    intl_status = {}
+    for key, (label, probe) in INTERNATIONAL_SOURCES.items():
+        res = check_international(probe)
+        intl_status[key] = {"label": label, **res}
+        state_txt = "OK" if res["ok"] else f"CẢNH BÁO ({res.get('reason', res.get('status'))})"
+        print(f"[intl:{key}] {label}: {state_txt}")
+    out["international"] = intl_status
 
     write_json(LIVE, out)
     if not any_alive:

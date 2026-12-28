@@ -67,11 +67,61 @@ object CompassAssets {
             CompassDirections.threeNeedlesGlossary()
         val termText = CompassDirections.compassTermsSummary()
 
-        val refText = "Nguồn cổ thư chính thống: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức) · Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) · Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
+        val xsText = xuyenSonSummaryForDegree(context, norm)
+        val tdText = thauDiaSummaryForDegree(context, norm)
+        val refText = "Nguồn cổ thư chính thống: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức & bản giảng Vũ Giới - Phong Thủy Liên Hoa) · Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) · Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
 
-        return listOf(qText, "$sonText ($sonGloss)", toaHuongText, pkText, tnText, kvText, termText, refText)
+        return listOf(qText, "$sonText ($sonGloss)", toaHuongText, pkText, xsText, tdText, tnText, kvText, termText, refText)
             .filter { it.isNotBlank() }
             .joinToString("\n")
+    }
+
+    /** Tra Xuyên Sơn 72 Long tại góc phương vị (mỗi ô 5° bắt đầu từ Tý 352,5°). */
+    fun xuyenSonSummaryForDegree(context: Context, azimuthDeg: Int): String {
+        val arr = loadRoot(context)?.optJSONArray("xuyenSon72Long") ?: return ""
+        if (arr.length() != 72) return ""
+        val shifted = CompassDirections.normalizeDeg(azimuthDeg.toDouble() + 7.5)
+        val idx = (shifted / 5.0).toInt().coerceIn(0, 71)
+        val o = arr.optJSONObject(idx) ?: return ""
+        val label = o.optString("label")
+        val range = o.optString("rangeDeg")
+        val napAm = o.optString("napAm")
+        val note = o.optString("note")
+        return if (o.optBoolean("isEmptyVoid")) {
+            "Xuyên Sơn 72 Long (#${idx + 1}, $range): $label — $note"
+        } else {
+            "Xuyên Sơn 72 Long (#${idx + 1}, $range): $label · $napAm — $note"
+        }
+    }
+
+    /** Tra Thấu Địa 60 Long tại góc phương vị (mỗi long 6° trên vòng 360°). */
+    fun thauDiaSummaryForDegree(context: Context, azimuthDeg: Int): String {
+        val arr = loadRoot(context)?.optJSONArray("thauDia60Long") ?: return ""
+        if (arr.length() != 60) return ""
+        val shifted = CompassDirections.normalizeDeg(azimuthDeg.toDouble() + 7.5)
+        val idx = (shifted / 6.0).toInt().coerceIn(0, 59)
+        val o = arr.optJSONObject(idx) ?: return ""
+        return "Thấu Địa 60 Long (#${o.optInt("index")}): ${o.optString("name")} · ${o.optString("napAm")} (${o.optString("element")}) — ${o.optString("status")}."
+    }
+
+    /** Lấy danh sách mô tả trọn bộ 36 tầng La Kinh Tam Hợp (Vương Đạo Hanh, 1823). */
+    fun laKinh36Layers(context: Context): List<String> {
+        val arr = loadRoot(context)?.optJSONArray("laKinh36Layers") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                add("Tầng ${o.optInt("layer")}: ${o.optString("name")} — ${o.optString("usage")}. ${o.optString("detail")}")
+            }
+        }
+    }
+
+    /** Lấy thông tin Nhị Thập Bát Tú theo chỉ số 0..27. */
+    fun nhiThapBatTuAt(context: Context, index0To27: Int): String {
+        val arr = loadRoot(context)?.optJSONArray("nhiThapBatTuDeg") ?: return ""
+        if (arr.length() != 28) return ""
+        val idx = ((index0To27 % 28) + 28) % 28
+        val o = arr.optJSONObject(idx) ?: return ""
+        return "Sao ${o.optString("name")} (${o.optString("element")} ${o.optString("animal")}, ${o.optString("nature")}) · ${o.optString("direction")} — ${o.optString("meaning")}"
     }
 
     fun starDetail(context: Context, starName: String): String {

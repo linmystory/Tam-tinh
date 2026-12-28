@@ -1,24 +1,32 @@
 package com.docdoc.app
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
  * Tổng hợp âm thanh chuông xoay đồng & đồng xu offline thuần Android bằng AudioTrack.
- * Khớp 100% thông số www/sfx.js:
+ * Khớp thông số www/sfx.js và nâng cấp v5.2.11:
  * - Tứ Chính (Bắc, Đông, Nam, Tây): 1 tiếng chuông tròn ngân.
  * - Tứ Duy (Đông Bắc, Đông Nam, Tây Nam, Tây Bắc): 2 tiếng lướt cách nhau 95 ms.
  * - Tiếng gõ dùi mềm chạm thành chuông (mallet attack).
- * - Cảnh báo Đại Không Vong: 2 tiếng chuông đồng trầm đục rõ rệt (196 Hz -> 174,61 Hz).
+ * - Cảnh báo Tiểu Không Vong: 2 tiếng chuông đồng trầm đục (196 Hz -> 174,61 Hz).
+ * - Cảnh báo Đại Không Vong: 3 tiếng chuông đồng trầm đục rõ rệt (196 Hz -> 174,61 Hz -> 155,56 Hz).
+ * - Âm thanh nổi Stereo nhẹ nhàng CHỈ bật khi kết nối tai nghe (loa ngoài luôn phát mono cân bằng).
+ * - Chuông xác nhận nhẹ khi quay về đúng hướng đã khóa (Heading Lock).
  * - Chống chồng tiếng khi xoay la bàn nhanh bằng bộ đếm thế hệ & ngắt AudioTrack cũ.
  */
 object SynthSfx {
@@ -28,7 +36,8 @@ object SynthSfx {
         val name: String,
         val freqs: DoubleArray,
         val durSec: Double,
-        val detuneHz: Double
+        val detuneHz: Double,
+        val pan: Float // -1.0 (trái hoàn toàn) .. 0.0 (giữa) .. +1.0 (phải hoàn toàn)
     )
 
     private data class BowlPartial(
@@ -39,20 +48,21 @@ object SynthSfx {
     )
 
     private val DIRECTION_PROFILES = arrayOf(
-        DirectionProfile("Bắc",      doubleArrayOf(329.63),         0.62, 1.15), // Bắc: Mi4 trầm ấm
-        DirectionProfile("Đông Bắc", doubleArrayOf(329.63, 440.00), 0.30, 1.35), // Đông Bắc: lướt Bắc -> Đông
-        DirectionProfile("Đông",     doubleArrayOf(440.00),         0.56, 1.40), // Đông: La4 sáng rõ
-        DirectionProfile("Đông Nam", doubleArrayOf(440.00, 587.33), 0.30, 1.55), // Đông Nam: lướt Đông -> Nam
-        DirectionProfile("Nam",      doubleArrayOf(587.33),         0.54, 1.65), // Nam: Rê5 ấm cao
-        DirectionProfile("Tây Nam",  doubleArrayOf(587.33, 659.25), 0.30, 1.75), // Tây Nam: lướt Nam -> Tây
-        DirectionProfile("Tây",      doubleArrayOf(659.25),         0.52, 1.85), // Tây: Mi5 thanh gọn
-        DirectionProfile("Tây Bắc",  doubleArrayOf(659.25, 392.00), 0.30, 1.45)  // Tây Bắc: lướt Tây -> trầm
+        DirectionProfile("Bắc",      doubleArrayOf(329.63),         0.62, 1.15,  0.00f), // Bắc: giữa
+        DirectionProfile("Đông Bắc", doubleArrayOf(329.63, 440.00), 0.30, 1.35,  0.22f), // Đông Bắc: hơi phải
+        DirectionProfile("Đông",     doubleArrayOf(440.00),         0.56, 1.40,  0.34f), // Đông: phải nhẹ
+        DirectionProfile("Đông Nam", doubleArrayOf(440.00, 587.33), 0.30, 1.55,  0.22f), // Đông Nam: hơi phải
+        DirectionProfile("Nam",      doubleArrayOf(587.33),         0.54, 1.65,  0.00f), // Nam: giữa
+        DirectionProfile("Tây Nam",  doubleArrayOf(587.33, 659.25), 0.30, 1.75, -0.22f), // Tây Nam: hơi trái
+        DirectionProfile("Tây",      doubleArrayOf(659.25),         0.52, 1.85, -0.34f), // Tây: trái nhẹ
+        DirectionProfile("Tây Bắc",  doubleArrayOf(659.25, 392.00), 0.30, 1.45, -0.22f)  // Tây Bắc: hơi trái
     )
+
+    // Khớp 100% BOWL_PARTIALS trong sfx.js bản cũ (âm gốc rõ, 2 bậc đầu có nhịp ngân)
     private val BOWL_PARTIALS = listOf(
-        BowlPartial(1.00, 0.52, 1.00, beat = true),
-        BowlPartial(2.71, 0.24, 0.68, beat = false),
-        BowlPartial(4.92, 0.14, 0.45, beat = false),
-        BowlPartial(6.23, 0.10, 0.32, beat = false)
+        BowlPartial(1.00, 1.00, 1.00, beat = true),
+        BowlPartial(2.76, 0.28, 0.52, beat = true),
+        BowlPartial(5.40, 0.08, 0.26, beat = false)
     )
 
     private val WARN_PARTIALS = listOf(
@@ -77,7 +87,7 @@ object SynthSfx {
         val b0 = alpha
         val b2 = -alpha
         val a0 = 1.0 + alpha
-        val a1 = -2.0 * kotlin.math.cos(omega)
+        val a1 = -2.0 * cos(omega)
         val a2 = 1.0 - alpha
 
         val startIdx = (startSec * SAMPLE_RATE).toInt().coerceAtLeast(0)
@@ -111,16 +121,6 @@ object SynthSfx {
         val durSamples = (durSec * SAMPLE_RATE).toInt().coerceAtLeast(1)
         val endIdx = min(buf.size, startIdx + durSamples + (0.04 * SAMPLE_RATE).toInt())
 
-        // Tiếng gõ dùi mềm chạm thành chuông đồng
-        val malletSamples = min(buf.size - startIdx, (0.032 * SAMPLE_RATE).toInt())
-        for (k in 0 until malletSamples) {
-            val t = k.toDouble() / SAMPLE_RATE
-            val malletEnv = exp(-t * 140.0)
-            val malletTone = sin(2.0 * PI * min(2200.0, baseFreqHz * 2.2) * t)
-            val malletNoise = (Random.nextDouble() * 2.0 - 1.0) * 0.25
-            buf[startIdx + k] += (malletTone * 0.65 + malletNoise) * malletEnv * gainPeak * 0.32
-        }
-
         // Bội âm chuông xoay đồng với độ ngân & nhịp phách (beating) tự nhiên
         for (i in startIdx until endIdx) {
             val dt = (i - startIdx).toDouble() / SAMPLE_RATE
@@ -153,6 +153,27 @@ object SynthSfx {
         return pcm
     }
 
+    /** Chuyển buffer mono sang stereo interleaved (L, R) với cân bằng công suất dịu tai. */
+    private fun toPcm16Stereo(buf: DoubleArray, pan: Float): ShortArray {
+        val p = pan.coerceIn(-1f, 1f).toDouble()
+        val angle = (p + 1.0) * (PI / 4.0)
+        val rawL = cos(angle)
+        val rawR = sin(angle)
+        val norm = max(rawL, rawR).coerceAtLeast(1e-6)
+        val gainL = rawL / norm
+        val gainR = rawR / norm
+
+        val pcm = ShortArray(buf.size * 2)
+        for (i in buf.indices) {
+            val s = buf[i] * Short.MAX_VALUE
+            val l = (s * gainL).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            val r = (s * gainR).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            pcm[i * 2] = l.toShort()
+            pcm[i * 2 + 1] = r.toShort()
+        }
+        return pcm
+    }
+
     fun playSingingBowl(baseFreqHz: Double = 329.63, durationMs: Int = 620, volume: Float = 0.32f) {
         val durSec = (durationMs / 1000.0).coerceIn(0.15, 2.5)
         val gen = playGen.incrementAndGet()
@@ -164,10 +185,34 @@ object SynthSfx {
         }
     }
 
-    /** Chuông xoay đồng theo 8 hướng: Tứ Chính 1 tiếng, Tứ Duy 2 tiếng lướt cách nhau 95 ms. */
-    fun playCompassDirectionChime(directionIndex: Int) {
+    /** Kiểm tra xem thiết bị hiện có đang kết nối tai nghe (dây, USB, Bluetooth A2DP hoặc BLE) hay không. */
+    fun isHeadphonesConnected(context: Context?): Boolean {
+        if (context == null) return false
+        return try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+            val outputs = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            outputs.any { dev ->
+                dev.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    dev.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    dev.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    dev.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    dev.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /** Chuông xoay đồng theo 8 hướng: Tứ Chính 1 tiếng, Tứ Duy 2 tiếng lướt 95 ms.
+     *  Mặc định loa ngoài phát mono ở giữa; chỉ lia stereo nhẹ khi đang đeo tai nghe và tùy chọn bật. */
+    fun playCompassDirectionChime(
+        directionIndex: Int,
+        context: Context? = null,
+        stereoOnHeadphones: Boolean = true
+    ) {
         val idx = ((directionIndex % 8) + 8) % 8
         val prof = DIRECTION_PROFILES[idx]
+        val useStereo = stereoOnHeadphones && prof.pan != 0.0f && isHeadphonesConnected(context)
         val gen = playGen.incrementAndGet()
         thread(isDaemon = true, name = "sfx-dir-$idx") {
             val totalSec = (prof.freqs.size - 1) * 0.095 + prof.durSec + 0.12
@@ -183,21 +228,53 @@ object SynthSfx {
                     partials = BOWL_PARTIALS
                 )
             }
+            if (useStereo) {
+                playPcmStereo(toPcm16Stereo(buf, prof.pan), gen)
+            } else {
+                playPcmMono(toPcm16(buf), gen)
+            }
+        }
+    }
+
+    /** Chuông xác nhận nhẹ 2 nốt đi lên (Đô5 -> Mi5) khi quay về đúng hướng đã khóa (luôn mono cân bằng). */
+    fun playLockConfirmChime() {
+        val gen = playGen.incrementAndGet()
+        thread(isDaemon = true, name = "sfx-lock-ok") {
+            val totalSec = 0.08 + 0.24 + 0.08
+            val buf = DoubleArray((SAMPLE_RATE * totalSec).toInt())
+            mixSingingBowl(buf, 523.25, 0.00, 0.18, 0.24, 1.0, BOWL_PARTIALS)
+            mixSingingBowl(buf, 659.25, 0.08, 0.24, 0.26, 1.1, BOWL_PARTIALS)
             playPcmMono(toPcm16(buf), gen)
         }
     }
 
-    /** Cảnh báo Đại Không Vong: hai tiếng chuông đồng trầm đục rõ rệt (196 Hz -> 174,61 Hz). */
-    fun playWarningTone() {
+    /** Cảnh báo Tiểu Không Vong: 2 tiếng chuông đồng trầm đục (196 Hz -> 174,61 Hz). */
+    fun playTieuKhongVongTone() {
         val gen = playGen.incrementAndGet()
-        thread(isDaemon = true, name = "sfx-warn") {
-            val totalSec = 0.17 + 0.36 + 0.12
+        thread(isDaemon = true, name = "sfx-warn-tieu") {
+            val totalSec = 0.19 + 0.34 + 0.12
             val buf = DoubleArray((SAMPLE_RATE * totalSec).toInt())
-            mixSingingBowl(buf, 196.0,  0.0,  0.28, 0.32, 2.2, WARN_PARTIALS)
-            mixSingingBowl(buf, 174.61, 0.17, 0.36, 0.32, 2.4, WARN_PARTIALS)
+            mixSingingBowl(buf, 196.0,  0.00, 0.28, 0.32, 2.2, WARN_PARTIALS)
+            mixSingingBowl(buf, 174.61, 0.19, 0.34, 0.32, 2.4, WARN_PARTIALS)
             playPcmMono(toPcm16(buf), gen)
         }
     }
+
+    /** Cảnh báo Đại Không Vong: 3 tiếng chuông đồng trầm đục liên tiếp (196 Hz -> 174,61 Hz -> 155,56 Hz). */
+    fun playDaiKhongVongTone() {
+        val gen = playGen.incrementAndGet()
+        thread(isDaemon = true, name = "sfx-warn-dai") {
+            val totalSec = 0.38 + 0.38 + 0.14
+            val buf = DoubleArray((SAMPLE_RATE * totalSec).toInt())
+            mixSingingBowl(buf, 196.0,  0.00, 0.26, 0.34, 2.2, WARN_PARTIALS)
+            mixSingingBowl(buf, 174.61, 0.19, 0.26, 0.34, 2.4, WARN_PARTIALS)
+            mixSingingBowl(buf, 155.56, 0.38, 0.38, 0.36, 2.6, WARN_PARTIALS)
+            playPcmMono(toPcm16(buf), gen)
+        }
+    }
+
+    /** Tương thích ngược: trỏ về tiếng cảnh báo trầm 2 nốt (Tiểu Không Vong). */
+    fun playWarningTone() = playTieuKhongVongTone()
 
     /** Chuỗi lắc 3 đồng xu kim loại khi gieo quẻ Kinh Dịch. */
     fun playCoinToss() {
@@ -242,6 +319,14 @@ object SynthSfx {
     }
 
     private fun playPcmMono(pcm: ShortArray, gen: Int) {
+        playPcm(pcm, AudioFormat.CHANNEL_OUT_MONO, frameCount = pcm.size, gen = gen)
+    }
+
+    private fun playPcmStereo(pcm: ShortArray, gen: Int) {
+        playPcm(pcm, AudioFormat.CHANNEL_OUT_STEREO, frameCount = pcm.size / 2, gen = gen)
+    }
+
+    private fun playPcm(pcm: ShortArray, channelMask: Int, frameCount: Int, gen: Int) {
         if (gen != playGen.get()) return
         stopCurrentTrack()
         val bytes = pcm.size * 2
@@ -257,7 +342,7 @@ object SynthSfx {
                     AudioFormat.Builder()
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setSampleRate(SAMPLE_RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setChannelMask(channelMask)
                         .build()
                 )
                 .setBufferSizeInBytes(bytes)
@@ -274,7 +359,7 @@ object SynthSfx {
         try {
             track.write(pcm, 0, pcm.size)
             track.play()
-            val totalWaitMs = (pcm.size * 1000L / SAMPLE_RATE) + 60L
+            val totalWaitMs = (frameCount * 1000L / SAMPLE_RATE) + 60L
             var waited = 0L
             while (waited < totalWaitMs && gen == playGen.get()) {
                 Thread.sleep(25L)

@@ -101,31 +101,53 @@ object AudioExporter {
         require(valid.isNotEmpty()) { "Không có dữ liệu âm thanh hợp lệ để ghép." }
 
         var totalDataBytes = 0L
+        var dataSizeOffsetInOut = -1
+        val buf = ByteArray(64 * 1024)
         outFile.outputStream().use { out ->
             valid.forEachIndexed { idx, file ->
-                val dataOffset = findDataChunkOffset(file)
-                val bytes = file.readBytes()
-                if (idx == 0) {
-                    val headerLen = dataOffset.coerceAtMost(bytes.size)
-                    out.write(bytes, 0, headerLen)
-                }
-                if (dataOffset < bytes.size) {
-                    val payloadLen = bytes.size - dataOffset
-                    out.write(bytes, dataOffset, payloadLen)
-                    totalDataBytes += payloadLen
+                val dataSizeOff = findDataSizeFieldOffset(file)
+                val dataOffset = if (dataSizeOff >= 0) dataSizeOff + 4 else 44
+                file.inputStream().use { inp ->
+                    if (idx == 0) {
+                        dataSizeOffsetInOut = dataSizeOff
+                        val headerBuf = ByteArray(dataOffset)
+                        var hRead = 0
+                        while (hRead < dataOffset) {
+                            val n = inp.read(headerBuf, hRead, dataOffset - hRead)
+                            if (n <= 0) break
+                            hRead += n
+                        }
+                        out.write(headerBuf, 0, hRead)
+                    } else {
+                        var toSkip = dataOffset.toLong()
+                        while (toSkip > 0L) {
+                            val skipped = inp.skip(toSkip)
+                            if (skipped <= 0L) {
+                                if (inp.read() < 0) break
+                                toSkip--
+                            } else {
+                                toSkip -= skipped
+                            }
+                        }
+                    }
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n <= 0) break
+                        out.write(buf, 0, n)
+                        totalDataBytes += n
+                    }
                 }
             }
         }
-        // Cập nhật RIFF size và data chunk size trong header WAV
+        // Cập nhật RIFF size và data chunk size trong header WAV trực tiếp trên RandomAccessFile
         RandomAccessFile(outFile, "rw").use { raf ->
             val fileLen = raf.length()
             if (fileLen >= 44) {
                 val riffSize = (fileLen - 8L).coerceAtMost(0xFFFFFFFFL).toInt()
                 raf.seek(4)
                 raf.write(intToLe(riffSize))
-                val dataSizeOffset = findDataSizeFieldOffset(outFile)
-                if (dataSizeOffset in 12 until (fileLen - 4)) {
-                    raf.seek(dataSizeOffset.toLong())
+                if (dataSizeOffsetInOut in 12 until (fileLen - 4)) {
+                    raf.seek(dataSizeOffsetInOut.toLong())
                     raf.write(intToLe(totalDataBytes.coerceAtMost(0xFFFFFFFFL).toInt()))
                 }
             }

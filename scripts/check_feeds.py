@@ -224,27 +224,38 @@ def main() -> int:
     skipped_js = []
     repaired = []
 
-    for name, feeds in data["papers"]:
-        for cat, original in feeds.items():
-            url = fixes.get(original, original)
-            status = check_status(url)
-            if status == "js_challenge":
-                skipped_js.append(f"{name}: {url}")
-                print("TẠM BỎ QUA (tường lửa JS, app Android dùng WebView ẩn):", name, url)
-            elif status != "ok":
-                if url != original and check_status(original) == "ok":
-                    url = original
-                    del fixes[original]
-                    print("KHÔI PHỤC LINK GỐC:", name, original)
+    def check_one(name: str, original: str) -> str:
+        url = fixes.get(original, original)
+        status = check_status(url)
+        if status == "js_challenge":
+            skipped_js.append(f"{name}: {url}")
+            print("TẠM BỎ QUA (tường lửa JS, app Android dùng WebView ẩn):", name, url)
+        elif status != "ok":
+            if url != original and check_status(original) == "ok":
+                url = original
+                del fixes[original]
+                print("KHÔI PHỤC LINK GỐC:", name, original)
+            else:
+                new = discover(url)
+                if new:
+                    url = fixes[original] = new
+                    repaired.append(f"{name}: {original} -> {new}")
+                    print("ĐÃ TỰ SỬA:", name, original, "->", new)
                 else:
-                    new = discover(url)
-                    if new:
-                        url = fixes[original] = new
-                        repaired.append(f"{name}: {original} -> {new}")
-                        print("ĐÃ TỰ SỬA:", name, original, "->", new)
-                    else:
-                        broken.append(f"{name}: {url}")
-            feeds[cat] = url
+                    broken.append(f"{name}: {url}")
+        return url
+
+    for name, feeds in data["papers"]:
+        for cat, original_val in feeds.items():
+            if isinstance(original_val, list):
+                checked_list = []
+                for original in original_val:
+                    u = check_one(name, original)
+                    if u not in checked_list:
+                        checked_list.append(u)
+                feeds[cat] = checked_list
+            else:
+                feeds[cat] = check_one(name, original_val)
 
     write_json(LIVE, data)
     write_json(FIXES, fixes)

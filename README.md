@@ -1,12 +1,12 @@
-# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.1)
+# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.20)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không còn phụ thuộc Capacitor).
 
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.2.1` (`versionCode = 49`)
+- **Phiên bản:** `5.2.20` (`versionCode = 68`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
-- **Tổng số tệp trong gói:** `78` tệp (`35` `.kt`, `3` `.java`, `6` `.json`, `6` `.xml`, `15` `.png`, `3` `.kts`, `4` `.yml`, `3` `.py`, `2` `.properties`, `1` `.md`)
+- **Tổng số tệp trong gói:** `79` tệp (`36` `.kt`, `3` `.java`, `6` `.json`, `6` `.xml`, `15` `.png`, `3` `.kts`, `4` `.yml`, `3` `.py`, `2` `.properties`, `1` `.md`)
 
 ## 1. Cấu hình công cụ & thư viện chính xác
 
@@ -29,7 +29,7 @@
 Quy trình tự động nằm tại `.github/workflows/build.yml` (`Build Tam Tinh Native APK`), tự động chạy khi `push` lên nhánh `main` hoặc chạy thủ công qua `workflow_dispatch`.
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ tệp `tam-tinh-native-v4_9_6.zip` vào thư mục gốc của repo (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`).
+1. Giải nén toàn bộ tệp `tam-tinh-native-v5_2_20.zip` vào thư mục gốc của repo (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK (không cần chữ ký)
@@ -74,7 +74,7 @@ gradle :app:assembleDebug --no-daemon --stacktrace
 - `core/audio/`: `AudioExporter.kt`, `SynthSfx.kt`, `WavPcmConverter.java`, `SoftwareSpeed.java`, `SpeedAudioPlayer.java`.
 - `core/tts/`: `TtsEngineManager.kt` (quét gộp 3 nguồn bộ đọc `tts.engines`, `queryIntentServices(MATCH_ALL | GET_META_DATA)`, `queryIntentActivities(CHECK_TTS_DATA, MATCH_ALL)`), `OnlineTts.kt`, `OnlineTtsConfig.kt`, `TtsKeepAliveService.kt`.
 - `core/network/`: `CronetHttpClient.kt`, `WebViewFetcher.kt`.
-- `core/news/`: `NewsCatalog.kt` (`22` báo / `112` nguồn RSS HTTPS / `22` chuyên mục), `ArticleExtractor.kt`.
+- `core/news/`: `NewsCatalog.kt` (`22` báo / `121` nguồn RSS HTTPS / `16` chuyên mục), `ArticleExtractor.kt`.
 - `core/library/`: `BookCategories.kt`, `ListenedBooksStore.kt`, `WikisourceClient.kt`, `GutenbergClient.kt`, `ForeignBooksClient.kt` (`std`, `ol`, `ia`, `fb`, `ao3`, `rr`), `StoryLibrary.kt` (`tf`, `mtc`, `ttv`, `mth`).
 - `core/docs/` & `core/ocr/`: `DocumentReader.kt` (TXT/MD/HTML/DOCX/ePub/PDF), `OcrCoordinator.kt`, `PdfOcr.kt` (ML Kit OCR).
 - `core/compass/`: `CompassEngine.kt` (hysteresis tư thế `0.48f`/`0.62f`, cảnh báo nhiễu từ trường `< 20 µT` hoặc `> 65 µT`), `CompassDirections.kt` (8 hướng, 24 sơn, Tam Nguyên Long, **120 Phân Kim**, **Tam châm La Kinh**, **Tọa–Hướng đối xung**, chú giải song ngữ **Hán–Việt + tiếng Việt**), `CompassAssets.kt`.
@@ -83,7 +83,7 @@ gradle :app:assembleDebug --no-daemon --stacktrace
 - `core/storage/` & `core/diag/`: `AppStore.kt`, `SecureStore.kt`, `DiagLogger.kt`, `DiagEventTracker.kt`.
 - `ui/`: `AppUiComponents.kt`, `FeatureScreens.kt`, `SettingsScreen.kt` (2 tab `Bộ đọc trên thiết bị` có nút `Quét lại` & `Giọng đọc Online`, dropdown tốc độ/độ cao, thẻ Giới thiệu ứng dụng).
 - `app/src/main/assets/`:
-  - `papers.json` (`22` báo / `112` nguồn RSS)
+  - `papers.json` (`22` báo / `121` nguồn RSS)
   - `compass_fengshui.json` (`24` sơn, `8` quái, `8` sao Bát Trạch, `5` mức Kiêm hướng / Đại Không Vong)
   - `iching_hexagrams.json` (`64` quẻ, `8` quái)
   - `rituals_verbatim.json` (`16` bài văn khấn)

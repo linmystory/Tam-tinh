@@ -367,7 +367,12 @@ object LunarCalendar {
         val (yNapAm, yElem) = napAmOfYear(lunar.year)
         val (dNapAm, dElem) = napAmOfDay(lunar.jd)
         val tietMonthNum = termMonthIdx + 1
-        val tietMonthCanChi = monthCanChi(tietMonthNum, yCan)
+        // Năm Tiết khí (Lập Xuân 315°) theo đúng dương lịch giao tiết:
+        // trước Lập Xuân (tháng 1–2 dương, kinh độ Mặt Trời 270°..315°) vẫn tính năm trước (yy - 1);
+        // từ Lập Xuân (315°) trở đi tính năm dương lịch hiện tại (yy), kể cả khi chưa tới mùng 1 Tết.
+        val tietYear = if (mm <= 2 && deg >= 270.0 && deg < 315.0) yy - 1 else yy
+        val tietYearCan = canIndex(tietYear)
+        val tietMonthCanChi = monthCanChi(tietMonthNum, tietYearCan)
         val allHrs = allTwelveHours(lunar.month, lunar.day, dChi)
         val safeHour = ((hourChiIdx % 12) + 12) % 12
         val (catSpirits, hungSpirits) = computeDaySpirits(

@@ -69,6 +69,7 @@ object DiagLogger {
             if (handlerInstalled) return
             handlerInstalled = true
             val appCtx = ctx.applicationContext
+            cachedAppCtx = appCtx
             val prev = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
                 try {
@@ -88,7 +89,7 @@ object DiagLogger {
     private var cachedAppCtx: Context? = null
 
     fun event(tag: String, message: String) {
-        logNative(cachedAppCtx, tag, message)
+        logApp(cachedAppCtx, "[$tag] $message")
     }
 
     fun logNative(ctx: Context?, tag: String, message: String) {
@@ -101,9 +102,10 @@ object DiagLogger {
     }
 
     fun logApp(ctx: Context?, message: String) {
-        if (ctx == null || message.isEmpty()) return
+        val target = ctx?.applicationContext?.also { cachedAppCtx = it } ?: cachedAppCtx ?: return
+        if (message.isEmpty()) return
         val now = LocalDateTime.now().format(LOG_TS_FMT)
-        appendToFile(appLogFile(ctx.applicationContext), "[$now] ${sanitize(message)}\n")
+        appendToFile(appLogFile(target), "[$now] ${sanitize(message)}\n")
     }
 
     fun getSummary(ctx: Context): DiagSummary {

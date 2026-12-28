@@ -446,7 +446,10 @@ fun SettingsScreen(
                 Text("Giới thiệu ứng dụng", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Text("Tam Tinh", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
                 Text("Đọc báo, sách truyện & xem lịch pháp", style = MaterialTheme.typography.bodyMedium)
-                Text("Phiên bản 4.9.6 · Yêu cầu Android 15 trở lên", style = MaterialTheme.typography.bodySmall)
+                val verName = remember(context) {
+                    try { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() } catch (_: Throwable) { "?" }
+                }
+                Text("Phiên bản $verName · Yêu cầu Android 15 trở lên", style = MaterialTheme.typography.bodySmall)
                 Text(
                     "Ứng dụng đọc báo, sách/truyện, văn bản và trang web bằng giọng nói (hỗ trợ cả bộ đọc trên thiết bị lẫn giọng online, lưu file âm thanh theo từng chương, nhận dạng chữ PDF scan, La bàn nói, Gieo quẻ Kinh Dịch, Tử Vi & Xem tuổi, Văn khấn và Nhật ký chẩn đoán).",
                     style = MaterialTheme.typography.bodySmall

@@ -6,6 +6,14 @@ package com.docdoc.app
  */
 object BookCategories {
     fun forSource(sourceId: String): List<Pair<String, String>> = when (sourceId) {
+        "ws" -> listOf(
+            "truyện ngắn" to "Truyện ngắn",
+            "tiểu thuyết" to "Tiểu thuyết",
+            "truyện cổ tích" to "Cổ tích",
+            "thơ" to "Thơ",
+            "lịch sử" to "Lịch sử",
+            "văn học Việt Nam" to "Văn học VN"
+        )
         "gb" -> listOf(
             "" to "Phổ biến nhất",
             "fiction" to "Tiểu thuyết",

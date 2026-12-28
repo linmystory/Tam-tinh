@@ -66,6 +66,9 @@ class WikisourceClient(private val http: CronetHttpClient) {
         return out
     }
 
+    suspend fun browse(category: String): List<WikiSearchItem> =
+        search(category.ifBlank { "truyện ngắn" })
+
     suspend fun chapters(title: String): List<String> {
         val subs = LinkedHashSet<String>()
         var apContinue = ""

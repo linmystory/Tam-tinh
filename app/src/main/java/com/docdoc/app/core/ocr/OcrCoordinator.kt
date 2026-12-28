@@ -9,12 +9,13 @@ import java.io.File
 data class OcrResult(
     val text: String,
     val pages: Int,
-    val processed: Int
+    val processed: Int,
+    val textLayerPages: Int = 0,
+    val ocrPages: Int = 0
 )
 
 /**
- * Điều phối nhận dạng PDF scan trên luồng nền IO (thay thế www/ocr.js).
- * Không cần cắt mảnh base64 qua cầu nối JS như bản Capacitor.
+ * Điều phối đọc PDF (ưu tiên lớp chữ gốc nhanh + dự phòng OCR khi trang scan) trên luồng nền IO.
  */
 class OcrCoordinator(context: Context) {
     private val engine = PdfOcrEngine(context)
@@ -24,15 +25,24 @@ class OcrCoordinator(context: Context) {
         onProgress: (String) -> Unit = {},
         shouldStop: () -> Boolean = { false }
     ): OcrResult = withContext(Dispatchers.IO) {
-        var totalPages = 0
         var donePages = 0
-        val text = engine.recognizeUri(uri) { page, total ->
-            if (shouldStop()) throw InterruptedException("Đã dừng nhận dạng theo yêu cầu.")
-            totalPages = total
+        val res = engine.extractUri(uri) { page, total, isOcr ->
+            if (shouldStop()) throw InterruptedException("Đã dừng đọc PDF theo yêu cầu.")
             donePages = page
-            onProgress("Đang nhận dạng chữ trang $page/$total…")
+            val msg = if (isOcr) {
+                "Đang nhận dạng OCR trang $page/$total…"
+            } else {
+                "Đang đọc văn bản trang $page/$total…"
+            }
+            onProgress(msg)
         }
-        OcrResult(text = text, pages = totalPages, processed = donePages)
+        OcrResult(
+            text = res.text,
+            pages = res.pages,
+            processed = donePages,
+            textLayerPages = res.textLayerPages,
+            ocrPages = res.ocrPages
+        )
     }
 
     suspend fun runFile(
@@ -40,15 +50,24 @@ class OcrCoordinator(context: Context) {
         onProgress: (String) -> Unit = {},
         shouldStop: () -> Boolean = { false }
     ): OcrResult = withContext(Dispatchers.IO) {
-        var totalPages = 0
         var donePages = 0
-        val text = engine.recognizeFile(file) { page, total ->
-            if (shouldStop()) throw InterruptedException("Đã dừng nhận dạng theo yêu cầu.")
-            totalPages = total
+        val res = engine.extractFile(file) { page, total, isOcr ->
+            if (shouldStop()) throw InterruptedException("Đã dừng đọc PDF theo yêu cầu.")
             donePages = page
-            onProgress("Đang nhận dạng chữ trang $page/$total…")
+            val msg = if (isOcr) {
+                "Đang nhận dạng OCR trang $page/$total…"
+            } else {
+                "Đang đọc văn bản trang $page/$total…"
+            }
+            onProgress(msg)
         }
-        OcrResult(text = text, pages = totalPages, processed = donePages)
+        OcrResult(
+            text = res.text,
+            pages = res.pages,
+            processed = donePages,
+            textLayerPages = res.textLayerPages,
+            ocrPages = res.ocrPages
+        )
     }
 
     fun close() {

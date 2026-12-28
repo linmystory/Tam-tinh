@@ -6,11 +6,14 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -60,10 +63,20 @@ class TtsEngineManager(
     @Volatile private var activeListenerInstalled: Boolean = false
     @Volatile private var audioFocusRequest: AudioFocusRequest? = null
     @Volatile private var wakeLock: PowerManager.WakeLock? = null
+    @Volatile private var activeChunks: List<String> = emptyList()
+    @Volatile private var activeChunkIndex: Int = 0
+    @Volatile private var activeRate: Float = 1.0f
+    @Volatile private var activePitch: Float = 1.0f
+    @Volatile private var activeBatchId: Int = 0
+    @Volatile private var pausedByCall: Boolean = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var resumeRunnable: Runnable? = null
+    private var modeListener: AudioManager.OnModeChangedListener? = null
 
     fun init(enginePackage: String? = null) {
         shutdown()
         TtsKeepAliveService.onStopRequested = { stop() }
+        registerAudioModeListener()
         val listener = TextToSpeech.OnInitListener { status ->
             val ok = status == TextToSpeech.SUCCESS
             ready = ok
@@ -91,28 +104,43 @@ class TtsEngineManager(
 
     private fun installProgressListener(engine: TextToSpeech) {
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {}
+            override fun onStart(utteranceId: String?) {
+                val id = utteranceId.orEmpty()
+                if (id.startsWith("tt_") && !id.startsWith("tt_warmup_")) {
+                    val parts = id.split('_')
+                    if (parts.size == 3) {
+                        val b = parts[1].toIntOrNull()
+                        val idx = parts[2].toIntOrNull()
+                        if (b != null && idx != null && b == activeBatchId) {
+                            activeChunkIndex = idx.coerceIn(0, (activeChunks.size - 1).coerceAtLeast(0))
+                        }
+                    }
+                }
+            }
             override fun onDone(utteranceId: String?) {
+                if (pausedByCall) return
                 val id = utteranceId.orEmpty()
                 if (id.isNotEmpty() && id == activeFinalUtteranceId) {
-                    activeFinalUtteranceId = null
+                    clearActivePlaybackState()
                     releaseSessionLocks()
                     onSpeakFinished(id, true)
                 }
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                if (pausedByCall) return
                 val id = utteranceId.orEmpty()
                 if (id.isNotEmpty() && id == activeFinalUtteranceId) {
-                    activeFinalUtteranceId = null
+                    clearActivePlaybackState()
                     releaseSessionLocks()
                     onSpeakFinished(id, false)
                 }
             }
             override fun onError(utteranceId: String?, errorCode: Int) {
+                if (pausedByCall) return
                 val id = utteranceId.orEmpty()
                 if (id.isNotEmpty() && id == activeFinalUtteranceId) {
-                    activeFinalUtteranceId = null
+                    clearActivePlaybackState()
                     releaseSessionLocks()
                     onSpeakFinished(id, false)
                 }
@@ -126,12 +154,29 @@ class TtsEngineManager(
             if (warmup || audioFocusRequest == null) {
                 val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 if (am != null) {
-                    val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                         .setAudioAttributes(speechAudioAttrs)
-                        .setAcceptsDelayedFocusGain(false)
+                        .setWillPauseWhenDucked(false)
+                        .setAcceptsDelayedFocusGain(true)
                         .setOnAudioFocusChangeListener { change ->
-                            if (change == AudioManager.AUDIOFOCUS_LOSS) {
-                                stop()
+                            when (change) {
+                                AudioManager.AUDIOFOCUS_LOSS -> {
+                                    // Không tự ngắt đọc sách/báo khi người dùng chạm màn hình lúc TalkBack đang bật
+                                    val am11y = appCtx.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+                                    val touchExplorationActive = try {
+                                        am11y?.isTouchExplorationEnabled == true
+                                    } catch (_: Throwable) {
+                                        false
+                                    }
+                                    if (!touchExplorationActive) {
+                                        stop()
+                                    }
+                                }
+                                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                                    // Giữ luồng đọc báo/sách hoạt động bình thường khi TalkBack hoặc thông báo ngắn chen vào
+                                }
+                                else -> {}
                             }
                         }
                         .build()
@@ -179,6 +224,109 @@ class TtsEngineManager(
         try {
             TtsKeepAliveService.stop()
         } catch (_: Throwable) {}
+    }
+
+    private fun clearActivePlaybackState() {
+        activeFinalUtteranceId = null
+        activeChunks = emptyList()
+        activeChunkIndex = 0
+        activeBatchId = 0
+        pausedByCall = false
+    }
+
+    private fun isCallAudioMode(mode: Int): Boolean =
+        mode == AudioManager.MODE_RINGTONE ||
+            mode == AudioManager.MODE_IN_CALL ||
+            mode == AudioManager.MODE_IN_COMMUNICATION
+
+    private fun registerAudioModeListener() {
+        try {
+            val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            unregisterAudioModeListener()
+            val listener = AudioManager.OnModeChangedListener { mode ->
+                if (isCallAudioMode(mode)) {
+                    pauseForCall(mode)
+                } else if (mode == AudioManager.MODE_NORMAL) {
+                    scheduleResumeAfterCall()
+                }
+            }
+            am.addOnModeChangedListener(appCtx.mainExecutor, listener)
+            modeListener = listener
+        } catch (t: Throwable) {
+            Log.w(TAG, "Không đăng ký được OnModeChangedListener: ${t.message}")
+        }
+    }
+
+    private fun unregisterAudioModeListener() {
+        resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+        resumeRunnable = null
+        val old = modeListener ?: return
+        modeListener = null
+        try {
+            val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            am?.removeOnModeChangedListener(old)
+        } catch (_: Throwable) {}
+    }
+
+    private fun pauseForCall(mode: Int) {
+        resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+        resumeRunnable = null
+        if (activeFinalUtteranceId == null || activeChunks.isEmpty() || pausedByCall) return
+        pausedByCall = true
+        try { tts?.stop() } catch (_: Throwable) {}
+        releaseSessionLocks()
+        DiagLogger.logNative(appCtx, TAG, "Paused TTS for call (mode=$mode, chunk=$activeChunkIndex/${activeChunks.size})")
+    }
+
+    private fun scheduleResumeAfterCall() {
+        if (!pausedByCall || activeChunks.isEmpty()) return
+        resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+        val r = Runnable {
+            resumeRunnable = null
+            if (!pausedByCall || activeChunks.isEmpty()) return@Runnable
+            val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (am != null && isCallAudioMode(am.mode)) return@Runnable
+            resumeFromPausedState()
+        }
+        resumeRunnable = r
+        mainHandler.postDelayed(r, CALL_RESUME_DELAY_MS)
+    }
+
+    private fun resumeFromPausedState() {
+        val engine = tts ?: run {
+            clearActivePlaybackState()
+            return
+        }
+        if (!ready) {
+            clearActivePlaybackState()
+            return
+        }
+        val remaining = activeChunks
+        val startIdx = activeChunkIndex.coerceIn(0, (remaining.size - 1).coerceAtLeast(0))
+        if (remaining.isEmpty()) {
+            clearActivePlaybackState()
+            return
+        }
+        pausedByCall = false
+        val batchId = seq.incrementAndGet()
+        activeBatchId = batchId
+        val finalUid = "tt_${batchId}_${remaining.lastIndex}"
+        activeFinalUtteranceId = finalUid
+        try {
+            if (!activeListenerInstalled) installProgressListener(engine)
+            acquireSessionLocks(warmup = true)
+            engine.setSpeechRate(activeRate.coerceIn(0.5f, 3.0f))
+            engine.setPitch(activePitch.coerceIn(0.5f, 2.0f))
+            engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
+            for (i in startIdx until remaining.size) {
+                engine.speak(remaining[i], TextToSpeech.QUEUE_ADD, null, "tt_${batchId}_$i")
+            }
+            DiagLogger.logNative(appCtx, TAG, "Resumed TTS after call at chunk=$startIdx/${remaining.size}")
+        } catch (t: Throwable) {
+            clearActivePlaybackState()
+            releaseSessionLocks()
+            DiagLogger.logNative(appCtx, TAG, "resumeFromPausedState failed: ${t.message}")
+        }
     }
 
     /** Gọi lại sau khi AudioExporter xuất tệp để khôi phục listener đọc. */
@@ -378,8 +526,16 @@ class TtsEngineManager(
         val chunks = splitIntoChunks(text, safeMax)
         if (chunks.isEmpty()) return null
 
+        resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+        resumeRunnable = null
         val batchId = seq.incrementAndGet()
         val finalUid = "tt_${batchId}_${chunks.lastIndex}"
+        activeChunks = chunks
+        activeChunkIndex = 0
+        activeRate = rate
+        activePitch = pitch
+        activeBatchId = batchId
+        pausedByCall = false
         activeFinalUtteranceId = finalUid
 
         return try {
@@ -398,7 +554,7 @@ class TtsEngineManager(
             }
             finalUid
         } catch (t: Throwable) {
-            activeFinalUtteranceId = null
+            clearActivePlaybackState()
             releaseSessionLocks()
             DiagLogger.logNative(appCtx, TAG, "speak failed: ${t.message}")
             null
@@ -408,14 +564,17 @@ class TtsEngineManager(
     fun engineInstance(): TextToSpeech? = if (ready) tts else null
 
     fun stop() {
-        activeFinalUtteranceId = null
+        resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+        resumeRunnable = null
+        clearActivePlaybackState()
         try { tts?.stop() } catch (_: Throwable) {}
         releaseSessionLocks()
     }
 
     fun shutdown() {
         ready = false
-        activeFinalUtteranceId = null
+        unregisterAudioModeListener()
+        clearActivePlaybackState()
         activeListenerInstalled = false
         releaseSessionLocks()
         if (TtsKeepAliveService.onStopRequested != null) {
@@ -434,6 +593,7 @@ class TtsEngineManager(
         const val DEFAULT_CHUNK_MAX = 3500
         private const val WARMUP_SILENCE_MS = 250L
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
+        private const val CALL_RESUME_DELAY_MS = 750L
 
         /**
          * Chia văn bản dài thành các đoạn <= maxChunkLen theo ưu tiên:

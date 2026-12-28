@@ -15,7 +15,7 @@ import java.net.URL
 
 data class NewsPaper(
     val name: String,
-    val feeds: Map<Int, String>
+    val feeds: Map<Int, List<String>>
 )
 
 data class NewsItem(
@@ -27,7 +27,7 @@ data class NewsItem(
 )
 
 /**
- * Danh mục 22 báo / 112 nguồn RSS HTTPS thuần Android (nạp từ assets/papers.json).
+ * Danh mục 22 báo / 121 nguồn RSS HTTPS (16 chuyên mục, hỗ trợ nhiều link RSS mỗi báo/mục).
  * Hỗ trợ cập nhật cấu hình động từ GitHub (CronetHttpClient) và lưu cache qua AppStore.
  */
 class NewsCatalog(
@@ -73,16 +73,21 @@ class NewsCatalog(
     suspend fun fetchCategory(paperIndex: Int, categoryIndex: Int): List<NewsItem> = withContext(Dispatchers.IO) {
         val targets = papers.mapIndexedNotNull { idx, p ->
             if (paperIndex >= 0 && idx != paperIndex) null
-            else p.feeds[categoryIndex]?.let { p.name to it }
-        }
+            else p.feeds[categoryIndex]?.map { p.name to it }
+        }.flatten()
         if (targets.isEmpty()) {
             DiagEventTracker.event(appCtx, "news", "No feeds for paper=$paperIndex cat=$categoryIndex")
             return@withContext emptyList()
         }
-        coroutineScope {
+        val merged = coroutineScope {
             targets.map { (name, url) ->
                 async(Dispatchers.IO) { fetchSingleFeed(name, url) }
             }.awaitAll().flatten()
+        }
+        val seen = HashSet<String>(merged.size)
+        merged.filter { item ->
+            val key = item.link.substringBefore('#').trimEnd('/').lowercase()
+            seen.add(key)
         }
     }
 
@@ -184,6 +189,7 @@ class NewsCatalog(
                             }
                             val cleanTitle = DocumentReader.stripHtml(title).trim()
                             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
+                                if (out.size >= 80) break
                                 out.add(
                                     NewsItem(
                                         title = cleanTitle,
@@ -234,13 +240,26 @@ class NewsCatalog(
             val name = pair.optString(0, "").trim()
             val obj = pair.optJSONObject(1) ?: continue
             if (name.isEmpty()) continue
-            val feeds = mutableMapOf<Int, String>()
+            val feeds = mutableMapOf<Int, List<String>>()
             val keys = obj.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
                 val catIdx = k.toIntOrNull() ?: continue
-                val url = obj.optString(k, "").trim()
-                if (url.startsWith("https://", ignoreCase = true)) feeds[catIdx] = url
+                val rawVal = obj.opt(k)
+                val urls = when (rawVal) {
+                    is JSONArray -> buildList {
+                        for (j in 0 until rawVal.length()) {
+                            val u = rawVal.optString(j, "").trim()
+                            if (u.startsWith("https://", ignoreCase = true)) add(u)
+                        }
+                    }.distinct()
+                    is String -> {
+                        val u = rawVal.trim()
+                        if (u.startsWith("https://", ignoreCase = true)) listOf(u) else emptyList()
+                    }
+                    else -> emptyList()
+                }
+                if (urls.isNotEmpty()) feeds[catIdx] = urls
             }
             if (feeds.isNotEmpty()) out.add(NewsPaper(name, feeds))
         }
@@ -252,11 +271,11 @@ class NewsCatalog(
     companion object {
         private const val KEY_PAPERS_JSON = "cached_papers_json"
         val CATEGORY_NAMES = listOf(
-            "Trang chủ", "Mới nhất", "Thời sự", "Thế giới", "Kinh tế", "Pháp luật",
-            "Giáo dục", "Sức khỏe", "Đời sống - Gia đình", "Thể thao", "Giải trí",
-            "Khoa học - Công nghệ", "Xe", "Tâm sự", "Kinh tế - Tài chính",
-            "Chứng khoán", "Bất động sản", "Xã hội", "Tài chính cá nhân",
-            "Văn hóa - Nghệ thuật", "Du lịch", "Chuyện lạ thế giới"
+            "Trang chủ", "Thời sự", "Thế giới", "Kinh tế", "Pháp luật",
+            "Giáo dục", "Sức khỏe", "Tình yêu, Hôn nhân & Gia đình",
+            "Thể thao", "Đời sống", "Công nghệ", "Xe",
+            "Kinh tế - Tài chính", "Chứng khoán", "Bất động sản",
+            "Tài chính cá nhân"
         )
     }
 }

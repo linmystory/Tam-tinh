@@ -28,6 +28,51 @@ object DocumentReader {
     private val MULTI_SPACE_REGEX = Regex("[ \\t\\f\\r]+")
     private val MULTI_NEWLINE_REGEX = Regex("\\n{3,}")
     private val DRM_ALLOWED_REGEX = Regex("obfuscation|pdf/enc#RC")
+    private val VNI_UNICODE_CHECK = Regex("[ạ-ỹưđ]", RegexOption.IGNORE_CASE)
+    private val VNI_PATTERN_CHECK = Regex("[aeouy][ùøûõï]|ñ|ö", RegexOption.IGNORE_CASE)
+    private val BLOCK_END_PUNCT = Regex("[.!?…:]$")
+
+    private val VNI_MAP: Map<String, String> by lazy {
+        val marks = mapOf(
+            "a" to "ùá,øà,ûả,õã,ïạ,êă,éắ,èằ,úẳ,üẵ,ëặ,ââ,áấ,àầ,åẩ,ãẫ,äậ",
+            "e" to "ùé,øè,ûẻ,õẽ,ïẹ,âê,áế,àề,åể,ãễ,äệ",
+            "o" to "ùó,øò,ûỏ,õõ,ïọ,âô,áố,àồ,åổ,ãỗ,äộ",
+            "u" to "ùú,øù,ûủ,õũ,ïụ",
+            "y" to "ùý,øỳ,ûỷ,õỹ",
+            "ô" to "ùớ,øờ,ûở,õỡ,ïợ",
+            "ö" to "ùứ,øừ,ûử,õữ,ïự"
+        )
+        val map = linkedMapOf(
+            "ô" to "ơ", "ö" to "ư", "í" to "í", "ì" to "ì",
+            "æ" to "ỉ", "ó" to "ĩ", "ò" to "ị", "î" to "ỵ", "ñ" to "đ"
+        )
+        for ((base, spec) in marks) {
+            for (pair in spec.split(",")) {
+                if (pair.length >= 2) map[base + pair[0]] = pair[1].toString()
+            }
+        }
+        for ((k, v) in map.toList()) {
+            map[k.uppercase()] = v.uppercase()
+            if (k.length >= 2) {
+                map[k[0].uppercase() + k.substring(1)] = v.uppercase()
+            }
+        }
+        map
+    }
+
+    private val VNI_REGEX: Regex by lazy {
+        Regex(VNI_MAP.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) })
+    }
+
+    private fun isVni(s: String): Boolean {
+        if (s.isEmpty()) return false
+        val uniCount = VNI_UNICODE_CHECK.findAll(s).count()
+        val vniCount = VNI_PATTERN_CHECK.findAll(s).count()
+        return uniCount < s.length / 500.0 && vniCount > s.length / 200.0
+    }
+
+    private fun fromVni(s: String): String =
+        VNI_REGEX.replace(s) { m -> VNI_MAP[m.value] ?: m.value }
 
     fun splitParts(chapters: List<DocPart>): List<DocPart> {
         val result = mutableListOf<DocPart>()
@@ -95,16 +140,39 @@ object DocumentReader {
         return splitParts(docParts)
     }
 
-    fun readPlainText(title: String, raw: String): List<DocPart> =
-        splitByHeadings(title, raw)
+    fun readPlainText(title: String, raw: String): List<DocPart> {
+        val decoded = if (isVni(raw)) fromVni(raw) else raw
+        return splitByHeadings(title, decoded)
+    }
 
     fun readHtmlFile(title: String, raw: String): List<DocPart> =
         splitByHeadings(title, stripHtml(raw))
 
     fun decodeSmartText(bytes: ByteArray): String {
+        if (bytes.size >= 2) {
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            if (b0 == 0xFF && b1 == 0xFE) {
+                return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
+            }
+            if (b0 == 0xFE && b1 == 0xFF) {
+                return String(bytes, Charsets.UTF_16BE).removePrefix("\uFEFF")
+            }
+        }
         val utf8 = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
         val bad = utf8.count { it == '\uFFFD' }
         if (utf8.isNotEmpty() && bad > utf8.length / 500) {
+            // Ưu tiên kiểm tra VNI-Windows trên bảng mã 1-byte Latin-1 / windows-1252
+            // trước khi fallback sang windows-1258 (vì windows-1258 ánh xạ 0xE3->ă, 0xF2/0xEC/0xD2/0xDE->dấu tổ hợp
+            // sẽ làm hỏng chữ VNI như aã->ẫ, ò->ị, ì).
+            val latin = try {
+                String(bytes, java.nio.charset.Charset.forName("windows-1252")).removePrefix("\uFEFF")
+            } catch (_: Throwable) {
+                String(bytes, Charsets.ISO_8859_1).removePrefix("\uFEFF")
+            }
+            if (isVni(latin)) {
+                return latin
+            }
             try {
                 return String(bytes, java.nio.charset.Charset.forName("windows-1258")).removePrefix("\uFEFF")
             } catch (_: Throwable) {
@@ -145,7 +213,7 @@ object DocumentReader {
                     ?: zip.getEntry(java.net.URLDecoder.decode(fullPath, "UTF-8"))
                     ?: return@forEachIndexed
                 val html = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).readText()
-                val text = stripHtml(html)
+                val text = stripHtmlWithSentenceBreaks(html)
                 if (text.length >= 20) {
                     val heading = extractHtmlTitle(html).ifBlank { "Phần ${idx + 1}" }
                     chapters.add(DocPart(heading, text))
@@ -173,7 +241,13 @@ object DocumentReader {
         val coord = OcrCoordinator(context)
         try {
             val res = coord.runUri(uri, onProgress)
-            return splitByHeadings("Tài liệu PDF (OCR)", res.text)
+            val fixedText = if (isVni(res.text)) fromVni(res.text) else res.text
+            val title = when {
+                res.ocrPages == 0 -> "Tài liệu PDF"
+                res.textLayerPages == 0 -> "Tài liệu PDF (OCR)"
+                else -> "Tài liệu PDF (văn bản + OCR)"
+            }
+            return splitByHeadings(title, fixedText)
         } finally {
             coord.close()
         }
@@ -260,6 +334,17 @@ object DocumentReader {
             .replace("&quot;", "\"")
             .replace("&#39;", "'")
         return cleanWhitespace(noTags)
+    }
+
+    private fun stripHtmlWithSentenceBreaks(html: String): String {
+        val raw = stripHtml(html)
+        if (raw.isEmpty()) return raw
+        return raw.split('\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n") { line ->
+                if (BLOCK_END_PUNCT.containsMatchIn(line)) line else "$line."
+            }
     }
 
     private fun cleanWhitespace(text: String): String {

@@ -221,5 +221,1646 @@
     "sat": "Trục đo lệch tâm 4,5°–6° (Sát tuyến) — khí bắt đầu lẫn sang sơn bên cạnh, nếu xây mới nên chỉnh nhẹ vào gần tâm sơn.",
     "tieu": "Phạm Tiểu Không Vong (sát ranh 2 sơn cùng một quái) — theo La Kinh Thấu Giải, khí dễ tạp loạn; nên kiểm chứng lại bằng la kinh chuyên dụng đo 3 điểm mặt tiền.",
     "dai": "Phạm Đại Không Vong (sát ranh giữa 2 quái khác nhau) — cổ thư kiêng nhất khi lập trục nhà mới vì khí hai quái xung lẫn. Không nên chỉ dựa vào la bàn điện thoại; hãy đo lại bằng la kinh thật."
-  }
+  },
+  "laKinh36Layers": [
+    {
+      "layer": 1,
+      "name": "Tiên Thiên Bát Quái",
+      "group": "Thể & Dụng (1–2)",
+      "usage": "Thể của cả la kinh",
+      "detail": "Càn Nam, Khôn Bắc, Ly Đông, Khảm Tây ở 4 chính phương (Dương); Chấn, Tốn, Cấn, Đoài ở 4 góc Tứ Duy (Âm), biểu thị âm dương nguyên thủy."
+    },
+    {
+      "layer": 2,
+      "name": "Lạc Thư biến Hậu Thiên Bát Quái",
+      "group": "Thể & Dụng (1–2)",
+      "usage": "Dụng của 24 sơn",
+      "detail": "Khảm 1, Khôn 2, Chấn 3, Tốn 4, Trung 5, Càn 6, Đoài 7, Cấn 8, Ly 9 — nền tảng phối phương vị và vận hành khí hậu thiên."
+    },
+    {
+      "layer": 3,
+      "name": "Bát Sát Hoàng Tuyền",
+      "group": "Tránh sát lập hướng (3–4)",
+      "usage": "Tránh sát khi lập hướng",
+      "detail": "8 phương sát theo Bát Quái nạp giáp (Khảm long Bính, Ly long Nhâm, Chấn long Canh, Đoài long Đinh, Tốn long Tân, Càn long Giáp, Cấn long Dần, Khôn long Mão) cần kiêng phạm khi lập hướng hoặc thủy đến."
+    },
+    {
+      "layer": 4,
+      "name": "Bát Lộ Tứ Lộ Hoàng Tuyền",
+      "group": "Tránh sát lập hướng (3–4)",
+      "usage": "Kiêng thủy khẩu hoàng tuyền",
+      "detail": "Phép xem dòng nước thoát (Thủy khẩu) phạm cung Hoàng Tuyền: Canh Đinh Khôn thượng thị Hoàng Tuyền, Ất Bính tu phòng Tốn thủy tiên, Giáp Quý hướng trung ưu kiến Cấn, Tân Nhâm thủy lộ phạ đương Càn."
+    },
+    {
+      "layer": 5,
+      "name": "Cửu Tinh",
+      "group": "Cách long lập hướng (5–6)",
+      "usage": "Phân định sinh vượng tinh diệu",
+      "detail": "Chín sao Bắc Đẩu phối với cửu cung/Tam Hợp để nhận biết long khí lành dữ."
+    },
+    {
+      "layer": 6,
+      "name": "Địa Bàn Chính Châm (24 sơn)",
+      "group": "Cách long lập hướng (5–6)",
+      "usage": "Cách long, lập hướng nhà & mộ",
+      "detail": "Xương sống của La Kinh Tam Hợp (0° chuẩn): 8 Thiên Can (bỏ Mậu Kỷ), 12 Địa Chi, 4 Duy (Càn, Khôn, Cấn, Tốn), mỗi sơn 15°."
+    },
+    {
+      "layer": 7,
+      "name": "Âm Dương Long (Định sơn âm dương)",
+      "group": "Xét long nhập thủ (7–11)",
+      "usage": "Phân biệt âm dương long mạch",
+      "detail": "Chia 24 sơn thành Dương sơn và Âm sơn (kết hợp Tam Nguyên Long: Địa, Thiên, Nhân) để định tịnh âm tịnh dương."
+    },
+    {
+      "layer": 8,
+      "name": "Chính Ngũ Hành",
+      "group": "Xét long nhập thủ (7–11)",
+      "usage": "Xét ngũ hành sinh khắc của phương vị",
+      "detail": "Bát quái, 24 sơn quy về Kim, Mộc, Thủy, Hỏa, Thổ chính thể để xét sinh vượng tiết khắc."
+    },
+    {
+      "layer": 9,
+      "name": "Kiếp Sát",
+      "group": "Xét long nhập thủ (7–11)",
+      "usage": "Kiêng phương kiếp sát",
+      "detail": "Theo tam hợp cục (Thân Tý Thìn sát Tỵ, Dần Ngọ Tuất sát Hợi, Tỵ Dậu Sửu sát Dần, Hợi Mão Mùi sát Thân) dùng tránh sát khi lập sơn hướng."
+    },
+    {
+      "layer": 10,
+      "name": "Xuyên Sơn Thất Thập Nhị Long",
+      "group": "Xét long nhập thủ (7–11)",
+      "usage": "Đo long mạch xuyên núi nhập thủ",
+      "detail": "72 long vị (24 sơn × 3 vị, mỗi long 5°): gồm 60 Can Chi (lấy địa chi làm chính/phụ) và 12 ô Đại/Chính Không Vong cần tránh."
+    },
+    {
+      "layer": 11,
+      "name": "Xuyên Sơn Bản Quái",
+      "group": "Xét long nhập thủ (7–11)",
+      "usage": "Phối quẻ cho 72 long xuyên sơn",
+      "detail": "Gắn quẻ dịch bản vị cho từng long trong 72 long xuyên sơn để kiểm tra tính thuần khiết của long mạch."
+    },
+    {
+      "layer": 12,
+      "name": "Nhân Bàn Trung Châm (24 sơn)",
+      "group": "Tiêu sa phân phòng (12)",
+      "usage": "Tiêu sa, xét hình thế & phân phòng",
+      "detail": "Lệch nửa sơn (-7,5°) so với Địa Bàn Chính Châm; chuyên dùng đo núi non, gò đất, nhà cao, vật cản xung quanh (Tiêu Sa)."
+    },
+    {
+      "layer": 13,
+      "name": "Thấu Địa Lục Thập Long",
+      "group": "Thừa khí nhập huyệt (13–17)",
+      "usage": "Thừa khí nhập huyệt / định mạch đất",
+      "detail": "60 Can Chi theo Nạp Âm (2,5°/nhịp trong mỗi sơn) xét sinh vượng khí, Châu Bảo, Hỏa Khanh, Sai Thác khi hạ huyệt hoặc đặt tâm trạch."
+    },
+    {
+      "layer": 14,
+      "name": "Thấu Địa Kỳ Môn",
+      "group": "Thừa khí nhập huyệt (13–17)",
+      "usage": "Kiểm tra khí môn theo 60 long",
+      "detail": "Phối Kỳ Môn / Tứ Cát vào 60 long Thấu Địa để lọc bỏ tuyến khí hung."
+    },
+    {
+      "layer": 15,
+      "name": "Thấu Địa Quái",
+      "group": "Thừa khí nhập huyệt (13–17)",
+      "usage": "Định quẻ cho mạch thấu địa",
+      "detail": "Phối bát quái / 64 quẻ cho 60 long Thấu Địa để xét quẻ sinh vượng hay suy tử."
+    },
+    {
+      "layer": 16,
+      "name": "Lục Thập Long phối Nhị Thập Bát Tú",
+      "group": "Thừa khí nhập huyệt (13–17)",
+      "usage": "Soi tinh tú ứng vào 60 long",
+      "detail": "Kết nối 60 long dưới đất với 28 tú trên trời để thẩm định thiên địa giao cảm."
+    },
+    {
+      "layer": 17,
+      "name": "Tứ Cát Ngũ Thân (Thấu Địa)",
+      "group": "Thừa khí nhập huyệt (13–17)",
+      "usage": "Xét lục thân sinh khắc tại huyệt",
+      "detail": "Định Tứ Cát và Ngũ Thân theo nạp âm ngũ hành để chọn tuyến bổ trợ gia đạo."
+    },
+    {
+      "layer": 18,
+      "name": "Thiên Bàn Phùng Châm (24 sơn)",
+      "group": "Nạp thủy thu thủy (18)",
+      "usage": "Nạp thủy, thu thủy, xét đường nước",
+      "detail": "Lệch nửa sơn (+7,5°) so với Địa Bàn Chính Châm; chuyên dùng đo hướng dòng nước đến/đi và lối đường dẫn khí."
+    },
+    {
+      "layer": 19,
+      "name": "Nhị Bách Tứ Thập Phân (240 phân)",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Chia nhỏ vòng tròn 360° (1,5°/phân)",
+      "detail": "Mỗi sơn 15° chia làm 10 phần (24 × 10 = 240 phân) để lấy tuyến chuẩn xác khi hạ la kinh."
+    },
+    {
+      "layer": 20,
+      "name": "Phân Kim Địa Bàn (120 Phân Kim)",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Chốt tuyến tọa hướng chính (3°/phân)",
+      "detail": "24 sơn × 5 phân = 120 Phân Kim. Ưu tiên Bính/Đinh (Vượng) và Canh/Tân (Tướng) có khuyên đỏ; tránh Giáp/Ất (Cô), Nhâm/Quý (Hư), Mậu/Kỷ (Sát diệu)."
+    },
+    {
+      "layer": 21,
+      "name": "Phân Kim Thiên Bàn",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Đối chiếu phân kim nạp thủy",
+      "detail": "120 Phân Kim đặt lệch +7,5° theo Thiên Bàn Phùng Châm để kiểm tra thủy khẩu."
+    },
+    {
+      "layer": 22,
+      "name": "Vượng Tướng Cô Hư (Phân Kim)",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Chú ký Cát/Hung từng phân kim",
+      "detail": "Đánh dấu khuyên đỏ (Vượng, Tướng), chấm đen (Cô, Hư) và chữ Thoa × (Quy Giáp / Sát diệu) giúp thầy phong thủy nhận diện nhanh."
+    },
+    {
+      "layer": 23,
+      "name": "Quy Tàng (Phân Kim)",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Kiểm tra khí quy tàng của phân kim",
+      "detail": "Xét thế ẩn tàng, tụ khí của tuyến 120 phân kim khi lấy tọa hướng."
+    },
+    {
+      "layer": 24,
+      "name": "Nạp Âm Ngũ Hành (Phân Kim)",
+      "group": "Phân kim tọa huyệt (19–24)",
+      "usage": "Xét sinh khắc ngũ hành nạp âm phân kim",
+      "detail": "Phối ngũ hành nạp âm lục thập hoa giáp vào từng phân kim để phối hợp mệnh chủ và long sơn."
+    },
+    {
+      "layer": 25,
+      "name": "Phân Dã (Nhị Thập Bát Tú phân dã)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Ứng thiên văn với châu quận mặt đất",
+      "detail": "Phép cổ phân chia địa vực ứng với 12 thứ tinh và 28 tú trên bầu trời."
+    },
+    {
+      "layer": 26,
+      "name": "Nhị Thập Tứ Khí (24 Tiết khí)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Định lịch tiết khí & chọn ngày",
+      "detail": "24 tiết khí vòng tròn 360° (15° mỗi tiết) từ Đông Chí, Tiểu Hàn... đến Đại Tuyết, dùng nghênh Thái Dương đáo sơn."
+    },
+    {
+      "layer": 27,
+      "name": "Thập Nhị Tướng (12 Nguyệt tướng)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Xét mặt trời đóng cung theo tháng",
+      "detail": "Đăng Minh (Hợi), Hà Khôi (Tuất), Tòng Khôi (Dậu)... ứng 12 tháng âm để chọn ngày giờ."
+    },
+    {
+      "layer": 28,
+      "name": "Thập Nhị Thần (12 Thứ tinh)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "12 cung hoàng đạo phương Đông",
+      "detail": "Tinh Kỷ, Huyền Hiêu, Tưu Tư (Tần Tí), Giáng Lâu, Đại Lương, Thực Trầm, Thuần Thủ, Thuần Hỏa, Thuần Vĩ, Thọ Tinh, Đại Hỏa, Tích Mộc."
+    },
+    {
+      "layer": 29,
+      "name": "Cung Xá (12 Cung)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Đối chiếu cung vị thiên văn",
+      "detail": "Phối hợp vị trí cung Tưu Tư / Tần Tí và các cung mặt trời vận hành."
+    },
+    {
+      "layer": 30,
+      "name": "Thiên Tinh",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Lý khí tinh tú ứng sơn hướng",
+      "detail": "Dùng phép Thiên Tinh (Ngũ hành, Cửu tinh) kiểm tra cát hung các phương vị trọng yếu."
+    },
+    {
+      "layer": 31,
+      "name": "Hồn Thiên (Hỗn Thiên Lục Giáp)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Tra cứu Thiên Can Địa Chi nạp giáp",
+      "detail": "Phối 60 hoa giáp nạp vào bát quái để chọn ngày giờ hóa giải và nghênh khí."
+    },
+    {
+      "layer": 32,
+      "name": "Bình Phân Lục Thập Long (60 Long Thiên Bàn)",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Chia đều 60 long trên vòng 360°",
+      "detail": "Mỗi long chiếm đúng 6° trên vòng tròn (60 × 6° = 360°), dùng hỗ trợ trạch nhật và nạp âm."
+    },
+    {
+      "layer": 33,
+      "name": "Thái Dương Đáo Sơn / Đáo Hướng",
+      "group": "Chọn ngày & Nghênh Thái Dương (25–33)",
+      "usage": "Chọn ngày giờ mặt trời chiếu sơn hướng",
+      "detail": "Kết hợp 24 tiết khí và 12 nguyệt tướng để định thời điểm Tam Cát / Thái Dương đáo sơn trấn áp hung sát."
+    },
+    {
+      "layer": 34,
+      "name": "Nhị Thập Bát Tú Độ Số (Khai Hy độ số)",
+      "group": "Kiểm sai lệch & Ai tinh (34–36)",
+      "usage": "Đo độ số chính xác của 28 sao",
+      "detail": "Phân bổ 360° (hoặc 365,25° cổ độ) cho 28 chòm sao từ Giác đến Chẩn để kiểm tra giới hạn."
+    },
+    {
+      "layer": 35,
+      "name": "Định Sai Thác Không Vong",
+      "group": "Kiểm sai lệch & Ai tinh (34–36)",
+      "usage": "Phát hiện tuyến sai thác / không vong",
+      "detail": "Soi các ranh giới giữa hai tú, hai sơn, hai quái để tránh rơi vào Sai Thác và Đại Không Vong."
+    },
+    {
+      "layer": 36,
+      "name": "Nhị Thập Bát Tú phối Nhị Thập Tứ Sơn",
+      "group": "Kiểm sai lệch & Ai tinh (34–36)",
+      "usage": "Phép Ai Tinh, chọn Chủ/Khách",
+      "detail": "Vòng ngoài cùng của La Kinh Thấu Giải: phối 28 tú với 24 sơn và Nhân bàn Trung châm, lấy sao sơn tọa làm Chủ, sơn hướng làm Khách."
+    }
+  ],
+  "thauDia60Long": [
+    {
+      "index": 1,
+      "name": "Giáp Tý",
+      "napAm": "Hải Trung Kim",
+      "element": "Kim",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 2,
+      "name": "Ất Sửu",
+      "napAm": "Hải Trung Kim",
+      "element": "Kim",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 3,
+      "name": "Bính Dần",
+      "napAm": "Lư Trung Hỏa",
+      "element": "Hỏa",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 4,
+      "name": "Đinh Mão",
+      "napAm": "Lư Trung Hỏa",
+      "element": "Hỏa",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 5,
+      "name": "Mậu Thìn",
+      "napAm": "Đại Lâm Mộc",
+      "element": "Mộc",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 6,
+      "name": "Kỷ Tỵ",
+      "napAm": "Đại Lâm Mộc",
+      "element": "Mộc",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 7,
+      "name": "Canh Ngọ",
+      "napAm": "Lộ Bàng Thổ",
+      "element": "Thổ",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 8,
+      "name": "Tân Mùi",
+      "napAm": "Lộ Bàng Thổ",
+      "element": "Thổ",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 9,
+      "name": "Nhâm Thân",
+      "napAm": "Kiếm Phong Kim",
+      "element": "Kim",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 10,
+      "name": "Quý Dậu",
+      "napAm": "Kiếm Phong Kim",
+      "element": "Kim",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 11,
+      "name": "Giáp Tuất",
+      "napAm": "Sơn Đầu Hỏa",
+      "element": "Hỏa",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 12,
+      "name": "Ất Hợi",
+      "napAm": "Sơn Đầu Hỏa",
+      "element": "Hỏa",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 13,
+      "name": "Bính Tý",
+      "napAm": "Giản Hạ Thủy",
+      "element": "Thủy",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 14,
+      "name": "Đinh Sửu",
+      "napAm": "Giản Hạ Thủy",
+      "element": "Thủy",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 15,
+      "name": "Mậu Dần",
+      "napAm": "Thành Đầu Thổ",
+      "element": "Thổ",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 16,
+      "name": "Kỷ Mão",
+      "napAm": "Thành Đầu Thổ",
+      "element": "Thổ",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 17,
+      "name": "Canh Thìn",
+      "napAm": "Bạch Lạp Kim",
+      "element": "Kim",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 18,
+      "name": "Tân Tỵ",
+      "napAm": "Bạch Lạp Kim",
+      "element": "Kim",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 19,
+      "name": "Nhâm Ngọ",
+      "napAm": "Dương Liễu Mộc",
+      "element": "Mộc",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 20,
+      "name": "Quý Mùi",
+      "napAm": "Dương Liễu Mộc",
+      "element": "Mộc",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 21,
+      "name": "Giáp Thân",
+      "napAm": "Tuyền Trung Thủy",
+      "element": "Thủy",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 22,
+      "name": "Ất Dậu",
+      "napAm": "Tuyền Trung Thủy",
+      "element": "Thủy",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 23,
+      "name": "Bính Tuất",
+      "napAm": "Ốc Thượng Thổ",
+      "element": "Thổ",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 24,
+      "name": "Đinh Hợi",
+      "napAm": "Ốc Thượng Thổ",
+      "element": "Thổ",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 25,
+      "name": "Mậu Tý",
+      "napAm": "Tích Lịch Hỏa",
+      "element": "Hỏa",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 26,
+      "name": "Kỷ Sửu",
+      "napAm": "Tích Lịch Hỏa",
+      "element": "Hỏa",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 27,
+      "name": "Canh Dần",
+      "napAm": "Tùng Bách Mộc",
+      "element": "Mộc",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 28,
+      "name": "Tân Mão",
+      "napAm": "Tùng Bách Mộc",
+      "element": "Mộc",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 29,
+      "name": "Nhâm Thìn",
+      "napAm": "Trường Lưu Thủy",
+      "element": "Thủy",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 30,
+      "name": "Quý Tỵ",
+      "napAm": "Trường Lưu Thủy",
+      "element": "Thủy",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 31,
+      "name": "Giáp Ngọ",
+      "napAm": "Sa Trung Kim",
+      "element": "Kim",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 32,
+      "name": "Ất Mùi",
+      "napAm": "Sa Trung Kim",
+      "element": "Kim",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 33,
+      "name": "Bính Thân",
+      "napAm": "Sơn Hạ Hỏa",
+      "element": "Hỏa",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 34,
+      "name": "Đinh Dậu",
+      "napAm": "Sơn Hạ Hỏa",
+      "element": "Hỏa",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 35,
+      "name": "Mậu Tuất",
+      "napAm": "Bình Địa Mộc",
+      "element": "Mộc",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 36,
+      "name": "Kỷ Hợi",
+      "napAm": "Bình Địa Mộc",
+      "element": "Mộc",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 37,
+      "name": "Canh Tý",
+      "napAm": "Bích Thượng Thổ",
+      "element": "Thổ",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 38,
+      "name": "Tân Sửu",
+      "napAm": "Bích Thượng Thổ",
+      "element": "Thổ",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 39,
+      "name": "Nhâm Dần",
+      "napAm": "Kim Bạch Kim",
+      "element": "Kim",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 40,
+      "name": "Quý Mão",
+      "napAm": "Kim Bạch Kim",
+      "element": "Kim",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 41,
+      "name": "Giáp Thìn",
+      "napAm": "Phú Đăng Hỏa",
+      "element": "Hỏa",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 42,
+      "name": "Ất Tỵ",
+      "napAm": "Phú Đăng Hỏa",
+      "element": "Hỏa",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 43,
+      "name": "Bính Ngọ",
+      "napAm": "Thiên Hà Thủy",
+      "element": "Thủy",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 44,
+      "name": "Đinh Mùi",
+      "napAm": "Thiên Hà Thủy",
+      "element": "Thủy",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 45,
+      "name": "Mậu Thân",
+      "napAm": "Đại Trạch Thổ",
+      "element": "Thổ",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 46,
+      "name": "Kỷ Dậu",
+      "napAm": "Đại Trạch Thổ",
+      "element": "Thổ",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 47,
+      "name": "Canh Tuất",
+      "napAm": "Thoa Xuyến Kim",
+      "element": "Kim",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 48,
+      "name": "Tân Hợi",
+      "napAm": "Thoa Xuyến Kim",
+      "element": "Kim",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 49,
+      "name": "Nhâm Tý",
+      "napAm": "Tang Đố Mộc",
+      "element": "Mộc",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 50,
+      "name": "Quý Sửu",
+      "napAm": "Tang Đố Mộc",
+      "element": "Mộc",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 51,
+      "name": "Giáp Dần",
+      "napAm": "Đại Khê Thủy",
+      "element": "Thủy",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 52,
+      "name": "Ất Mão",
+      "napAm": "Đại Khê Thủy",
+      "element": "Thủy",
+      "status": "Cô (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 53,
+      "name": "Bính Thìn",
+      "napAm": "Sa Trung Thổ",
+      "element": "Thổ",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 54,
+      "name": "Đinh Tỵ",
+      "napAm": "Sa Trung Thổ",
+      "element": "Thổ",
+      "status": "Vượng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 55,
+      "name": "Mậu Ngọ",
+      "napAm": "Thiên Thượng Hỏa",
+      "element": "Hỏa",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 56,
+      "name": "Kỷ Mùi",
+      "napAm": "Thiên Thượng Hỏa",
+      "element": "Hỏa",
+      "status": "Sát diệu / Hỏa Khanh (Cần tránh)",
+      "isGood": false
+    },
+    {
+      "index": 57,
+      "name": "Canh Thân",
+      "napAm": "Thạch Lựu Mộc",
+      "element": "Mộc",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 58,
+      "name": "Tân Dậu",
+      "napAm": "Thạch Lựu Mộc",
+      "element": "Mộc",
+      "status": "Tướng (Châu Bảo thuận tuyến)",
+      "isGood": true
+    },
+    {
+      "index": 59,
+      "name": "Nhâm Tuất",
+      "napAm": "Đại Hải Thủy",
+      "element": "Thủy",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    },
+    {
+      "index": 60,
+      "name": "Quý Hợi",
+      "napAm": "Đại Hải Thủy",
+      "element": "Thủy",
+      "status": "Hư (Tránh phạm Cô Hư)",
+      "isGood": false
+    }
+  ],
+  "xuyenSon72Long": [
+    {
+      "index": 1,
+      "mountain": "Tý",
+      "rangeDeg": "352.5°–357.5°",
+      "label": "Giáp Tý",
+      "napAm": "Hải Trung Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 1/60 thuộc sơn Tý — hành Kim."
+    },
+    {
+      "index": 2,
+      "mountain": "Tý",
+      "rangeDeg": "357.5°–2.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Tý — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 3,
+      "mountain": "Tý",
+      "rangeDeg": "2.5°–7.5°",
+      "label": "Ất Sửu",
+      "napAm": "Hải Trung Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 2/60 thuộc sơn Tý — hành Kim."
+    },
+    {
+      "index": 4,
+      "mountain": "Quý",
+      "rangeDeg": "7.5°–12.5°",
+      "label": "Bính Dần",
+      "napAm": "Lư Trung Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 3/60 thuộc sơn Quý — hành Hỏa."
+    },
+    {
+      "index": 5,
+      "mountain": "Quý",
+      "rangeDeg": "12.5°–17.5°",
+      "label": "Đinh Mão",
+      "napAm": "Lư Trung Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 4/60 thuộc sơn Quý — hành Hỏa."
+    },
+    {
+      "index": 6,
+      "mountain": "Quý",
+      "rangeDeg": "17.5°–22.5°",
+      "label": "Mậu Thìn",
+      "napAm": "Đại Lâm Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 5/60 thuộc sơn Quý — hành Mộc."
+    },
+    {
+      "index": 7,
+      "mountain": "Sửu",
+      "rangeDeg": "22.5°–27.5°",
+      "label": "Kỷ Tỵ",
+      "napAm": "Đại Lâm Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 6/60 thuộc sơn Sửu — hành Mộc."
+    },
+    {
+      "index": 8,
+      "mountain": "Sửu",
+      "rangeDeg": "27.5°–32.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Sửu — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 9,
+      "mountain": "Sửu",
+      "rangeDeg": "32.5°–37.5°",
+      "label": "Canh Ngọ",
+      "napAm": "Lộ Bàng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 7/60 thuộc sơn Sửu — hành Thổ."
+    },
+    {
+      "index": 10,
+      "mountain": "Cấn",
+      "rangeDeg": "37.5°–42.5°",
+      "label": "Tân Mùi",
+      "napAm": "Lộ Bàng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 8/60 thuộc sơn Cấn — hành Thổ."
+    },
+    {
+      "index": 11,
+      "mountain": "Cấn",
+      "rangeDeg": "42.5°–47.5°",
+      "label": "Nhâm Thân",
+      "napAm": "Kiếm Phong Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 9/60 thuộc sơn Cấn — hành Kim."
+    },
+    {
+      "index": 12,
+      "mountain": "Cấn",
+      "rangeDeg": "47.5°–52.5°",
+      "label": "Quý Dậu",
+      "napAm": "Kiếm Phong Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 10/60 thuộc sơn Cấn — hành Kim."
+    },
+    {
+      "index": 13,
+      "mountain": "Dần",
+      "rangeDeg": "52.5°–57.5°",
+      "label": "Giáp Tuất",
+      "napAm": "Sơn Đầu Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 11/60 thuộc sơn Dần — hành Hỏa."
+    },
+    {
+      "index": 14,
+      "mountain": "Dần",
+      "rangeDeg": "57.5°–62.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Dần — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 15,
+      "mountain": "Dần",
+      "rangeDeg": "62.5°–67.5°",
+      "label": "Ất Hợi",
+      "napAm": "Sơn Đầu Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 12/60 thuộc sơn Dần — hành Hỏa."
+    },
+    {
+      "index": 16,
+      "mountain": "Giáp",
+      "rangeDeg": "67.5°–72.5°",
+      "label": "Bính Tý",
+      "napAm": "Giản Hạ Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 13/60 thuộc sơn Giáp — hành Thủy."
+    },
+    {
+      "index": 17,
+      "mountain": "Giáp",
+      "rangeDeg": "72.5°–77.5°",
+      "label": "Đinh Sửu",
+      "napAm": "Giản Hạ Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 14/60 thuộc sơn Giáp — hành Thủy."
+    },
+    {
+      "index": 18,
+      "mountain": "Giáp",
+      "rangeDeg": "77.5°–82.5°",
+      "label": "Mậu Dần",
+      "napAm": "Thành Đầu Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 15/60 thuộc sơn Giáp — hành Thổ."
+    },
+    {
+      "index": 19,
+      "mountain": "Mão",
+      "rangeDeg": "82.5°–87.5°",
+      "label": "Kỷ Mão",
+      "napAm": "Thành Đầu Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 16/60 thuộc sơn Mão — hành Thổ."
+    },
+    {
+      "index": 20,
+      "mountain": "Mão",
+      "rangeDeg": "87.5°–92.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Mão — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 21,
+      "mountain": "Mão",
+      "rangeDeg": "92.5°–97.5°",
+      "label": "Canh Thìn",
+      "napAm": "Bạch Lạp Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 17/60 thuộc sơn Mão — hành Kim."
+    },
+    {
+      "index": 22,
+      "mountain": "Ất",
+      "rangeDeg": "97.5°–102.5°",
+      "label": "Tân Tỵ",
+      "napAm": "Bạch Lạp Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 18/60 thuộc sơn Ất — hành Kim."
+    },
+    {
+      "index": 23,
+      "mountain": "Ất",
+      "rangeDeg": "102.5°–107.5°",
+      "label": "Nhâm Ngọ",
+      "napAm": "Dương Liễu Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 19/60 thuộc sơn Ất — hành Mộc."
+    },
+    {
+      "index": 24,
+      "mountain": "Ất",
+      "rangeDeg": "107.5°–112.5°",
+      "label": "Quý Mùi",
+      "napAm": "Dương Liễu Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 20/60 thuộc sơn Ất — hành Mộc."
+    },
+    {
+      "index": 25,
+      "mountain": "Thìn",
+      "rangeDeg": "112.5°–117.5°",
+      "label": "Giáp Thân",
+      "napAm": "Tuyền Trung Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 21/60 thuộc sơn Thìn — hành Thủy."
+    },
+    {
+      "index": 26,
+      "mountain": "Thìn",
+      "rangeDeg": "117.5°–122.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Thìn — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 27,
+      "mountain": "Thìn",
+      "rangeDeg": "122.5°–127.5°",
+      "label": "Ất Dậu",
+      "napAm": "Tuyền Trung Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 22/60 thuộc sơn Thìn — hành Thủy."
+    },
+    {
+      "index": 28,
+      "mountain": "Tốn",
+      "rangeDeg": "127.5°–132.5°",
+      "label": "Bính Tuất",
+      "napAm": "Ốc Thượng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 23/60 thuộc sơn Tốn — hành Thổ."
+    },
+    {
+      "index": 29,
+      "mountain": "Tốn",
+      "rangeDeg": "132.5°–137.5°",
+      "label": "Đinh Hợi",
+      "napAm": "Ốc Thượng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 24/60 thuộc sơn Tốn — hành Thổ."
+    },
+    {
+      "index": 30,
+      "mountain": "Tốn",
+      "rangeDeg": "137.5°–142.5°",
+      "label": "Mậu Tý",
+      "napAm": "Tích Lịch Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 25/60 thuộc sơn Tốn — hành Hỏa."
+    },
+    {
+      "index": 31,
+      "mountain": "Tỵ",
+      "rangeDeg": "142.5°–147.5°",
+      "label": "Kỷ Sửu",
+      "napAm": "Tích Lịch Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 26/60 thuộc sơn Tỵ — hành Hỏa."
+    },
+    {
+      "index": 32,
+      "mountain": "Tỵ",
+      "rangeDeg": "147.5°–152.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Tỵ — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 33,
+      "mountain": "Tỵ",
+      "rangeDeg": "152.5°–157.5°",
+      "label": "Canh Dần",
+      "napAm": "Tùng Bách Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 27/60 thuộc sơn Tỵ — hành Mộc."
+    },
+    {
+      "index": 34,
+      "mountain": "Bính",
+      "rangeDeg": "157.5°–162.5°",
+      "label": "Tân Mão",
+      "napAm": "Tùng Bách Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 28/60 thuộc sơn Bính — hành Mộc."
+    },
+    {
+      "index": 35,
+      "mountain": "Bính",
+      "rangeDeg": "162.5°–167.5°",
+      "label": "Nhâm Thìn",
+      "napAm": "Trường Lưu Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 29/60 thuộc sơn Bính — hành Thủy."
+    },
+    {
+      "index": 36,
+      "mountain": "Bính",
+      "rangeDeg": "167.5°–172.5°",
+      "label": "Quý Tỵ",
+      "napAm": "Trường Lưu Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 30/60 thuộc sơn Bính — hành Thủy."
+    },
+    {
+      "index": 37,
+      "mountain": "Ngọ",
+      "rangeDeg": "172.5°–177.5°",
+      "label": "Giáp Ngọ",
+      "napAm": "Sa Trung Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 31/60 thuộc sơn Ngọ — hành Kim."
+    },
+    {
+      "index": 38,
+      "mountain": "Ngọ",
+      "rangeDeg": "177.5°–182.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Ngọ — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 39,
+      "mountain": "Ngọ",
+      "rangeDeg": "182.5°–187.5°",
+      "label": "Ất Mùi",
+      "napAm": "Sa Trung Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 32/60 thuộc sơn Ngọ — hành Kim."
+    },
+    {
+      "index": 40,
+      "mountain": "Đinh",
+      "rangeDeg": "187.5°–192.5°",
+      "label": "Bính Thân",
+      "napAm": "Sơn Hạ Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 33/60 thuộc sơn Đinh — hành Hỏa."
+    },
+    {
+      "index": 41,
+      "mountain": "Đinh",
+      "rangeDeg": "192.5°–197.5°",
+      "label": "Đinh Dậu",
+      "napAm": "Sơn Hạ Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 34/60 thuộc sơn Đinh — hành Hỏa."
+    },
+    {
+      "index": 42,
+      "mountain": "Đinh",
+      "rangeDeg": "197.5°–202.5°",
+      "label": "Mậu Tuất",
+      "napAm": "Bình Địa Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 35/60 thuộc sơn Đinh — hành Mộc."
+    },
+    {
+      "index": 43,
+      "mountain": "Mùi",
+      "rangeDeg": "202.5°–207.5°",
+      "label": "Kỷ Hợi",
+      "napAm": "Bình Địa Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 36/60 thuộc sơn Mùi — hành Mộc."
+    },
+    {
+      "index": 44,
+      "mountain": "Mùi",
+      "rangeDeg": "207.5°–212.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Mùi — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 45,
+      "mountain": "Mùi",
+      "rangeDeg": "212.5°–217.5°",
+      "label": "Canh Tý",
+      "napAm": "Bích Thượng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 37/60 thuộc sơn Mùi — hành Thổ."
+    },
+    {
+      "index": 46,
+      "mountain": "Khôn",
+      "rangeDeg": "217.5°–222.5°",
+      "label": "Tân Sửu",
+      "napAm": "Bích Thượng Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 38/60 thuộc sơn Khôn — hành Thổ."
+    },
+    {
+      "index": 47,
+      "mountain": "Khôn",
+      "rangeDeg": "222.5°–227.5°",
+      "label": "Nhâm Dần",
+      "napAm": "Kim Bạch Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 39/60 thuộc sơn Khôn — hành Kim."
+    },
+    {
+      "index": 48,
+      "mountain": "Khôn",
+      "rangeDeg": "227.5°–232.5°",
+      "label": "Quý Mão",
+      "napAm": "Kim Bạch Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 40/60 thuộc sơn Khôn — hành Kim."
+    },
+    {
+      "index": 49,
+      "mountain": "Thân",
+      "rangeDeg": "232.5°–237.5°",
+      "label": "Giáp Thìn",
+      "napAm": "Phú Đăng Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 41/60 thuộc sơn Thân — hành Hỏa."
+    },
+    {
+      "index": 50,
+      "mountain": "Thân",
+      "rangeDeg": "237.5°–242.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Thân — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 51,
+      "mountain": "Thân",
+      "rangeDeg": "242.5°–247.5°",
+      "label": "Ất Tỵ",
+      "napAm": "Phú Đăng Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 42/60 thuộc sơn Thân — hành Hỏa."
+    },
+    {
+      "index": 52,
+      "mountain": "Canh",
+      "rangeDeg": "247.5°–252.5°",
+      "label": "Bính Ngọ",
+      "napAm": "Thiên Hà Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 43/60 thuộc sơn Canh — hành Thủy."
+    },
+    {
+      "index": 53,
+      "mountain": "Canh",
+      "rangeDeg": "252.5°–257.5°",
+      "label": "Đinh Mùi",
+      "napAm": "Thiên Hà Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 44/60 thuộc sơn Canh — hành Thủy."
+    },
+    {
+      "index": 54,
+      "mountain": "Canh",
+      "rangeDeg": "257.5°–262.5°",
+      "label": "Mậu Thân",
+      "napAm": "Đại Trạch Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 45/60 thuộc sơn Canh — hành Thổ."
+    },
+    {
+      "index": 55,
+      "mountain": "Dậu",
+      "rangeDeg": "262.5°–267.5°",
+      "label": "Kỷ Dậu",
+      "napAm": "Đại Trạch Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 46/60 thuộc sơn Dậu — hành Thổ."
+    },
+    {
+      "index": 56,
+      "mountain": "Dậu",
+      "rangeDeg": "267.5°–272.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Dậu — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 57,
+      "mountain": "Dậu",
+      "rangeDeg": "272.5°–277.5°",
+      "label": "Canh Tuất",
+      "napAm": "Thoa Xuyến Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 47/60 thuộc sơn Dậu — hành Kim."
+    },
+    {
+      "index": 58,
+      "mountain": "Tân",
+      "rangeDeg": "277.5°–282.5°",
+      "label": "Tân Hợi",
+      "napAm": "Thoa Xuyến Kim (Kim)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 48/60 thuộc sơn Tân — hành Kim."
+    },
+    {
+      "index": 59,
+      "mountain": "Tân",
+      "rangeDeg": "282.5°–287.5°",
+      "label": "Nhâm Tý",
+      "napAm": "Tang Đố Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 49/60 thuộc sơn Tân — hành Mộc."
+    },
+    {
+      "index": 60,
+      "mountain": "Tân",
+      "rangeDeg": "287.5°–292.5°",
+      "label": "Quý Sửu",
+      "napAm": "Tang Đố Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 50/60 thuộc sơn Tân — hành Mộc."
+    },
+    {
+      "index": 61,
+      "mountain": "Tuất",
+      "rangeDeg": "292.5°–297.5°",
+      "label": "Giáp Dần",
+      "napAm": "Đại Khê Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 51/60 thuộc sơn Tuất — hành Thủy."
+    },
+    {
+      "index": 62,
+      "mountain": "Tuất",
+      "rangeDeg": "297.5°–302.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Tuất — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 63,
+      "mountain": "Tuất",
+      "rangeDeg": "302.5°–307.5°",
+      "label": "Ất Mão",
+      "napAm": "Đại Khê Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 52/60 thuộc sơn Tuất — hành Thủy."
+    },
+    {
+      "index": 64,
+      "mountain": "Càn",
+      "rangeDeg": "307.5°–312.5°",
+      "label": "Bính Thìn",
+      "napAm": "Sa Trung Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 53/60 thuộc sơn Càn — hành Thổ."
+    },
+    {
+      "index": 65,
+      "mountain": "Càn",
+      "rangeDeg": "312.5°–317.5°",
+      "label": "Đinh Tỵ",
+      "napAm": "Sa Trung Thổ (Thổ)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 54/60 thuộc sơn Càn — hành Thổ."
+    },
+    {
+      "index": 66,
+      "mountain": "Càn",
+      "rangeDeg": "317.5°–322.5°",
+      "label": "Mậu Ngọ",
+      "napAm": "Thiên Thượng Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 55/60 thuộc sơn Càn — hành Hỏa."
+    },
+    {
+      "index": 67,
+      "mountain": "Hợi",
+      "rangeDeg": "322.5°–327.5°",
+      "label": "Kỷ Mùi",
+      "napAm": "Thiên Thượng Hỏa (Hỏa)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 56/60 thuộc sơn Hợi — hành Hỏa."
+    },
+    {
+      "index": 68,
+      "mountain": "Hợi",
+      "rangeDeg": "327.5°–332.5°",
+      "label": "Không Vong",
+      "napAm": "",
+      "isEmptyVoid": true,
+      "note": "Ô chính Không Vong giữa sơn Hợi — theo La Kinh Thấu Giải tầng 10, mạch đứt khó tụ khí, kiêng phạm."
+    },
+    {
+      "index": 69,
+      "mountain": "Hợi",
+      "rangeDeg": "332.5°–337.5°",
+      "label": "Canh Thân",
+      "napAm": "Thạch Lựu Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 57/60 thuộc sơn Hợi — hành Mộc."
+    },
+    {
+      "index": 70,
+      "mountain": "Nhâm",
+      "rangeDeg": "337.5°–342.5°",
+      "label": "Tân Dậu",
+      "napAm": "Thạch Lựu Mộc (Mộc)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 58/60 thuộc sơn Nhâm — hành Mộc."
+    },
+    {
+      "index": 71,
+      "mountain": "Nhâm",
+      "rangeDeg": "342.5°–347.5°",
+      "label": "Nhâm Tuất",
+      "napAm": "Đại Hải Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 59/60 thuộc sơn Nhâm — hành Thủy."
+    },
+    {
+      "index": 72,
+      "mountain": "Nhâm",
+      "rangeDeg": "347.5°–352.5°",
+      "label": "Quý Hợi",
+      "napAm": "Đại Hải Thủy (Thủy)",
+      "isEmptyVoid": false,
+      "note": "Long thứ 60/60 thuộc sơn Nhâm — hành Thủy."
+    }
+  ],
+  "nhiThapBatTuDeg": [
+    {
+      "index": 1,
+      "name": "Giác",
+      "element": "Mộc",
+      "animal": "Giao",
+      "nature": "Cát",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Khởi đầu vạn sự, cát lợi thi cử, hôn nhân, xây dựng."
+    },
+    {
+      "index": 2,
+      "name": "Cang",
+      "element": "Kim",
+      "animal": "Long",
+      "nature": "Hung",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Dễ hao tán, bất hòa; tránh cưới hỏi, động thổ lớn."
+    },
+    {
+      "index": 3,
+      "name": "Đê",
+      "element": "Thổ",
+      "animal": "Lạc",
+      "nature": "Hung",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Bất lợi khởi công, xuất hành xa; nên giữ tĩnh."
+    },
+    {
+      "index": 4,
+      "name": "Phòng",
+      "element": "Nhật",
+      "animal": "Thố",
+      "nature": "Cát",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Vượng tài lộc, cưới gả, nhập trạch, khai trương."
+    },
+    {
+      "index": 5,
+      "name": "Tâm",
+      "element": "Nguyệt",
+      "animal": "Hồ",
+      "nature": "Hung",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Sao hung, tránh tạo tác, tranh tụng, ký kết lớn."
+    },
+    {
+      "index": 6,
+      "name": "Vĩ",
+      "element": "Hỏa",
+      "animal": "Hổ",
+      "nature": "Cát",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Tốt cho khai trương, cưới hỏi, mở mang sự nghiệp."
+    },
+    {
+      "index": 7,
+      "name": "Cơ",
+      "element": "Thủy",
+      "animal": "Báo",
+      "nature": "Cát",
+      "direction": "Đông (Thanh Long)",
+      "meaning": "Thuận thu tài, làm nhà, tu tạo kho tàng."
+    },
+    {
+      "index": 8,
+      "name": "Đẩu",
+      "element": "Mộc",
+      "animal": "Giải",
+      "nature": "Cát",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Tốt cho dựng nhà, đào ao, cầu tài, cưới gả."
+    },
+    {
+      "index": 9,
+      "name": "Ngưu",
+      "element": "Kim",
+      "animal": "Ngưu",
+      "nature": "Hung",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Nên hoãn xuất hành, hôn nhân, kiện tụng."
+    },
+    {
+      "index": 10,
+      "name": "Nữ",
+      "element": "Thổ",
+      "animal": "Bức",
+      "nature": "Hung",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Kiêng cưới gả, khởi công, mở hàng."
+    },
+    {
+      "index": 11,
+      "name": "Hư",
+      "element": "Nhật",
+      "animal": "Thử",
+      "nature": "Hung",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Khí tán hư hao, kiêng động thổ, giao dịch lớn."
+    },
+    {
+      "index": 12,
+      "name": "Nguy",
+      "element": "Nguyệt",
+      "animal": "Yến",
+      "nature": "Hung",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Dễ gặp trở ngại; nên thận trọng khi đi xa, lập trạch."
+    },
+    {
+      "index": 13,
+      "name": "Thất",
+      "element": "Hỏa",
+      "animal": "Trư",
+      "nature": "Cát",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Cát tinh dựng nhà, nhập trạch, an táng, cầu phúc."
+    },
+    {
+      "index": 14,
+      "name": "Bích",
+      "element": "Thủy",
+      "animal": "Du",
+      "nature": "Cát",
+      "direction": "Bắc (Huyền Vũ)",
+      "meaning": "Rất tốt cho xây dựng, khai trương, cưới hỏi, học hành."
+    },
+    {
+      "index": 15,
+      "name": "Khuê",
+      "element": "Mộc",
+      "animal": "Lang",
+      "nature": "Hung",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Kiêng khởi công, cưới gả, chôn cất; hợp việc nhỏ."
+    },
+    {
+      "index": 16,
+      "name": "Lâu",
+      "element": "Kim",
+      "animal": "Cẩu",
+      "nature": "Cát",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Hòa hợp, cát lợi cưới gả, xuất hành, khai trương."
+    },
+    {
+      "index": 17,
+      "name": "Vị",
+      "element": "Thổ",
+      "animal": "Trĩ",
+      "nature": "Cát",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Tốt cho cầu tài, lập hướng, khai trương, nhập trạch."
+    },
+    {
+      "index": 18,
+      "name": "Mão",
+      "element": "Nhật",
+      "animal": "Kê",
+      "nature": "Hung",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Dễ tranh chấp, hao tài; tránh động thổ, hôn lễ."
+    },
+    {
+      "index": 19,
+      "name": "Tất",
+      "element": "Nguyệt",
+      "animal": "Ô",
+      "nature": "Cát",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Thuận lợi cưới gả, làm nhà, cầu tài, tu tạo."
+    },
+    {
+      "index": 20,
+      "name": "Chủy",
+      "element": "Hỏa",
+      "animal": "Hầu",
+      "nature": "Hung",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Bất lợi tạo tác, chôn cất, xuất hành xa."
+    },
+    {
+      "index": 21,
+      "name": "Sâm",
+      "element": "Thủy",
+      "animal": "Viên",
+      "nature": "Cát",
+      "direction": "Tây (Bạch Hổ)",
+      "meaning": "Tốt cho kinh doanh, cầu danh, dựng nhà, xuất hành."
+    },
+    {
+      "index": 22,
+      "name": "Tỉnh",
+      "element": "Mộc",
+      "animal": "Hãn",
+      "nature": "Cát",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Tốt cho tu tạo, thủy lợi, cầu tài, khai trương."
+    },
+    {
+      "index": 23,
+      "name": "Quỷ",
+      "element": "Kim",
+      "animal": "Dương",
+      "nature": "Hung",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Chỉ hợp tế lễ, giải hạn; kiêng cưới hỏi, nhập trạch."
+    },
+    {
+      "index": 24,
+      "name": "Liễu",
+      "element": "Thổ",
+      "animal": "Chương",
+      "nature": "Hung",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Kiêng khởi công, cưới gả, an táng."
+    },
+    {
+      "index": 25,
+      "name": "Tinh",
+      "element": "Nhật",
+      "animal": "Mã",
+      "nature": "Hung",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Dễ bất ổn, tránh làm nhà, xuất hành đại sự."
+    },
+    {
+      "index": 26,
+      "name": "Trương",
+      "element": "Nguyệt",
+      "animal": "Lộc",
+      "nature": "Cát",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Vượng hỷ sự, khai trương, dựng nhà, cầu phúc."
+    },
+    {
+      "index": 27,
+      "name": "Dực",
+      "element": "Hỏa",
+      "animal": "Xà",
+      "nature": "Hung",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Dễ thị phi, kiêng cưới hỏi, ký kết lớn."
+    },
+    {
+      "index": 28,
+      "name": "Chẩn",
+      "element": "Thủy",
+      "animal": "Dẫn",
+      "nature": "Cát",
+      "direction": "Nam (Chu Tước)",
+      "meaning": "Thuận lợi mua bán, cưới gả, an táng, khởi công."
+    }
+  ],
+  "_laKinhRef": "Đối chiếu theo La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức & bản giảng Vũ Giới - Phong Thủy Liên Hoa)."
 }

@@ -209,7 +209,7 @@ class StoryLibrary(
         val contentStart = startMatch.range.last + 1
         var depth = 1
         var pos = contentStart
-        val tagRe = Regex("(?i)<(/?)div\b[^>]*>")
+        val tagRe = Regex("""(?i)<(/?)div\b[^>]*>""")
         while (depth > 0) {
             val m = tagRe.find(html, pos) ?: return html.substring(contentStart)
             if (m.groupValues[1] == "/") {

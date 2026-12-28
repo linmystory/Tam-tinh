@@ -5,8 +5,11 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import android.view.Display
+import android.view.Surface
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -25,14 +28,21 @@ data class CompassReading(
     val accuracy: Int,
     val posture: String,
     val fieldUt: Double,
-    val source: String
+    val source: String,
+    val biasUt: Double = -1.0,
+    val fieldInterference: Boolean = false
 )
 
 /**
  * Bộ máy la bàn số thuần Android (tách từ CompassPlugin.kt, không phụ thuộc Capacitor).
  * - Không cần quyền GPS/mạng, không rung.
- * - Ưu tiên TYPE_ROTATION_VECTOR; thiếu thì dự phòng TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD.
- * - Tự bù trục khi cầm đứng (remapCoordinateSystem) và phát hiện máy úp mặt.
+ * - Ưu tiên TYPE_ROTATION_VECTOR; thiếu thì dự phòng TYPE_ACCELEROMETER + cảm biến từ trường.
+ * - Nâng cấp v5.2.11:
+ *   + SENSOR_DELAY_GAME kết hợp bộ lọc thông thấp thích ứng (chậm: mượt/đứng im; nhanh: bám sát tức thì).
+ *   + Vùng chết ±1° chống nhảy vặt khi giữ yên máy.
+ *   + Bù xoay trục theo hướng màn hình (DisplayManager.DEFAULT_DISPLAY.rotation) cho cả đặt phẳng & cầm đứng.
+ *   + Ưu tiên TYPE_MAGNETIC_FIELD_UNCALIBRATED để phát hiện sớm nhiễu sắt/nam châm (bias hard-iron),
+ *     tự động dự phòng về TYPE_MAGNETIC_FIELD trên máy không hỗ trợ.
  */
 class CompassEngine(
     context: Context,
@@ -41,8 +51,10 @@ class CompassEngine(
 
     private val appCtx = context.applicationContext
     private var sensorManager: SensorManager? = null
+    private var displayManager: DisplayManager? = null
     private var rotationSensor: Sensor? = null
     private var accelSensor: Sensor? = null
+    private var magnetUncalibSensor: Sensor? = null
     private var magnetSensor: Sensor? = null
 
     private val accelValues = FloatArray(3)
@@ -53,6 +65,7 @@ class CompassEngine(
     private var hasAccel = false
     private var hasMagnet = false
     private var lastFieldUt = -1.0
+    private var lastBiasUt = -1.0
 
     private var running = false
     private var pausedByLifecycle = false
@@ -62,10 +75,12 @@ class CompassEngine(
     private var smoothSin = 0.0
     private var smoothCos = 1.0
     private var hasSmooth = false
+    private var postureBlendFrames = 0
     private var lastEmitDeg = -1
     private var lastEmitPosture = ""
     private var lastEmitAcc = Int.MIN_VALUE
     private var lastEmitField = -999.0
+    private var lastEmitInterference = false
 
     private val ttsLock = Any()
     @Volatile private var shortTts: TextToSpeech? = null
@@ -79,11 +94,23 @@ class CompassEngine(
         return sensorManager
     }
 
+    private fun getDisplayRotation(): Int {
+        return try {
+            if (displayManager == null) {
+                displayManager = appCtx.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+            }
+            displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+        } catch (_: Throwable) {
+            Surface.ROTATION_0
+        }
+    }
+
     fun checkAvailability(): CompassAvailability {
         val sm = ensureManager()
         val hasRot = sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null
-        val hasPair = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null &&
-            sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null
+        val hasMag = sm?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED) != null ||
+            sm?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null
+        val hasPair = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null && hasMag
         return CompassAvailability(
             available = hasRot || hasPair,
             source = when {
@@ -103,7 +130,7 @@ class CompassEngine(
         val ok = registerSensors()
         val source = when {
             rotationSensor != null -> "rotation_vector"
-            accelSensor != null && magnetSensor != null -> "accel_magnet"
+            accelSensor != null && (magnetUncalibSensor != null || magnetSensor != null) -> "accel_magnet"
             else -> "none"
         }
         return if (ok) {
@@ -175,13 +202,16 @@ class CompassEngine(
         hasAccel = false
         hasMagnet = false
         hasSmooth = false
+        postureBlendFrames = 0
         lastFieldUt = -1.0
+        lastBiasUt = -1.0
         lastEmitMs = 0L
         lastPosture = ""
         lastEmitDeg = -1
         lastEmitPosture = ""
         lastEmitAcc = Int.MIN_VALUE
         lastEmitField = -999.0
+        lastEmitInterference = false
     }
 
     private fun ensureShortTts() {
@@ -229,7 +259,11 @@ class CompassEngine(
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        if (sensor?.type == Sensor.TYPE_MAGNETIC_FIELD || sensor?.type == Sensor.TYPE_ROTATION_VECTOR) {
+        val t = sensor?.type ?: return
+        if (t == Sensor.TYPE_MAGNETIC_FIELD ||
+            t == Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED ||
+            t == Sensor.TYPE_ROTATION_VECTOR
+        ) {
             lastAccuracy = accuracy
         }
     }
@@ -238,6 +272,25 @@ class CompassEngine(
         if (!running || event == null) return
         val hasNewOrientation: Boolean
         when (event.sensor.type) {
+            Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> {
+                val ux = event.values[0].toDouble()
+                val uy = event.values[1].toDouble()
+                val uz = event.values[2].toDouble()
+                val bx = if (event.values.size >= 6) event.values[3].toDouble() else 0.0
+                val by = if (event.values.size >= 6) event.values[4].toDouble() else 0.0
+                val bz = if (event.values.size >= 6) event.values[5].toDouble() else 0.0
+                val cx = ux - bx
+                val cy = uy - by
+                val cz = uz - bz
+                magnetValues[0] = cx.toFloat()
+                magnetValues[1] = cy.toFloat()
+                magnetValues[2] = cz.toFloat()
+                hasMagnet = true
+                lastFieldUt = sqrt(cx * cx + cy * cy + cz * cz)
+                lastBiasUt = sqrt(bx * bx + by * by + bz * bz)
+                if (rotationSensor != null || !hasAccel) return
+                hasNewOrientation = SensorManager.getRotationMatrix(rotationMatrix, null, accelValues, magnetValues)
+            }
             Sensor.TYPE_MAGNETIC_FIELD -> {
                 System.arraycopy(event.values, 0, magnetValues, 0, 3)
                 hasMagnet = true
@@ -270,6 +323,7 @@ class CompassEngine(
             "upright" -> abs(zUp) < 0.62f
             else -> abs(zUp) < 0.48f
         }
+        val displayRot = getDisplayRotation()
         when {
             isFaceDown -> {
                 posture = "facedown"
@@ -277,9 +331,15 @@ class CompassEngine(
             }
             isUpright -> {
                 posture = "upright"
+                val axisX = when (displayRot) {
+                    Surface.ROTATION_90 -> SensorManager.AXIS_MINUS_Y
+                    Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X
+                    Surface.ROTATION_270 -> SensorManager.AXIS_Y
+                    else -> SensorManager.AXIS_X
+                }
                 SensorManager.remapCoordinateSystem(
                     rotationMatrix,
-                    SensorManager.AXIS_X,
+                    axisX,
                     SensorManager.AXIS_Z,
                     remappedMatrix
                 )
@@ -287,11 +347,33 @@ class CompassEngine(
             }
             else -> {
                 posture = "flat"
-                activeMatrix = rotationMatrix
+                if (displayRot == Surface.ROTATION_0) {
+                    activeMatrix = rotationMatrix
+                } else {
+                    val (axisX, axisY) = when (displayRot) {
+                        Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                        Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                        Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                        else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+                    }
+                    SensorManager.remapCoordinateSystem(
+                        rotationMatrix,
+                        axisX,
+                        axisY,
+                        remappedMatrix
+                    )
+                    activeMatrix = remappedMatrix
+                }
             }
         }
         if (posture != lastPosture) {
-            hasSmooth = false
+            if (lastPosture == "facedown" || posture == "facedown") {
+                hasSmooth = false
+                postureBlendFrames = 0
+            } else {
+                // Chuyển mượt giữa đặt phẳng và cầm đứng thay vì cắt đứt góc đột ngột
+                postureBlendFrames = POSTURE_BLEND_FRAMES
+            }
             lastPosture = posture
         }
 
@@ -305,8 +387,20 @@ class CompassEngine(
             smoothCos = c
             hasSmooth = true
         } else {
-            smoothSin = smoothSin * (1.0 - ALPHA) + s * ALPHA
-            smoothCos = smoothCos * (1.0 - ALPHA) + c * ALPHA
+            val rawDeg = ((Math.toDegrees(rawRad) + 360.0) % 360.0)
+            val prevDeg = ((Math.toDegrees(atan2(smoothSin, smoothCos)) + 360.0) % 360.0)
+            val deltaDeg = abs(((rawDeg - prevDeg + 540.0) % 360.0) - 180.0)
+            val alpha = when {
+                postureBlendFrames > 0 -> {
+                    postureBlendFrames--
+                    ALPHA_POSTURE_BLEND
+                }
+                deltaDeg < 3.0 -> ALPHA_SLOW
+                deltaDeg < 15.0 -> ALPHA_MEDIUM
+                else -> ALPHA_FAST
+            }
+            smoothSin = smoothSin * (1.0 - alpha) + s * alpha
+            smoothCos = smoothCos * (1.0 - alpha) + c * alpha
         }
 
         val now = System.currentTimeMillis()
@@ -314,23 +408,35 @@ class CompassEngine(
 
         val deg = ((Math.toDegrees(atan2(smoothSin, smoothCos)) + 360.0) % 360.0).roundToInt() % 360
         val fieldRounded = if (lastFieldUt >= 0.0) (lastFieldUt * 10.0).roundToInt() / 10.0 else -1.0
-        val changed = deg != lastEmitDeg || posture != lastEmitPosture ||
-            lastAccuracy != lastEmitAcc || abs(fieldRounded - lastEmitField) >= 0.5
+        val biasRounded = if (lastBiasUt >= 0.0) (lastBiasUt * 10.0).roundToInt() / 10.0 else -1.0
+        val fieldInterference = (fieldRounded >= 0.0 && (fieldRounded < 20.0 || fieldRounded > 65.0)) ||
+            (biasRounded >= BIAS_WARN_UT) ||
+            (lastAccuracy == SensorManager.SENSOR_STATUS_UNRELIABLE && fieldRounded >= 0.0)
+
+        val degDiff = if (lastEmitDeg < 0) 180 else abs(((deg - lastEmitDeg + 540) % 360) - 180)
+        val emitDeg = if (degDiff <= DEADBAND_DEG && lastEmitDeg >= 0) lastEmitDeg else deg
+
+        val changed = emitDeg != lastEmitDeg || posture != lastEmitPosture ||
+            lastAccuracy != lastEmitAcc || abs(fieldRounded - lastEmitField) >= 0.5 ||
+            fieldInterference != lastEmitInterference
         if (!changed && now - lastEmitMs < HEARTBEAT_INTERVAL_MS) return
 
         lastEmitMs = now
-        lastEmitDeg = deg
+        lastEmitDeg = emitDeg
         lastEmitPosture = posture
         lastEmitAcc = lastAccuracy
         lastEmitField = fieldRounded
+        lastEmitInterference = fieldInterference
 
         onReading(
             CompassReading(
-                azimuth = deg,
+                azimuth = emitDeg,
                 accuracy = lastAccuracy,
                 posture = posture,
                 fieldUt = fieldRounded,
-                source = if (rotationSensor != null) "rotation_vector" else "accel_magnet"
+                source = if (rotationSensor != null) "rotation_vector" else "accel_magnet",
+                biasUt = biasRounded,
+                fieldInterference = fieldInterference
             )
         )
     }
@@ -339,14 +445,16 @@ class CompassEngine(
         val sm = ensureManager() ?: return false
         rotationSensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         accelSensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        magnetUncalibSensor = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)
         magnetSensor = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        val activeMag = magnetUncalibSensor ?: magnetSensor
         val started = if (rotationSensor != null) {
-            val okRot = sm.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_UI)
-            if (magnetSensor != null) sm.registerListener(this, magnetSensor, SensorManager.SENSOR_DELAY_UI)
+            val okRot = sm.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME)
+            if (activeMag != null) sm.registerListener(this, activeMag, SensorManager.SENSOR_DELAY_GAME)
             okRot
-        } else if (accelSensor != null && magnetSensor != null) {
-            val okA = sm.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI)
-            val okM = sm.registerListener(this, magnetSensor, SensorManager.SENSOR_DELAY_UI)
+        } else if (accelSensor != null && activeMag != null) {
+            val okA = sm.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_GAME)
+            val okM = sm.registerListener(this, activeMag, SensorManager.SENSOR_DELAY_GAME)
             okA && okM
         } else {
             false
@@ -358,8 +466,14 @@ class CompassEngine(
 
     companion object {
         private const val TAG = "CompassEngine"
-        private const val ALPHA = 0.22
-        private const val EMIT_INTERVAL_MS = 250L
+        private const val ALPHA_SLOW = 0.08
+        private const val ALPHA_MEDIUM = 0.18
+        private const val ALPHA_FAST = 0.40
+        private const val ALPHA_POSTURE_BLEND = 0.32
+        private const val POSTURE_BLEND_FRAMES = 6
+        private const val DEADBAND_DEG = 1
+        private const val BIAS_WARN_UT = 60.0
+        private const val EMIT_INTERVAL_MS = 220L
         private const val HEARTBEAT_INTERVAL_MS = 1200L
     }
 }

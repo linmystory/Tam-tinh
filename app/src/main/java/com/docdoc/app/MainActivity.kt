@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
     private var compassAzimuth by mutableIntStateOf(0)
     private var compassPosture by mutableStateOf("flat")
     private var compassFieldUt by mutableDoubleStateOf(-1.0)
+    private var compassBiasUt by mutableDoubleStateOf(-1.0)
+    private var compassInterference by mutableStateOf(false)
     private var compassRunning by mutableStateOf(false)
     private var speakFinishedSeq by mutableIntStateOf(0)
 
@@ -109,7 +111,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
-        DiagEventTracker.event(this, "app", "Tam Tinh v4.9.6 started")
+        val appVer = try { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } catch (_: Throwable) { "?" }
+        DiagEventTracker.event(this, "app", "Tam Tinh v$appVer started")
 
         store = AppStore(this)
         speechRate = store.getFloat("tts_rate", 1.0f).coerceIn(0.5f, 2.0f)
@@ -143,6 +146,8 @@ class MainActivity : ComponentActivity() {
                 compassAzimuth = reading.azimuth
                 compassPosture = reading.posture
                 compassFieldUt = reading.fieldUt
+                compassBiasUt = reading.biasUt
+                compassInterference = reading.fieldInterference
             }
         }
         val avail = compassEngine.checkAvailability()
@@ -165,6 +170,8 @@ class MainActivity : ComponentActivity() {
                     compassAzimuth = compassAzimuth,
                     compassPosture = compassPosture,
                     compassFieldUt = compassFieldUt,
+                    compassBiasUt = compassBiasUt,
+                    compassInterference = compassInterference,
                     compassRunning = compassRunning,
                     speakFinishedSeq = speakFinishedSeq,
                     speechRate = speechRate,
@@ -238,6 +245,8 @@ private fun TamTinhNativeApp(
     compassAzimuth: Int,
     compassPosture: String,
     compassFieldUt: Double,
+    compassBiasUt: Double,
+    compassInterference: Boolean,
     compassRunning: Boolean,
     speakFinishedSeq: Int,
     speechRate: Float,
@@ -250,6 +259,15 @@ private fun TamTinhNativeApp(
 ) {
     val clickSound = rememberClickSound()
     var currentScreen by remember { mutableStateOf(AppScreen.NEWS) }
+    var lastContentScreen by remember { mutableStateOf(AppScreen.NEWS) }
+    LaunchedEffect(currentScreen) {
+        if (currentScreen != AppScreen.SETTINGS && currentScreen != AppScreen.DIAG) {
+            if (currentScreen != lastContentScreen) {
+                ttsManager.stop()
+                lastContentScreen = currentScreen
+            }
+        }
+    }
     val context = LocalContext.current
     var menuExpanded by remember { mutableStateOf(false) }
     var transportStepSeq by remember { mutableIntStateOf(0) }
@@ -330,35 +348,51 @@ private fun TamTinhNativeApp(
         }
     }
 
+    LaunchedEffect(currentScreen) {
+        val allowed = currentScreen == AppScreen.NEWS ||
+            currentScreen == AppScreen.BOOKS ||
+            currentScreen == AppScreen.TEXT ||
+            currentScreen == AppScreen.WEB
+        if (!allowed) {
+            saveItems = emptyList()
+            showSaveDialog = false
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (currentScreen in primaryTabs) "Tam Tinh" else currentScreen.title) },
                 actions = {
-                    TextButton(
-                        onClick = {
-                            clickSound()
-                            val singleOnlyScreen = currentScreen == AppScreen.NEWS ||
-                                currentScreen == AppScreen.WEB ||
-                                currentScreen == AppScreen.RITUALS
-                            when {
-                                saveItems.isEmpty() -> {
-                                    Toast.makeText(context, "Chưa có nội dung hoặc chương nào để lưu âm thanh.", Toast.LENGTH_SHORT).show()
+                    val saveAudioAllowed = currentScreen == AppScreen.NEWS ||
+                        currentScreen == AppScreen.BOOKS ||
+                        currentScreen == AppScreen.TEXT ||
+                        currentScreen == AppScreen.WEB
+                    if (saveAudioAllowed) {
+                        TextButton(
+                            onClick = {
+                                clickSound()
+                                val singleOnlyScreen = currentScreen == AppScreen.NEWS ||
+                                    currentScreen == AppScreen.WEB
+                                when {
+                                    saveItems.isEmpty() -> {
+                                        Toast.makeText(context, "Chưa có nội dung hoặc chương nào để lưu âm thanh.", Toast.LENGTH_SHORT).show()
+                                    }
+                                    singleOnlyScreen || saveItems.size == 1 -> {
+                                        startExport(listOf(saveItems.first()))
+                                    }
+                                    else -> {
+                                        selectedSaveIdx.clear()
+                                        selectedSaveIdx.addAll(saveItems.indices)
+                                        showSaveDialog = true
+                                    }
                                 }
-                                singleOnlyScreen || saveItems.size == 1 -> {
-                                    startExport(listOf(saveItems.first()))
-                                }
-                                else -> {
-                                    selectedSaveIdx.clear()
-                                    selectedSaveIdx.addAll(saveItems.indices)
-                                    showSaveDialog = true
-                                }
-                            }
-                        },
-                        enabled = !isExporting,
-                        modifier = Modifier.semantics { contentDescription = "Lưu âm thanh" }
-                    ) {
-                        Text(if (isExporting) "Đang lưu..." else "Lưu âm thanh")
+                            },
+                            enabled = !isExporting,
+                            modifier = Modifier.semantics { contentDescription = "Lưu âm thanh" }
+                        ) {
+                            Text(if (isExporting) "Đang lưu..." else "Lưu âm thanh")
+                        }
                     }
                     Box {
                         IconButton(
@@ -514,11 +548,13 @@ private fun TamTinhNativeApp(
                 )
                 AppScreen.COMPASS -> CompassScreen(
                     compassStatus, compassAzimuth, compassPosture, compassFieldUt, compassRunning, onToggleCompass,
-                    ttsManager, speechRate, speechPitch
+                    ttsManager, speechRate, speechPitch,
+                    compassBiasUt = compassBiasUt,
+                    compassInterference = compassInterference
                 )
                 AppScreen.ICHING -> IChingScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
                 AppScreen.TUVI -> TuViScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
-                AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq) { saveItems = it }
+                AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
                 AppScreen.SETTINGS -> SettingsScreen(
                     onlineConfig = onlineConfig,
                     ttsManager = ttsManager,

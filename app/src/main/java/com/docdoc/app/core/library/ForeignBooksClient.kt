@@ -225,9 +225,28 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
     suspend fun fetchChapterText(chapterUrl: String): String {
         val res = http.fetch(chapterUrl)
         if (res.status != 200) throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
-        val body = Regex("(?is)<div[^>]*class=\"[^\"]*chapter-inner[^\"]*\"[^>]*>(.*?)</div>")
-            .find(res.data)?.groupValues?.get(1) ?: res.data
+        val openRe = Regex("""(?is)<div[^>]*class=["'][^"']*chapter-inner[^"']*["'][^>]*>""")
+        val body = extractBalancedDiv(res.data, openRe) ?: res.data
         return DocumentReader.stripHtml(body)
+    }
+
+    private fun extractBalancedDiv(html: String, openRegex: Regex): String? {
+        val startMatch = openRegex.find(html) ?: return null
+        val contentStart = startMatch.range.last + 1
+        var depth = 1
+        var pos = contentStart
+        val tagRe = Regex("""(?i)<(/?)div\b[^>]*>""")
+        while (depth > 0) {
+            val m = tagRe.find(html, pos) ?: return html.substring(contentStart)
+            if (m.groupValues[1] == "/") {
+                depth--
+                if (depth == 0) return html.substring(contentStart, m.range.first)
+            } else {
+                depth++
+            }
+            pos = m.range.last + 1
+        }
+        return null
     }
 
     suspend fun downloadEpub(context: Context, epubUrl: String): File = withContext(Dispatchers.IO) {
