@@ -9,7 +9,8 @@ import java.util.Locale
 
 data class OnlineVoiceOption(
     val id: String,
-    val label: String
+    val label: String,
+    val lang: String = "vi-VN"
 )
 
 /**
@@ -37,6 +38,28 @@ class OnlineTtsConfig(
 
     fun getVoice(provider: String): String = store.getString("online_voice_$provider", "")
 
+    fun setLang(provider: String, lang: String) {
+        val clean = lang.trim().takeIf { it in SUPPORTED_LANGS } ?: "vi-VN"
+        store.putString("online_lang_$provider", clean)
+    }
+
+    fun getLang(provider: String): String =
+        store.getString("online_lang_$provider", "vi-VN").takeIf { it in SUPPORTED_LANGS } ?: "vi-VN"
+
+    fun setActiveMode(mode: String) {
+        store.putString(KEY_ACTIVE_MODE, if (mode == "online") "online" else "offline")
+    }
+
+    fun getActiveMode(): String = store.getString(KEY_ACTIVE_MODE, "offline")
+
+    fun isOnlineActive(): Boolean = getActiveMode() == "online" && buildConfig() != null
+
+    fun setCacheMb(mb: Int) {
+        store.putInt(KEY_CACHE_MB, mb.coerceIn(20, 2000))
+    }
+
+    fun getCacheMb(): Int = store.getInt(KEY_CACHE_MB, 200).coerceIn(20, 2000)
+
     fun setAzureRegion(region: String) {
         store.putString(KEY_AZURE_REGION, region.trim().lowercase(Locale.ROOT).ifEmpty { "southeastasia" })
     }
@@ -59,7 +82,8 @@ class OnlineTtsConfig(
         return plain
     }
 
-    fun buildConfig(): OnlineTts.Config? {
+    fun buildConfig(ignoreMode: Boolean = false): OnlineTts.Config? {
+        if (!ignoreMode && getActiveMode() != "online") return null
         val provider = getProvider()
         if (provider.isBlank()) return null
         val key = getApiKey(provider)
@@ -70,8 +94,8 @@ class OnlineTtsConfig(
             key = key,
             region = getAzureRegion(),
             voice = voice,
-            lang = "vi-VN",
-            cacheMb = store.getInt(KEY_CACHE_MB, 200)
+            lang = getLang(provider),
+            cacheMb = getCacheMb()
         )
     }
 
@@ -94,27 +118,35 @@ class OnlineTtsConfig(
         if (key.isBlank()) throw IllegalArgumentException("Chưa nhập khóa API cho $provider.")
         return when (provider) {
             "google" -> {
-                val res = http.fetch(
-                    url = "https://texttospeech.googleapis.com/v1/voices?languageCode=vi-VN",
-                    headers = mapOf("X-Goog-Api-Key" to key, "Accept" to "application/json")
-                )
-                if (res.status != 200) {
-                    throw IllegalStateException("Không tải được danh sách giọng Google (mã ${res.status}).")
-                }
-                val arr = JSONObject(res.data).optJSONArray("voices") ?: JSONArray()
                 val items = mutableListOf<OnlineVoiceOption>()
-                for (i in 0 until arr.length()) {
-                    val v = arr.optJSONObject(i) ?: continue
-                    val name = v.optString("name", "")
-                    if (name.isBlank()) continue
-                    val gender = when (v.optString("ssmlGender", "")) {
-                        "MALE" -> "nam"
-                        "FEMALE" -> "nữ"
-                        else -> "?"
+                val seen = mutableSetOf<String>()
+                for (code in SUPPORTED_LANGS) {
+                    val res = http.fetch(
+                        url = "https://texttospeech.googleapis.com/v1/voices?languageCode=$code",
+                        headers = mapOf("X-Goog-Api-Key" to key, "Accept" to "application/json")
+                    )
+                    if (res.status != 200) {
+                        if (code == "vi-VN") {
+                            throw IllegalStateException("Không tải được danh sách giọng Google (mã ${res.status}).")
+                        }
+                        continue
                     }
-                    items.add(OnlineVoiceOption(name, "${name.removePrefix("vi-VN-")} ($gender)"))
+                    val arr = JSONObject(res.data).optJSONArray("voices") ?: JSONArray()
+                    for (i in 0 until arr.length()) {
+                        val v = arr.optJSONObject(i) ?: continue
+                        val name = v.optString("name", "")
+                        if (name.isBlank() || !seen.add(name)) continue
+                        val gender = when (v.optString("ssmlGender", "")) {
+                            "MALE" -> "nam"
+                            "FEMALE" -> "nữ"
+                            else -> "?"
+                        }
+                        val langTag = langDisplayTag(code)
+                        val shortName = name.removePrefix("$code-")
+                        items.add(OnlineVoiceOption(name, "[$langTag] $shortName ($gender)", code))
+                    }
                 }
-                items.sortedWith(compareBy({ rankGoogleVoice(it.id) }, { it.id }))
+                items.sortedWith(compareBy({ langRank(it.lang) }, { rankGoogleVoice(it.id) }, { it.id }))
             }
             "azure" -> {
                 val region = getAzureRegion()
@@ -133,7 +165,7 @@ class OnlineTtsConfig(
                 for (i in 0 until arr.length()) {
                     val v = arr.optJSONObject(i) ?: continue
                     val locale = v.optString("Locale", "")
-                    if (!locale.startsWith("vi", ignoreCase = true)) continue
+                    val code = SUPPORTED_LANGS.firstOrNull { it.equals(locale, ignoreCase = true) } ?: continue
                     val shortName = v.optString("ShortName", "")
                     if (shortName.isBlank()) continue
                     val gender = when (v.optString("Gender", "")) {
@@ -141,9 +173,10 @@ class OnlineTtsConfig(
                         "Female" -> "nữ"
                         else -> "?"
                     }
-                    items.add(OnlineVoiceOption(shortName, "${shortName.removePrefix("vi-VN-")} ($gender)"))
+                    val langTag = langDisplayTag(code)
+                    items.add(OnlineVoiceOption(shortName, "[$langTag] ${shortName.removePrefix("$code-")} ($gender)", code))
                 }
-                items.sortedBy { it.id }
+                items.sortedWith(compareBy({ langRank(it.lang) }, { it.id }))
             }
             else -> emptyList()
         }
@@ -161,6 +194,20 @@ class OnlineTtsConfig(
 
     companion object {
         private const val KEY_PROVIDER = "online_provider"
+        private const val KEY_ACTIVE_MODE = "online_active_mode"
+        val SUPPORTED_LANGS = listOf("vi-VN", "en-US", "en-GB")
+        private fun langRank(code: String): Int = when (code) {
+            "vi-VN" -> 0
+            "en-US" -> 1
+            "en-GB" -> 2
+            else -> 3
+        }
+        private fun langDisplayTag(code: String): String = when (code) {
+            "vi-VN" -> "VI"
+            "en-US" -> "US"
+            "en-GB" -> "UK"
+            else -> code
+        }
         private const val KEY_AZURE_REGION = "online_azure_region"
         private const val KEY_CACHE_MB = "online_cache_mb"
         private const val KEY_USAGE_MONTH = "online_usage_month"

@@ -15,6 +15,8 @@ import android.speech.tts.Voice
 import android.util.Log
 import android.view.accessibility.AccessibilityManager
 import java.util.Locale
+import java.io.File
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 data class TtsEngineInfo(
@@ -71,6 +73,10 @@ class TtsEngineManager(
     @Volatile private var activeQueuedUpTo: Int = -1
     private val queueLock = Any()
     @Volatile private var pausedByCall: Boolean = false
+    @Volatile var onlineConfigProvider: (() -> OnlineTts.Config?)? = null
+    private val onlineGen = AtomicInteger(0)
+    private val onlineExecutor = Executors.newSingleThreadExecutor()
+    private val speedPlayer by lazy { SpeedAudioPlayer(speechAudioAttrs) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private var resumeRunnable: Runnable? = null
     private var modeListener: AudioManager.OnModeChangedListener? = null
@@ -579,6 +585,132 @@ class TtsEngineManager(
         pitch: Float = 1.0f,
         warmup: Boolean = true
     ): String? {
+        if (text.isBlank()) return null
+        val onlineCfg = onlineConfigProvider?.invoke()
+        if (onlineCfg != null) {
+            return speakOnline(onlineCfg, text, rate, pitch, warmup)
+        }
+        return speakOffline(text, rate, pitch, warmup)
+    }
+
+    /** Đọc thử trực tiếp bằng cấu hình giọng online cụ thể (dùng trong màn hình Cài đặt). */
+    fun speakOnlineTest(cfg: OnlineTts.Config, text: String, rate: Float = 1.0f, pitch: Float = 1.0f): String? {
+        if (text.isBlank()) return null
+        return speakOnline(cfg, text, rate, pitch, warmup = true)
+    }
+
+    private fun speakOnline(
+        cfg: OnlineTts.Config,
+        text: String,
+        rate: Float,
+        pitch: Float,
+        warmup: Boolean
+    ): String? {
+        stop()
+        val myGen = onlineGen.incrementAndGet()
+        val chunks = splitIntoChunks(text, 1200)
+        if (chunks.isEmpty()) return null
+        val batchId = seq.incrementAndGet()
+        val finalUid = "tt_on_${batchId}_${chunks.lastIndex}"
+        activeChunks = chunks
+        activeChunkIndex = 0
+        activeRate = rate
+        activePitch = pitch
+        activeBatchId = batchId
+        pausedByCall = false
+        activeFinalUtteranceId = finalUid
+        acquireSessionLocks(warmup)
+
+        onlineExecutor.execute {
+            val isCancelled = SpeedAudioPlayer.CancelFlag { onlineGen.get() != myGen || pausedByCall }
+            val tmpFile = File(appCtx.cacheDir, "online_play_${myGen}.wav")
+            var spokeAny = false
+            try {
+                for (i in chunks.indices) {
+                    if (isCancelled.isCancelled) return@execute
+                    activeChunkIndex = i
+                    OnlineTts.synthesizeToWav(cfg, chunks[i], tmpFile)
+                    if (isCancelled.isCancelled) return@execute
+                    val wavBytes = tmpFile.readBytes()
+                    val decoded = decodePcm16Wav(wavBytes) ?: throw java.io.IOException("Định dạng WAV không hợp lệ")
+                    val (pcm, sampleRate, channels) = decoded
+                    speedPlayer.write(pcm, sampleRate, channels, isCancelled)
+                    spokeAny = true
+                }
+                if (!isCancelled.isCancelled) {
+                    speedPlayer.finish(isCancelled)
+                    clearActivePlaybackState()
+                    mainHandler.post {
+                        releaseSessionLocks()
+                        onSpeakFinished(finalUid, true)
+                    }
+                } else {
+                    speedPlayer.release()
+                }
+            } catch (t: Throwable) {
+                speedPlayer.release()
+                if (!isCancelled.isCancelled) {
+                    DiagLogger.logNative(appCtx, TAG, "Online TTS failed (${t.message}), fallback offline")
+                    val remaining = if (spokeAny) chunks.drop(activeChunkIndex).joinToString(" ") else text
+                    mainHandler.post {
+                        if (onlineGen.get() == myGen && !pausedByCall) {
+                            speakOffline(remaining, rate, pitch, warmup = !spokeAny)
+                        }
+                    }
+                }
+            } finally {
+                try { tmpFile.delete() } catch (_: Throwable) {}
+            }
+        }
+        return finalUid
+    }
+
+    private fun decodePcm16Wav(wav: ByteArray): Triple<ShortArray, Int, Int>? {
+        if (wav.size < 44) return null
+        if (String(wav, 0, 4, Charsets.US_ASCII) != "RIFF" || String(wav, 8, 4, Charsets.US_ASCII) != "WAVE") return null
+        var off = 12
+        var sampleRate = 24000
+        var channels = 1
+        var dataStart = -1
+        var dataSize = 0
+        while (off + 8 <= wav.size) {
+            val id = String(wav, off, 4, Charsets.US_ASCII)
+            val sz = ((wav[off + 4].toInt() and 0xFF)) or
+                ((wav[off + 5].toInt() and 0xFF) shl 8) or
+                ((wav[off + 6].toInt() and 0xFF) shl 16) or
+                ((wav[off + 7].toInt() and 0xFF) shl 24)
+            if (id == "fmt " && sz >= 16 && off + 8 + sz <= wav.size) {
+                channels = (wav[off + 10].toInt() and 0xFF) or ((wav[off + 11].toInt() and 0xFF) shl 8)
+                sampleRate = (wav[off + 12].toInt() and 0xFF) or
+                    ((wav[off + 13].toInt() and 0xFF) shl 8) or
+                    ((wav[off + 14].toInt() and 0xFF) shl 16) or
+                    ((wav[off + 15].toInt() and 0xFF) shl 24)
+            } else if (id == "data") {
+                dataStart = off + 8
+                dataSize = sz.coerceAtMost(wav.size - dataStart)
+                break
+            }
+            off += 8 + sz + (sz and 1)
+        }
+        if (dataStart < 0 || dataSize < 2 || channels !in 1..2 || sampleRate <= 0) return null
+        val samples = dataSize / 2
+        val pcm = ShortArray(samples)
+        var p = dataStart
+        for (i in 0 until samples) {
+            val lo = wav[p].toInt() and 0xFF
+            val hi = wav[p + 1].toInt()
+            pcm[i] = ((hi shl 8) or lo).toShort()
+            p += 2
+        }
+        return Triple(pcm, sampleRate, channels)
+    }
+
+    private fun speakOffline(
+        text: String,
+        rate: Float = 1.0f,
+        pitch: Float = 1.0f,
+        warmup: Boolean = true
+    ): String? {
         val engine = tts ?: return null
         if (!ready || text.isBlank()) return null
         val safeMax = try {
@@ -632,6 +764,8 @@ class TtsEngineManager(
     fun engineInstance(): TextToSpeech? = if (ready) tts else null
 
     fun stop() {
+        onlineGen.incrementAndGet()
+        try { speedPlayer.abortAsync() } catch (_: Throwable) {}
         resumeRunnable?.let { mainHandler.removeCallbacks(it) }
         resumeRunnable = null
         clearActivePlaybackState()

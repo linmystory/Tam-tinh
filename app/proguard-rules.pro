@@ -1,9 +1,15 @@
 # Tam Tinh Native — ProGuard / R8 release rules
 
-# Preserve ML Kit Text Recognition & GMS Vision classes
+# Preserve ML Kit Text Recognition & GMS Vision reflective components
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.vision.** { *; }
+-keep class com.google.android.gms.internal.mlkit_** { *; }
+-keep class com.google.android.gms.internal.vision.** { *; }
+-keep class com.google.android.libraries.vision.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-keep class com.google.android.odml.** { *; }
 -dontwarn com.google.mlkit.**
+-dontwarn com.google.android.gms.internal.mlkit_**
 
 # Preserve Cronet API & Play Services Cronet provider
 -keep class org.chromium.net.** { *; }

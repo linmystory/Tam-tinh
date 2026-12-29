@@ -8,6 +8,17 @@ import kotlin.math.abs
  * Nạp nguyên văn dữ liệu phong thủy 24 sơn, Bát Quái & Không Vong
  * từ assets/compass_fengshui.json (khớp 100% www/compass.js).
  */
+data class BatSatHoangTuyenInfo(
+    val toaQuai: String,
+    val toaMountain: String,
+    val huongMountain: String,
+    val batSatWaterWarning: String,
+    val batSatDayWarning: String,
+    val batSatDirectHit: Boolean,
+    val hoangTuyenWarning: String,
+    val diaChiHoangTuyenWarning: String
+)
+
 data class TuTuongLoanDau(
     val frontDir: String,
     val frontDeg: Int,
@@ -130,6 +141,78 @@ object CompassAssets {
                 add("Tầng ${o.optInt("layer")}: ${o.optString("name")} — ${o.optString("usage")}. ${o.optString("detail")}")
             }
         }
+    }
+
+    /**
+     * Tra cứu Bát Sát & Hoàng Tuyền theo nguyên bản La Kinh Luận Giải (tầng 3 & tầng 4).
+     * Bát Sát tính theo Tọa quái; Hoàng Tuyền (Tứ/Bát Lộ & Địa Chi) tính theo Hướng sơn.
+     */
+    fun batSatHoangTuyenForDegree(azimuthDeg: Int): BatSatHoangTuyenInfo {
+        val norm = ((azimuthDeg % 360) + 360) % 360
+        val toaDeg = CompassDirections.toaDegOf(norm)
+        val toaDir = CompassDirections.directionOf(toaDeg)
+        val toaMountain = CompassDirections.mountainOf(toaDeg)
+        val huongMountain = CompassDirections.mountainOf(norm)
+        val quai = toaDir.trigram
+
+        val (batSatTargets, batSatDays) = when (quai) {
+            "Khảm" -> listOf("Thìn", "Tuất") to "Mậu Thìn, Mậu Tuất"
+            "Cấn" -> listOf("Dần") to "Bính Dần"
+            "Chấn" -> listOf("Thân") to "Canh Thân"
+            "Tốn" -> listOf("Dậu") to "Tân Dậu"
+            "Ly" -> listOf("Hợi") to "Kỷ Hợi"
+            "Khôn" -> listOf("Mão") to "Ất Mão"
+            "Đoài" -> listOf("Tỵ") to "Đinh Tỵ"
+            "Càn" -> listOf("Ngọ") to "Nhâm Ngọ"
+            else -> emptyList<String>() to ""
+        }
+        val batSatDirect = huongMountain in batSatTargets
+        val batSatWaterText = if (batSatTargets.isNotEmpty()) {
+            val targetStr = batSatTargets.joinToString(", ")
+            if (batSatDirect) {
+                "Cảnh báo: Tọa $quai hướng $huongMountain đang phạm Bát Sát ($quai long kỵ $targetStr)."
+            } else {
+                "Tọa $quai kỵ hướng hoặc thủy lai từ phương $targetStr."
+            }
+        } else ""
+        val batSatDayText = if (batSatDays.isNotBlank()) {
+            "Ngày/tháng/năm kỵ tu tạo sơn $quai: $batSatDays."
+        } else ""
+
+        val hoangTuyenText = when (huongMountain) {
+            "Canh", "Đinh" -> "Hướng $huongMountain kỵ phương Khôn (mở cửa, phóng thủy, thủy lai)."
+            "Khôn" -> "Hướng Khôn kỵ phương Canh, Đinh (mở cửa, phóng thủy, thủy lai)."
+            "Tốn" -> "Hướng Tốn kỵ phương Ất, Bính (mở cửa, phóng thủy, thủy lai)."
+            "Ất", "Bính" -> "Hướng $huongMountain kỵ phương Tốn (mở cửa, phóng thủy, thủy lai)."
+            "Giáp", "Quý" -> "Hướng $huongMountain kỵ phương Cấn (mở cửa, phóng thủy, thủy lai)."
+            "Cấn" -> "Hướng Cấn kỵ phương Giáp, Quý (mở cửa, phóng thủy, thủy lai)."
+            "Tân", "Nhâm" -> "Hướng $huongMountain kỵ phương Càn (mở cửa, phóng thủy, thủy lai)."
+            "Càn" -> "Hướng Càn kỵ phương Tân, Nhâm (mở cửa, phóng thủy, thủy lai)."
+            else -> "Không thuộc 8 sơn chính của Tứ Lộ Hoàng Tuyền (Canh, Đinh, Khôn, Tốn, Ất, Bính, Giáp, Quý, Cấn, Tân, Nhâm, Càn)."
+        }
+
+        val diaChiHits = buildList {
+            if (huongMountain in setOf("Mão", "Thìn", "Tỵ", "Ngọ")) add("Tốn")
+            if (huongMountain in setOf("Ngọ", "Mùi", "Thân", "Dậu")) add("Khôn")
+            if (huongMountain in setOf("Dậu", "Tuất", "Hợi", "Tý")) add("Càn")
+            if (huongMountain in setOf("Tý", "Sửu", "Dần", "Mão")) add("Cấn")
+        }
+        val diaChiText = if (diaChiHits.isNotEmpty()) {
+            "Địa chi Hoàng Tuyền: sơn $huongMountain phạ cung ${diaChiHits.joinToString(", ")}."
+        } else {
+            "Địa chi Hoàng Tuyền: sơn $huongMountain không thuộc 12 địa chi."
+        }
+
+        return BatSatHoangTuyenInfo(
+            toaQuai = quai,
+            toaMountain = toaMountain,
+            huongMountain = huongMountain,
+            batSatWaterWarning = batSatWaterText,
+            batSatDayWarning = batSatDayText,
+            batSatDirectHit = batSatDirect,
+            hoangTuyenWarning = hoangTuyenText,
+            diaChiHoangTuyenWarning = diaChiText
+        )
     }
 
     /** Lấy thông tin Nhị Thập Bát Tú theo chỉ số 0..27. */

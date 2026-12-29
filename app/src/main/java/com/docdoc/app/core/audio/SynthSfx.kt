@@ -7,6 +7,8 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -87,6 +89,9 @@ object SynthSfx {
     private val tuTuongLoaded = HashSet<Int>()
     private val lastPoolStreamId = AtomicInteger(0)
     private val poolLock = Any()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var pendingSecondRunnable: Runnable? = null
 
     /** Nạp sẵn 4 tệp âm thanh Tứ Tượng (.ogg trong res/raw/) vào RAM với độ trễ < 10 ms.
      *  Dùng USAGE_ASSISTANCE_SONIFICATION để phát song song cùng TalkBack/TTS mà không cướp AudioFocus. */
@@ -122,37 +127,45 @@ object SynthSfx {
         }
     }
 
-    /** Phát âm thanh Tứ Tượng theo hướng (độ trễ < 10 ms, tự ngắt tiếng cũ khi xoay nhanh).
+    /** Phát âm thanh Tứ Tượng theo hướng (độ trễ < 10 ms, tự ngắt tiếng cũ khi xoay nhanh):
+     *  - Tứ Chính (Bắc/Đông/Nam/Tây): 1 tiếng rõ ràng, đầy đủ âm lượng & thời lượng (~1,1–1,2s).
+     *  - Tứ Ngung (Đông Bắc/Đông Nam/Tây Nam/Tây Bắc): 2 tiếng Tứ Tượng nối tiếp đúng thứ tự tên tiếng Việt.
      *  Tự fallback về chuông xoay đồng nếu tệp chưa nạp xong. */
     fun playTuTuongDirectionSound(
         directionIndex: Int,
         context: Context? = null,
         stereoOnHeadphones: Boolean = true,
-        volume: Float = 0.62f
+        volume: Float = 0.72f
     ) {
         if (context != null && tuTuongPool == null) {
             preloadTuTuong(context)
         }
         val idx = ((directionIndex % 8) + 8) % 8
-        val cardinalIdx = when (idx) {
-            0, 2, 4, 6 -> idx
-            1 -> 2 // Đông Bắc -> Thanh Long
-            3 -> 4 // Đông Nam -> Chu Tước
-            5 -> 6 // Tây Nam -> Bạch Hổ
-            else -> 0 // Tây Bắc -> Huyền Vũ
+        val pair: Pair<Int, Int?> = when (idx) {
+            0 -> 0 to null // Bắc: Huyền Vũ (nước/sóng trầm)
+            2 -> 2 to null // Đông: Thanh Long (rồng)
+            4 -> 4 to null // Nam: Chu Tước (chim)
+            6 -> 6 to null // Tây: Bạch Hổ (hổ)
+            1 -> 2 to 0    // Đông Bắc: Thanh Long -> Huyền Vũ
+            3 -> 2 to 4    // Đông Nam: Thanh Long -> Chu Tước
+            5 -> 6 to 4    // Tây Nam: Bạch Hổ -> Chu Tước
+            else -> 6 to 0 // Tây Bắc: Bạch Hổ -> Huyền Vũ
         }
-        val isOrdinal = (idx % 2 == 1)
+        val firstSoundId = synchronized(poolLock) { tuTuongSoundIds[pair.first] }
+        val secondSoundId = pair.second?.let { synchronized(poolLock) { tuTuongSoundIds[it] } }
         val pool = synchronized(poolLock) { tuTuongPool }
-        val soundId = synchronized(poolLock) { tuTuongSoundIds[cardinalIdx] }
-        val isReady = synchronized(poolLock) { soundId != null && soundId in tuTuongLoaded }
+        val firstReady = synchronized(poolLock) { firstSoundId != null && firstSoundId in tuTuongLoaded }
+        val secondReady = pair.second == null || synchronized(poolLock) { secondSoundId != null && secondSoundId in tuTuongLoaded }
 
-        if (pool == null || soundId == null || !isReady) {
+        if (pool == null || firstSoundId == null || !firstReady || !secondReady) {
             playCompassDirectionChime(idx, context, stereoOnHeadphones)
             return
         }
 
-        // Ngắt ngay tiếng Tứ Tượng hoặc chuông xoay đang phát để không bị chồng tiếng
-        playGen.incrementAndGet()
+        // Hủy tiếng thứ 2 đang chờ (nếu có) và ngắt ngay âm thanh cũ khi xoay hướng mới
+        pendingSecondRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingSecondRunnable = null
+        val myGen = playGen.incrementAndGet()
         activeTrack.getAndSet(null)?.let { old ->
             try { old.stop(); old.release() } catch (_: Throwable) {}
         }
@@ -163,15 +176,41 @@ object SynthSfx {
 
         val pan = DIRECTION_PROFILES[idx].pan
         val useStereo = stereoOnHeadphones && pan != 0.0f && isHeadphonesConnected(context)
-        val baseVol = if (isOrdinal) volume * 0.80f else volume
-        val leftVol = if (useStereo) (baseVol * (1f - pan.coerceAtLeast(0f))).coerceIn(0f, 1f) else baseVol
-        val rightVol = if (useStereo) (baseVol * (1f + pan.coerceAtMost(0f))).coerceIn(0f, 1f) else baseVol
-        val rate = if (isOrdinal) 1.04f else 1.0f
-        try {
-            val stream = pool.play(soundId, leftVol, rightVol, 1, 0, rate)
-            lastPoolStreamId.set(stream)
-        } catch (_: Throwable) {
-            playCompassDirectionChime(idx, context, stereoOnHeadphones)
+
+        fun playOne(soundId: Int, vol: Float, rate: Float): Int {
+            val leftVol = if (useStereo) (vol * (1f - pan.coerceAtLeast(0f))).coerceIn(0f, 1f) else vol
+            val rightVol = if (useStereo) (vol * (1f + pan.coerceAtMost(0f))).coerceIn(0f, 1f) else vol
+            return try {
+                pool.play(soundId, leftVol, rightVol, 1, 0, rate)
+            } catch (_: Throwable) {
+                0
+            }
+        }
+
+        if (secondSoundId == null) {
+            // 4 hướng chính: 1 tiếng đầy đủ, rõ ràng
+            val stream = playOne(firstSoundId, volume.coerceIn(0f, 1f), 1.0f)
+            if (stream != 0) {
+                lastPoolStreamId.set(stream)
+            } else {
+                playCompassDirectionChime(idx, context, stereoOnHeadphones)
+            }
+        } else {
+            // 4 hướng phụ: tiếng dẫn (nhanh gọn) -> ngắt nhẹ -> tiếng chính nối tiếp sau 380 ms
+            val stream1 = playOne(firstSoundId, (volume * 0.88f).coerceIn(0f, 1f), 1.04f)
+            if (stream1 != 0) lastPoolStreamId.set(stream1)
+            val r = Runnable {
+                pendingSecondRunnable = null
+                if (playGen.get() != myGen) return@Runnable
+                val prev = lastPoolStreamId.getAndSet(0)
+                if (prev != 0) {
+                    try { pool.stop(prev) } catch (_: Throwable) {}
+                }
+                val stream2 = playOne(secondSoundId, (volume * 0.96f).coerceIn(0f, 1f), 1.0f)
+                if (stream2 != 0) lastPoolStreamId.set(stream2)
+            }
+            pendingSecondRunnable = r
+            mainHandler.postDelayed(r, 380L)
         }
     }
 

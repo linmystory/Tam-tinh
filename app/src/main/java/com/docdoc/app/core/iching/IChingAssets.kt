@@ -31,7 +31,9 @@ data class IChingPalaceInfo(
 data class NgoTatToLine(
     val label: String,
     val am: String,
-    val nghia: String
+    val nghia: String,
+    val han: String = "",
+    val giaiNghia: String = ""
 )
 
 data class NgoTatToHexagram(
@@ -42,7 +44,13 @@ data class NgoTatToHexagram(
     val daiTuongAm: String,
     val daiTuongNghia: String,
     val lines: Map<Int, NgoTatToLine>,
-    val dung: NgoTatToLine? = null
+    val dung: NgoTatToLine? = null,
+    val hanTitle: String = "",
+    val gioiThieu: String = "",
+    val thoanTuHan: String = "",
+    val thoanTuGiaiNghia: String = "",
+    val daiTuongHan: String = "",
+    val daiTuongGiaiNghia: String = ""
 )
 
 /** Nạp đầy đủ dữ liệu 64 quẻ, Bát Quái, 6 hào vị & Bát Cung Thế/Ứng từ assets/iching_hexagrams.json. */
@@ -263,7 +271,9 @@ object IChingAssets {
                         lineMap[pos] = NgoTatToLine(
                             label = lo.optString("label", ""),
                             am = lo.optString("am", ""),
-                            nghia = lo.optString("nghia", "")
+                            nghia = lo.optString("nghia", ""),
+                            han = lo.optString("han", ""),
+                            giaiNghia = lo.optString("giaiNghia", "")
                         )
                     }
                 }
@@ -272,7 +282,9 @@ object IChingAssets {
                     NgoTatToLine(
                         label = dungObj.optString("label", ""),
                         am = dungObj.optString("am", ""),
-                        nghia = dungObj.optString("nghia", "")
+                        nghia = dungObj.optString("nghia", ""),
+                        han = dungObj.optString("han", ""),
+                        giaiNghia = dungObj.optString("giaiNghia", "")
                     )
                 } else null
                 out[num] = NgoTatToHexagram(
@@ -283,7 +295,13 @@ object IChingAssets {
                     daiTuongAm = obj.optString("daiTuongAm", ""),
                     daiTuongNghia = obj.optString("daiTuongNghia", ""),
                     lines = lineMap,
-                    dung = dung
+                    dung = dung,
+                    hanTitle = obj.optString("hanTitle", ""),
+                    gioiThieu = obj.optString("gioiThieu", ""),
+                    thoanTuHan = obj.optString("thoanTuHan", ""),
+                    thoanTuGiaiNghia = obj.optString("thoanTuGiaiNghia", ""),
+                    daiTuongHan = obj.optString("daiTuongHan", ""),
+                    daiTuongGiaiNghia = obj.optString("daiTuongGiaiNghia", "")
                 )
             }
         } catch (_: Throwable) {}

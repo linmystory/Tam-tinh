@@ -69,10 +69,12 @@ object DocumentReader {
     private val ROMAN_OR_NUM_HEAD_REGEX = Regex(
         """^(?:[IVXLCDM]{1,5}\.\s+[A-ZÀ-Ỹ][^.,;]{2,70}|\d{1,2}\.\s+[A-ZÀ-Ỹ][^\n]{3,65})$"""
     )
+    private const val DOCX_HEAD_MARKER = "\u0001H\u0001"
     private val TOC_LINE_REGEX = Regex("""(?:\.\s*){3,}|…|\t\s*\d{1,4}\s*$|\s{3,}\d{1,4}\s*$""")
 
     fun isChapterHeading(line: String): Boolean {
         val clean = line.trim()
+        if (clean.startsWith(DOCX_HEAD_MARKER)) return clean.removePrefix(DOCX_HEAD_MARKER).trim().length in 2..95
         if (clean.length !in 3..95) return false
         if (TOC_LINE_REGEX.containsMatchIn(clean)) return false
         if (CHAPTER_HEAD_REGEX.matches(clean)) return true
@@ -197,12 +199,21 @@ object DocumentReader {
         }
         val docParts = if (foundHeading && chapters.size >= 2) {
             chapters
-                .map { (t, sb) -> DocPart(t, sb.toString().trim()) }
+                .map { (t, sb) ->
+                    DocPart(
+                        t.replace(DOCX_HEAD_MARKER, "").trim(),
+                        sb.toString().replace(DOCX_HEAD_MARKER, "").trim()
+                    )
+                }
                 .filter { it.text.length >= 20 }
         } else {
-            listOf(DocPart(fallbackTitle.ifBlank { "Tài liệu" }, normalized))
+            listOf(DocPart(fallbackTitle.ifBlank { "Tài liệu" }, normalized.replace(DOCX_HEAD_MARKER, "").trim()))
         }
-        return splitParts(docParts)
+        val finalParts = splitParts(docParts)
+        if (finalParts.size > 1 && finalParts[0].title.startsWith("Mở đầu") && !isChapterHeading(finalParts[1].title)) {
+            return finalParts.mapIndexed { idx, p -> DocPart("Phần ${idx + 1}", p.text) }
+        }
+        return finalParts
     }
 
     fun readPlainText(
@@ -374,6 +385,7 @@ object DocumentReader {
         var inText = false
         var inRun = false
         var runFont = ""
+        var inHeadingPara = false
         val runBuf = StringBuilder()
         var usedFontHint = false
 
@@ -399,6 +411,16 @@ object DocumentReader {
             when (event) {
                 XmlPullParser.START_TAG -> {
                     when (parser.name) {
+                        "pStyle" -> {
+                            val styleVal = (parser.getAttributeValue(null, "val") ?: "").lowercase()
+                            if (styleVal.startsWith("heading1") || styleVal.startsWith("heading2") ||
+                                styleVal.startsWith("heading 1") || styleVal.startsWith("heading 2") ||
+                                styleVal == "title"
+                            ) {
+                                inHeadingPara = true
+                                sb.append(DOCX_HEAD_MARKER)
+                            }
+                        }
                         "r" -> {
                             inRun = true
                             runFont = ""
@@ -432,6 +454,7 @@ object DocumentReader {
                         }
                         "p" -> {
                             flushRun()
+                            inHeadingPara = false
                             sb.append('\n')
                         }
                     }

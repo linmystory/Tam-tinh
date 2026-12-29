@@ -62,6 +62,7 @@ class PdfOcrEngine(context: Context) {
                     }
                 }
             } ?: throw IllegalStateException("Không mở được tệp PDF")
+            DiagLogger.logNative(appCtx, "PdfOcr", "Copied URI to cache: $totalCopied bytes")
             return extractFile(tempFile, onProgress)
         } finally {
             try { tempFile.delete() } catch (_: Throwable) {}
@@ -90,6 +91,7 @@ class PdfOcrEngine(context: Context) {
                 PdfRenderer(pfd).use { renderer ->
                     val count = renderer.pageCount
                     totalPages = count
+                    DiagLogger.logNative(appCtx, "PdfOcr", "Opened PdfRenderer: $count pages, ${file.length()} bytes")
                     if (count <= 0) {
                         throw IllegalStateException("Tệp PDF không có trang nào đọc được.")
                     }
@@ -106,14 +108,22 @@ class PdfOcrEngine(context: Context) {
                                     DiagLogger.logNative(appCtx, "PdfOcr", "textContents page ${index + 1} err: ${t.javaClass.simpleName}: ${t.message}")
                                     ""
                                 }
-                                val hasImages = try {
-                                    page.imageContents.isNotEmpty()
-                                } catch (_: Throwable) {
-                                    false
-                                }
                                 val nativeAlnum = nativeText.count { it.isLetterOrDigit() }
-                                val needOcr = nativeAlnum < MIN_NATIVE_PAGE_CHARS ||
-                                    (hasImages && nativeAlnum < MIN_MIXED_IMAGE_CHARS)
+                                val garbledFont = nativeAlnum >= MIN_NATIVE_PAGE_CHARS && isLikelyGarbledPdfText(nativeText)
+                                if (garbledFont) {
+                                    DiagLogger.logNative(appCtx, "PdfOcr", "Page ${index + 1}/$count looks garbled (broken ToUnicode CMap) -> OCR fallback")
+                                }
+                                val needOcr = if (garbledFont || nativeAlnum < MIN_NATIVE_PAGE_CHARS) {
+                                    true
+                                } else if (nativeAlnum >= MIN_MIXED_IMAGE_CHARS) {
+                                    false
+                                } else {
+                                    try {
+                                        page.imageContents.isNotEmpty()
+                                    } catch (_: Throwable) {
+                                        false
+                                    }
+                                }
 
                                 if (!needOcr) {
                                     onProgress(index + 1, count, false)
@@ -228,6 +238,21 @@ class PdfOcrEngine(context: Context) {
                 }
             }.joinToString("\n").trim()
         }
+    }
+
+    private fun isLikelyGarbledPdfText(text: String): Boolean {
+        if (text.length < 40) return false
+        var bad = 0
+        var total = 0
+        for (ch in text) {
+            if (ch.isWhitespace()) continue
+            total++
+            val code = ch.code
+            if (ch == '\uFFFD' || code in 0xE000..0xF8FF || (code < 0x20)) {
+                bad++
+            }
+        }
+        return total > 0 && bad * 100 >= total * 12
     }
 
     private fun hasValidPdfHeader(file: File): Boolean = try {

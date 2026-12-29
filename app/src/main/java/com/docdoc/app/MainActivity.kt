@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -126,6 +127,8 @@ class MainActivity : ComponentActivity() {
 
         cronetClient = CronetHttpClient(this)
         onlineConfig = OnlineTtsConfig(this, store, cronetClient)
+        OnlineTts.cacheDir = java.io.File(filesDir, "online_tts_cache")
+        OnlineTts.usageListener = { chars -> onlineConfig.addUsageChars(chars) }
         newsCatalog = NewsCatalog(this, store, cronetClient)
         articleExtractor = ArticleExtractor(cronetClient)
         wikisourceClient = WikisourceClient(cronetClient)
@@ -143,6 +146,7 @@ class MainActivity : ComponentActivity() {
             context = this,
             onSpeakFinished = { _, _ -> runOnUiThread { speakFinishedSeq++ } }
         )
+        ttsManager.onlineConfigProvider = { onlineConfig.buildConfig() }
         ttsManager.init()
         if (!startupGreetingSpoken) {
             lifecycleScope.launch {
@@ -272,8 +276,13 @@ private fun TamTinhNativeApp(
 ) {
     val clickSound = rememberClickSound()
     var currentScreen by remember { mutableStateOf(AppScreen.NEWS) }
+    var lastPrimaryTab by remember { mutableStateOf(AppScreen.NEWS) }
+    val primaryTabs = listOf(AppScreen.NEWS, AppScreen.BOOKS, AppScreen.TEXT, AppScreen.WEB)
     var lastContentScreen by remember { mutableStateOf(AppScreen.NEWS) }
     LaunchedEffect(currentScreen) {
+        if (currentScreen in primaryTabs) {
+            lastPrimaryTab = currentScreen
+        }
         if (currentScreen != AppScreen.SETTINGS && currentScreen != AppScreen.DIAG) {
             if (currentScreen != lastContentScreen) {
                 ttsManager.stop()
@@ -288,12 +297,13 @@ private fun TamTinhNativeApp(
     var shareTitle by remember { mutableStateOf("") }
     var shareBody by remember { mutableStateOf("") }
     var saveItems by remember { mutableStateOf<List<ChapterSaveItem>>(emptyList()) }
+    var topBarSpeechText by remember { mutableStateOf("") }
+    var topBarIsSpeaking by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     val selectedSaveIdx = remember { mutableStateListOf<Int>() }
     var isExporting by remember { mutableStateOf(false) }
     val uiScope = rememberCoroutineScope()
 
-    val primaryTabs = listOf(AppScreen.NEWS, AppScreen.BOOKS, AppScreen.TEXT, AppScreen.WEB)
     val menuItems = listOf(
         AppScreen.RITUALS,
         AppScreen.TUVI,
@@ -357,8 +367,13 @@ private fun TamTinhNativeApp(
         when {
             menuExpanded -> menuExpanded = false
             showSaveDialog -> showSaveDialog = false
+            currentScreen !in primaryTabs -> currentScreen = lastPrimaryTab
             currentScreen != AppScreen.NEWS -> currentScreen = AppScreen.NEWS
         }
+    }
+
+    LaunchedEffect(speakFinishedSeq) {
+        if (topBarIsSpeaking) topBarIsSpeaking = false
     }
 
     LaunchedEffect(currentScreen) {
@@ -370,17 +385,48 @@ private fun TamTinhNativeApp(
             saveItems = emptyList()
             showSaveDialog = false
         }
+        val listenAllowed = currentScreen == AppScreen.COMPASS ||
+            currentScreen == AppScreen.ICHING ||
+            currentScreen == AppScreen.TUVI ||
+            currentScreen == AppScreen.RITUALS
+        if (topBarIsSpeaking) {
+            ttsManager.stop()
+            topBarIsSpeaking = false
+        }
+        if (!listenAllowed) {
+            topBarSpeechText = ""
+        }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(if (currentScreen in primaryTabs) "Tam Tinh" else currentScreen.title) },
+                navigationIcon = {
+                    if (currentScreen !in primaryTabs) {
+                        IconButton(
+                            onClick = {
+                                clickSound()
+                                currentScreen = lastPrimaryTab
+                            },
+                            modifier = Modifier.semantics { contentDescription = "Quay lại" }
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.ArrowBack,
+                                contentDescription = null
+                            )
+                        }
+                    }
+                },
                 actions = {
                     val saveAudioAllowed = currentScreen == AppScreen.NEWS ||
                         currentScreen == AppScreen.BOOKS ||
                         currentScreen == AppScreen.TEXT ||
                         currentScreen == AppScreen.WEB
+                    val listenAllowed = currentScreen == AppScreen.COMPASS ||
+                        currentScreen == AppScreen.ICHING ||
+                        currentScreen == AppScreen.TUVI ||
+                        currentScreen == AppScreen.RITUALS
                     if (saveAudioAllowed) {
                         TextButton(
                             onClick = {
@@ -406,13 +452,36 @@ private fun TamTinhNativeApp(
                         ) {
                             Text(if (isExporting) "Đang lưu..." else "Lưu âm thanh")
                         }
+                    } else if (listenAllowed) {
+                        TextButton(
+                            onClick = {
+                                clickSound()
+                                if (topBarIsSpeaking) {
+                                    ttsManager.stop()
+                                    topBarIsSpeaking = false
+                                } else {
+                                    val textToRead = topBarSpeechText.trim()
+                                    if (textToRead.isNotEmpty()) {
+                                        topBarIsSpeaking = true
+                                        ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
+                                    } else {
+                                        Toast.makeText(context, "Chưa có nội dung để nghe. Hãy tra cứu hoặc gieo quẻ trước.", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (topBarIsSpeaking) "Dừng đọc" else "Nghe toàn bộ nội dung"
+                            }
+                        ) {
+                            Text(if (topBarIsSpeaking) "Dừng" else "Nghe")
+                        }
                     }
                     Box {
                         IconButton(
                             onClick = { clickSound(); menuExpanded = true },
                             modifier = Modifier.semantics { contentDescription = "Tùy chọn khác" }
                         ) {
-                            Text("⋮", style = MaterialTheme.typography.titleLarge)
+                            Icon(imageVector = AppIcons.MoreVert, contentDescription = null)
                         }
                         DropdownMenu(
                             expanded = menuExpanded,
@@ -456,6 +525,12 @@ private fun TamTinhNativeApp(
                             menuItems.forEach { item ->
                                 DropdownMenuItem(
                                     text = { Text(item.title) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = AppIcons.forMenu(item),
+                                            contentDescription = null
+                                        )
+                                    },
                                     onClick = {
                                         clickSound()
                                         menuExpanded = false
@@ -512,20 +587,20 @@ private fun TamTinhNativeApp(
                             }
                         }
                     }
-                }
-                NavigationBar {
-                    primaryTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentScreen == tab,
-                            onClick = { clickSound(); currentScreen = tab },
-                            icon = { Text(when (tab) {
-                                AppScreen.NEWS -> "📰"
-                                AppScreen.BOOKS -> "📚"
-                                AppScreen.TEXT -> "📝"
-                                else -> "🌐"
-                            }) },
-                            label = { Text(tab.title) }
-                        )
+                    NavigationBar {
+                        primaryTabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = currentScreen == tab,
+                                onClick = { clickSound(); currentScreen = tab },
+                                icon = {
+                                    Icon(
+                                        imageVector = AppIcons.forTab(tab, currentScreen == tab),
+                                        contentDescription = null
+                                    )
+                                },
+                                label = { Text(tab.title) }
+                            )
+                        }
                     }
                 }
             }
@@ -563,11 +638,21 @@ private fun TamTinhNativeApp(
                     compassStatus, compassAzimuth, compassPosture, compassFieldUt, compassRunning, onToggleCompass,
                     ttsManager, speechRate, speechPitch,
                     compassBiasUt = compassBiasUt,
-                    compassInterference = compassInterference
+                    compassInterference = compassInterference,
+                    onActiveSpeechTextChanged = { topBarSpeechText = it }
                 )
-                AppScreen.ICHING -> IChingScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
-                AppScreen.TUVI -> TuViScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
-                AppScreen.RITUALS -> RitualScreen(ttsManager, speechRate, speechPitch, speakFinishedSeq)
+                AppScreen.ICHING -> IChingScreen(
+                    ttsManager, speechRate, speechPitch, speakFinishedSeq,
+                    onActiveSpeechTextChanged = { topBarSpeechText = it }
+                )
+                AppScreen.TUVI -> TuViScreen(
+                    ttsManager, speechRate, speechPitch, speakFinishedSeq,
+                    onActiveSpeechTextChanged = { topBarSpeechText = it }
+                )
+                AppScreen.RITUALS -> RitualScreen(
+                    ttsManager, speechRate, speechPitch, speakFinishedSeq,
+                    onActiveSpeechTextChanged = { topBarSpeechText = it }
+                )
                 AppScreen.SETTINGS -> SettingsScreen(
                     onlineConfig = onlineConfig,
                     ttsManager = ttsManager,

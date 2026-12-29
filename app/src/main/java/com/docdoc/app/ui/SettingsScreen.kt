@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,50 +45,12 @@ private fun <T> SettingsDropdownButton(
     options: List<Pair<T, String>>,
     onSelect: (T) -> Unit
 ) {
-    val clickSound = rememberClickSound()
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = {
-                clickSound()
-                expanded = true
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$label: $selectedText",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(" ▼")
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .heightIn(max = 320.dp)
-        ) {
-            options.forEach { (value, text) ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
-                        clickSound()
-                        expanded = false
-                        onSelect(value)
-                    }
-                )
-            }
-        }
-    }
+    SelectorDropdownButton(
+        label = label,
+        selectedText = selectedText,
+        options = options,
+        onSelect = onSelect
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -120,10 +80,12 @@ fun SettingsScreen(
     var provider by remember { mutableStateOf(onlineConfig.getProvider().ifBlank { "google" }) }
     var apiKey by remember(provider) { mutableStateOf(onlineConfig.getApiKey(provider)) }
     var region by remember { mutableStateOf(onlineConfig.getAzureRegion()) }
-    var onlineVoices by remember { mutableStateOf<List<String>>(emptyList()) }
-    var selectedOnlineVoice by remember { mutableStateOf("") }
+    var activeMode by remember { mutableStateOf(onlineConfig.getActiveMode()) }
+    var onlineVoices by remember { mutableStateOf<List<OnlineVoiceOption>>(emptyList()) }
+    var selectedOnlineVoiceId by remember(provider) { mutableStateOf(onlineConfig.getVoice(provider)) }
     var status by remember { mutableStateOf("Khóa API được mã hóa AES-256-GCM bằng Android Keystore.") }
     var usage by remember { mutableStateOf(onlineConfig.getUsageChars()) }
+    var cacheStats by remember { mutableStateOf(OnlineTts.cacheInfo()) }
 
     LaunchedEffect(selectedEnginePkg) {
         // Đợi nhẹ để engine mới khởi tạo xong rồi nạp lại danh sách giọng nói
@@ -161,7 +123,7 @@ fun SettingsScreen(
     )
 
     val displayedVoices = voices
-    var ttsSectionTab by remember { mutableIntStateOf(0) } // 0 = Trên thiết bị, 1 = Online
+    var ttsSectionTab by remember { mutableIntStateOf(if (onlineConfig.getActiveMode() == "online") 1 else 0) } // 0 = Offline, 1 = Online
     val activeEngineLabel = engines.firstOrNull { it.name == selectedEnginePkg }?.label
         ?: selectedEnginePkg.ifBlank { "Mặc định hệ thống" }
     val activeVoiceLabel = displayedVoices.firstOrNull { it.name == selectedVoiceName }?.label
@@ -174,48 +136,31 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Một nút gạt duy nhất gọn gàng, đưa luôn chú thích vào bên trong
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable {
-                    clickSound()
-                    onKeepAwakeChange(!keepAwake)
-                }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Giữ màn hình luôn sáng — tắt thì màn hình tự tắt như bình thường",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f).padding(end = 12.dp)
-                )
-                Switch(
-                    checked = keepAwake,
-                    onCheckedChange = {
-                        clickSound()
-                        onKeepAwakeChange(it)
+        val ttsModeOptions = listOf(
+            0 to "Công cụ TTS offline (trên thiết bị)",
+            1 to "Công cụ TTS online"
+        )
+        val activeTtsModeLabel = ttsModeOptions.firstOrNull { it.first == ttsSectionTab }?.second
+            ?: ttsModeOptions.first().second
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Công cụ TTS", fontWeight = FontWeight.SemiBold)
+                SettingsDropdownButton(
+                    label = "Chọn công cụ đọc",
+                    selectedText = activeTtsModeLabel,
+                    options = ttsModeOptions,
+                    onSelect = { idx ->
+                        ttsSectionTab = idx
+                        if (idx == 0) {
+                            onlineConfig.setActiveMode("offline")
+                            activeMode = "offline"
+                        } else if (selectedOnlineVoiceId.isNotBlank()) {
+                            onlineConfig.setActiveMode("online")
+                            activeMode = "online"
+                        }
                     }
                 )
             }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = ttsSectionTab == 0,
-                onClick = { clickSound(); ttsSectionTab = 0 },
-                label = { Text("Bộ đọc trên thiết bị") }
-            )
-            FilterChip(
-                selected = ttsSectionTab == 1,
-                onClick = { clickSound(); ttsSectionTab = 1 },
-                label = { Text("Giọng đọc Online") }
-            )
         }
 
         if (ttsSectionTab == 0) {
@@ -245,9 +190,11 @@ fun SettingsScreen(
                         selectedText = activeEngineLabel,
                         options = engines.map { it.name to "${it.label} (${it.name})" },
                         onSelect = { pkg ->
+                            onlineConfig.setActiveMode("offline")
+                            activeMode = "offline"
                             selectedEnginePkg = pkg
                             selectedVoiceName = ""
-                            deviceTtsNote = "Đang chuyển bộ đọc sang $pkg..."
+                            deviceTtsNote = "Đã chuyển sang giọng trên máy (tự tắt Online, khóa API vẫn giữ nguyên). Đang nạp $pkg..."
                             ttsManager.switchEngine(pkg)
                             scope.launch {
                                 delay(700)
@@ -273,9 +220,11 @@ fun SettingsScreen(
                         selectedText = activeVoiceLabel,
                         options = displayedVoices.map { it.name to it.label },
                         onSelect = { vName ->
+                            onlineConfig.setActiveMode("offline")
+                            activeMode = "offline"
                             val ok = ttsManager.setVoiceByName(vName)
                             selectedVoiceName = vName
-                            deviceTtsNote = if (ok) "Đã chọn giọng: $vName" else "Không đổi được giọng này trên máy."
+                            deviceTtsNote = if (ok) "Đã chọn giọng trên máy (đã tắt Online): $vName" else "Không đổi được giọng này trên máy."
                         }
                     )
                 }
@@ -337,8 +286,16 @@ fun SettingsScreen(
                     onSelect = { id ->
                         provider = id
                         onlineVoices = emptyList()
-                        selectedOnlineVoice = ""
                     }
+                )
+                Text(
+                    text = if (activeMode == "online" && selectedOnlineVoiceId.isNotBlank()) {
+                        "Chế độ đang dùng: Online ($provider · $selectedOnlineVoiceId · ${onlineConfig.getLang(provider)})"
+                    } else {
+                        "Chế độ đang dùng: Bộ đọc trên thiết bị (chọn giọng Online bên dưới để tự bật Online)"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 OutlinedTextField(
                     value = apiKey,
@@ -367,16 +324,24 @@ fun SettingsScreen(
                             status = "Lỗi lưu khóa: ${t.message}"
                         }
                     })
-                    ClickOutlinedButton(text = "Tải giọng Online", onClick = {
-                        status = "Đang tải danh sách giọng Online..."
+                    ClickOutlinedButton(text = "Tải giọng (VI / US / UK)", onClick = {
+                        status = "Đang tải giọng Tiếng Việt, Anh–Mỹ và Anh–Anh..."
                         scope.launch {
                             try {
-                                val list = onlineConfig.fetchVoices(provider).map { v -> "${v.label} (${v.id})" }
-                                onlineVoices = list
-                                if (selectedOnlineVoice.isBlank() && list.isNotEmpty()) {
-                                    selectedOnlineVoice = list.first()
+                                if (apiKey.isNotBlank()) {
+                                    onlineConfig.setProvider(provider)
+                                    onlineConfig.setApiKey(provider, apiKey)
+                                    if (provider == "azure") onlineConfig.setAzureRegion(region)
                                 }
-                                status = "Kết nối thành công: ${list.size} giọng tiếng Việt."
+                                val list = onlineConfig.fetchVoices(provider)
+                                onlineVoices = list
+                                if (selectedOnlineVoiceId.isBlank() && list.isNotEmpty()) {
+                                    val first = list.first()
+                                    selectedOnlineVoiceId = first.id
+                                    onlineConfig.setVoice(provider, first.id)
+                                    onlineConfig.setLang(provider, first.lang)
+                                }
+                                status = "Đã tải ${list.size} giọng (Tiếng Việt, Anh–Mỹ, Anh–Anh)."
                                 usage = onlineConfig.getUsageChars()
                             } catch (t: Throwable) {
                                 status = "Lỗi: ${t.message}"
@@ -385,18 +350,90 @@ fun SettingsScreen(
                     })
                 }
                 if (onlineVoices.isNotEmpty()) {
+                    val activeLabel = onlineVoices.firstOrNull { it.id == selectedOnlineVoiceId }?.label
+                        ?: selectedOnlineVoiceId.ifBlank { onlineVoices.first().label }
                     SettingsDropdownButton(
-                        label = "Giọng Online",
-                        selectedText = selectedOnlineVoice.ifBlank { onlineVoices.first() },
-                        options = onlineVoices.map { it to it },
-                        onSelect = { selectedOnlineVoice = it }
+                        label = "Giọng Online (${onlineVoices.size})",
+                        selectedText = activeLabel,
+                        options = onlineVoices.map { it.id to it.label },
+                        onSelect = { id ->
+                            val picked = onlineVoices.firstOrNull { it.id == id }
+                            selectedOnlineVoiceId = id
+                            onlineConfig.setProvider(provider)
+                            onlineConfig.setVoice(provider, id)
+                            if (picked != null) onlineConfig.setLang(provider, picked.lang)
+                            onlineConfig.setActiveMode("online")
+                            activeMode = "online"
+                            status = "Đã bật giọng Online: ${picked?.label ?: id} (tự dự phòng offline khi mất mạng)."
+                        }
                     )
                 }
-                Text("Ký tự đã dùng tháng này: $usage", style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClickOutlinedButton(text = "Nghe thử Online", onClick = {
+                        val cfg = onlineConfig.buildConfig(ignoreMode = true)
+                        if (cfg == null) {
+                            status = "Hãy nhập khóa API, tải và chọn một giọng trước khi nghe thử."
+                        } else {
+                            val sample = if (cfg.lang.startsWith("en")) {
+                                "Hello, this is a voice test from the Tam Tinh app."
+                            } else {
+                                "Xin chào, đây là giọng đọc thử online của ứng dụng Tam Tinh."
+                            }
+                            status = "Đang đọc thử (${cfg.voice})..."
+                            ttsManager.speakOnlineTest(cfg, sample, rate = speechRate, pitch = speechPitch)
+                            scope.launch {
+                                delay(1800)
+                                usage = onlineConfig.getUsageChars()
+                                cacheStats = OnlineTts.cacheInfo()
+                            }
+                        }
+                    })
+                    ClickOutlinedButton(text = "Xóa cache", onClick = {
+                        OnlineTts.cacheClear()
+                        cacheStats = OnlineTts.cacheInfo()
+                        status = "Đã xóa toàn bộ bộ nhớ đệm âm thanh Online."
+                    })
+                }
+                val cacheMbUsed = "%.1f".format(cacheStats.first / (1024.0 * 1024.0))
+                Text(
+                    "Ký tự tháng này: $usage · Cache: ${cacheMbUsed} MB (${cacheStats.second} tệp)",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Text(status, style = MaterialTheme.typography.bodySmall)
             }
         }
 
+        }
+
+        // GIỮ MÀN HÌNH LUÔN SÁNG (đặt ngay bên dưới phần Công cụ TTS)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    clickSound()
+                    onKeepAwakeChange(!keepAwake)
+                }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Giữ màn hình luôn sáng — tắt thì màn hình tự tắt như bình thường",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp)
+                )
+                Switch(
+                    checked = keepAwake,
+                    onCheckedChange = {
+                        clickSound()
+                        onKeepAwakeChange(it)
+                    }
+                )
+            }
         }
 
         // PHẦN D: SÁCH & TRUYỆN ĐÃ NGHE (chỉ lưu sách & truyện; Báo, Văn bản, Trang web không lưu)
@@ -455,6 +492,12 @@ fun SettingsScreen(
                 Text(
                     "Ứng dụng đọc báo, sách/truyện, văn bản và trang web bằng giọng nói (hỗ trợ cả bộ đọc trên thiết bị lẫn giọng online, lưu file âm thanh theo từng chương, nhận dạng chữ PDF scan, La bàn nói, Gieo quẻ Kinh Dịch, Tử Vi & Xem tuổi, Văn khấn và Nhật ký chẩn đoán).",
                     style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    "Phát triển bởi: LinMy",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }

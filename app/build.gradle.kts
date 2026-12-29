@@ -15,8 +15,8 @@ android {
         applicationId = "com.docdoc.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 69
-        versionName = "5.2.28"
+        versionCode = 86
+        versionName = "5.2.45"
     }
 
     buildTypes {
