@@ -181,7 +181,7 @@ object CompassAssets {
         val root = loadRoot(context) ?: return ""
         val obj = root.optJSONObject("starDetail")?.optJSONObject(starName) ?: return ""
         val desc = obj.optString("desc", "").ifBlank { obj.optString("meaning", "") }
-        val tip = obj.optString("tip", "")
+        val tip = obj.optString("tip", "").ifBlank { obj.optString("advice", "") }
         return listOf(desc, tip).filter { it.isNotBlank() }.joinToString(" ")
     }
 

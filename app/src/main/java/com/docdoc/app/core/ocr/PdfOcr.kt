@@ -73,65 +73,98 @@ class PdfOcrEngine(context: Context) {
         onProgress: (page: Int, total: Int, isOcr: Boolean) -> Unit = { _, _, _ -> }
     ): PdfExtractResult {
         if (!file.exists()) throw IllegalArgumentException("Tệp PDF không tồn tại")
-        if (file.length() > MAX_BYTES) throw IllegalArgumentException("PDF quá lớn để đọc")
+        if (file.length() == 0L) throw IllegalArgumentException("Tệp PDF rỗng")
+        if (file.length() > MAX_BYTES) throw IllegalArgumentException("PDF quá lớn để đọc (tối đa 60 MB)")
+        if (!hasValidPdfHeader(file)) {
+            throw IllegalArgumentException("Tệp này không đúng định dạng PDF hoặc đã bị hỏng.")
+        }
 
         val rawPages = mutableListOf<String>()
         var totalPages = 0
         var textLayerPages = 0
         var ocrPages = 0
+        var skippedPages = 0
 
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).use { renderer ->
-                val count = renderer.pageCount
-                totalPages = count
-                for (index in 0 until count) {
-                    val pageText = renderer.openPage(index).use { page ->
-                        val nativeText = try {
-                            page.textContents
-                                .mapNotNull { it.text?.trim() }
-                                .filter { it.isNotEmpty() }
-                                .joinToString("\n")
-                                .trim()
-                        } catch (_: Throwable) {
+        try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    val count = renderer.pageCount
+                    totalPages = count
+                    if (count <= 0) {
+                        throw IllegalStateException("Tệp PDF không có trang nào đọc được.")
+                    }
+                    for (index in 0 until count) {
+                        val pageText = try {
+                            renderer.openPage(index).use { page ->
+                                val nativeText = try {
+                                    page.textContents
+                                        .mapNotNull { it.text?.trim() }
+                                        .filter { it.isNotEmpty() }
+                                        .joinToString("\n")
+                                        .trim()
+                                } catch (t: Throwable) {
+                                    DiagLogger.logNative(appCtx, "PdfOcr", "textContents page ${index + 1} err: ${t.javaClass.simpleName}: ${t.message}")
+                                    ""
+                                }
+                                val hasImages = try {
+                                    page.imageContents.isNotEmpty()
+                                } catch (_: Throwable) {
+                                    false
+                                }
+                                val nativeAlnum = nativeText.count { it.isLetterOrDigit() }
+                                val needOcr = nativeAlnum < MIN_NATIVE_PAGE_CHARS ||
+                                    (hasImages && nativeAlnum < MIN_MIXED_IMAGE_CHARS)
+
+                                if (!needOcr) {
+                                    onProgress(index + 1, count, false)
+                                    textLayerPages++
+                                    nativeText
+                                } else if (page.width <= 0 || page.height <= 0) {
+                                    nativeText
+                                } else {
+                                    onProgress(index + 1, count, true)
+                                    ocrPages++
+                                    val maxDim = maxOf(page.width, page.height).toFloat().coerceAtLeast(1f)
+                                    val scale = (MAX_SIDE / maxDim).coerceIn(0.5f, 3.0f)
+                                    val w = (page.width * scale).toInt().coerceIn(1, MAX_SIDE.toInt())
+                                    val h = (page.height * scale).toInt().coerceIn(1, MAX_SIDE.toInt())
+                                    var bmp: Bitmap? = null
+                                    val ocrRaw = try {
+                                        bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                                        bmp.eraseColor(Color.WHITE)
+                                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                        Tasks.await(
+                                            recognizer.process(InputImage.fromBitmap(bmp, 0)),
+                                            OCR_TIMEOUT_SEC,
+                                            TimeUnit.SECONDS
+                                        ).text
+                                    } catch (oom: OutOfMemoryError) {
+                                        DiagLogger.logNative(appCtx, "PdfOcr", "OOM OCR page ${index + 1}/$count (${w}x${h})")
+                                        ""
+                                    } catch (ocrErr: Throwable) {
+                                        DiagLogger.logNative(appCtx, "PdfOcr", "OCR page ${index + 1}/$count err: ${ocrErr.javaClass.simpleName}: ${ocrErr.message}")
+                                        ""
+                                    } finally {
+                                        try { bmp?.recycle() } catch (_: Throwable) {}
+                                    }
+                                    if (ocrRaw.count { it.isLetterOrDigit() } >= nativeAlnum) ocrRaw else nativeText
+                                }
+                            }
+                        } catch (pageErr: Throwable) {
+                            skippedPages++
+                            DiagLogger.logNative(appCtx, "PdfOcr", "Skipped page ${index + 1}/$count: ${pageErr.javaClass.simpleName}: ${pageErr.message}")
                             ""
                         }
-                        val hasImages = try {
-                            page.imageContents.isNotEmpty()
-                        } catch (_: Throwable) {
-                            false
-                        }
-                        val nativeAlnum = nativeText.count { it.isLetterOrDigit() }
-                        val needOcr = nativeAlnum < MIN_NATIVE_PAGE_CHARS ||
-                            (hasImages && nativeAlnum < MIN_MIXED_IMAGE_CHARS)
-
-                        if (!needOcr) {
-                            onProgress(index + 1, count, false)
-                            textLayerPages++
-                            nativeText
-                        } else {
-                            onProgress(index + 1, count, true)
-                            ocrPages++
-                            val scale = (MAX_SIDE / maxOf(page.width, page.height).toFloat()).coerceIn(0.5f, 4f)
-                            val w = (page.width * scale).toInt().coerceAtLeast(1)
-                            val h = (page.height * scale).toInt().coerceAtLeast(1)
-                            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                            val ocrRaw = try {
-                                bmp.eraseColor(Color.WHITE)
-                                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                Tasks.await(
-                                    recognizer.process(InputImage.fromBitmap(bmp, 0)),
-                                    90,
-                                    TimeUnit.SECONDS
-                                ).text
-                            } finally {
-                                bmp.recycle()
-                            }
-                            if (ocrRaw.count { it.isLetterOrDigit() } >= nativeAlnum) ocrRaw else nativeText
-                        }
+                        rawPages.add(cleanSinglePage(pageText))
                     }
-                    rawPages.add(cleanSinglePage(pageText))
                 }
             }
+        } catch (sec: SecurityException) {
+            DiagLogger.logNative(appCtx, "PdfOcr", "PDF encrypted/password-protected: ${sec.message}")
+            throw IllegalStateException("Tệp PDF có mật khẩu bảo vệ nên chưa thể mở đọc trực tiếp.")
+        }
+        if (skippedPages > 0) {
+            DiagLogger.logNative(appCtx, "PdfOcr", "Completed with $skippedPages/$totalPages skipped pages")
         }
 
         val cleanedPages = stripRepeatedHeadersFooters(rawPages)
@@ -157,30 +190,52 @@ class PdfOcrEngine(context: Context) {
         return kept.joinToString("\n").trim()
     }
 
-    /** Loại bỏ dòng header/footer ngắn lặp lại trên >= 40% số trang (từ 4 trang trở lên). */
+    /**
+     * Loại bỏ header/footer và số trang lặp lại (nâng cấp từ bản cũ docs.js):
+     * - Chuẩn hóa số thường / số La Mã thành '#' để bắt cả dạng "Chương 1 - Trang 2", "Page IV".
+     * - Ngưỡng lặp >= 25% tổng số trang (tối thiểu 3 trang), không bao giờ xóa tiêu đề chương thật.
+     */
+    private fun headerFooterKey(line: String): String =
+        HEADER_KEY_NUM_RE.replace(line.lowercase(), "#").replace(MULTI_SPACE_RE, " ").trim()
+
     private fun stripRepeatedHeadersFooters(pages: List<String>): List<String> {
-        if (pages.size < 4) return pages
+        if (pages.size < 3) return pages
         val freq = HashMap<String, Int>()
         pages.forEach { p ->
             val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            val candidates = (lines.take(2) + lines.takeLast(2))
-                .filter { it.length in 3..80 }
+            val edgeIndices = (0 until lines.size).filter { it < 2 || it >= lines.size - 2 }
+            val keys = edgeIndices
+                .map { lines[it] }
+                .filter { it.length in 1..90 }
+                .map { headerFooterKey(it) }
                 .distinct()
-            candidates.forEach { c ->
-                val key = c.lowercase()
-                freq[key] = (freq[key] ?: 0) + 1
-            }
+            keys.forEach { k -> freq[k] = (freq[k] ?: 0) + 1 }
         }
-        val threshold = (pages.size * 0.4).toInt().coerceAtLeast(3)
+        val threshold = kotlin.math.ceil(pages.size * 0.25).toInt().coerceAtLeast(3)
         val noise = freq.filterValues { it >= threshold }.keys
-        if (noise.isEmpty()) return pages
         return pages.map { p ->
             val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
             lines.filterIndexed { idx, line ->
                 val isEdge = idx < 2 || idx >= lines.size - 2
-                !(isEdge && line.lowercase() in noise)
+                if (!isEdge) {
+                    true
+                } else if (DocumentReader.isChapterHeading(line)) {
+                    true
+                } else if (PAGE_NUMBER_LINE_RE.matches(line)) {
+                    false
+                } else {
+                    headerFooterKey(line) !in noise
+                }
             }.joinToString("\n").trim()
         }
+    }
+
+    private fun hasValidPdfHeader(file: File): Boolean = try {
+        val header = ByteArray(1024)
+        val read = file.inputStream().use { it.read(header) }
+        if (read < 4) false else String(header, 0, read, Charsets.ISO_8859_1).contains("%PDF-")
+    } catch (_: Throwable) {
+        false
     }
 
     fun close() {
@@ -191,10 +246,12 @@ class PdfOcrEngine(context: Context) {
 
     companion object {
         const val MAX_BYTES = 60L * 1024 * 1024
-        const val MAX_SIDE = 2200f
+        const val MAX_SIDE = 1600f
+        const val OCR_TIMEOUT_SEC = 30L
         const val MIN_NATIVE_PAGE_CHARS = 40
         const val MIN_MIXED_IMAGE_CHARS = 80
         private val MULTI_SPACE_RE = Regex("[ \\t\\f]+")
+        private val HEADER_KEY_NUM_RE = Regex("""\b(?:[ivxlcdm]+|\d+)\b""", RegexOption.IGNORE_CASE)
         private val HYPHEN_BREAK_RE = Regex("""(\p{L})-\s*\n\s*(\p{L})""")
         private val PAGE_NUMBER_LINE_RE = Regex(
             """^(?:(?:trang|page|tr\.?|p\.?)\s*[-–—\[\(]?\s*(?:\d{1,4}(?:\s*/\s*\d{1,4})?|[ivxlcdm]{1,7})\s*[-–—\]\)]?|[-–—\[\(]?\s*\d{1,4}(?:\s*/\s*\d{1,4})?\s*[-–—\]\)]?)$""",

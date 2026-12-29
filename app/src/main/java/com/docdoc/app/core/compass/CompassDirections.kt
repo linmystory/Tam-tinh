@@ -142,7 +142,7 @@ object CompassDirections {
         val sonIdx = (shifted / 15.0).toInt() % 24
         val subIdx = ((shifted % 15.0) / 3.0).toInt().coerceIn(0, 4)
         val mountain = TWENTY_FOUR_MOUNTAINS[sonIdx]
-        val stem = if (sonIdx % 2 == 0) STEMS_YANG[subIdx] else STEMS_YIN[subIdx]
+        val stem = if ((sonIdx / 2) % 2 == 0) STEMS_YANG[subIdx] else STEMS_YIN[subIdx]
         val (status, good, advice) = when (subIdx) {
             1 -> Triple("Vượng (Khuyên đỏ)", true, "Tuyến cát Vượng trong 120 Phân Kim — thuận dùng lập hướng.")
             3 -> Triple("Tướng (Khuyên đỏ)", true, "Tuyến cát Tướng trong 120 Phân Kim — thuận dùng lập hướng.")
@@ -175,11 +175,11 @@ object CompassDirections {
         val idx = TWENTY_FOUR_MOUNTAINS.indexOf(mountain)
         if (idx < 0) return ""
         val nguyenLong = when (idx % 3) {
-            0 -> "Địa Nguyên Long (mạch đất / trung tâm quái)"
-            1 -> "Thiên Nguyên Long (mạch trời / vị trí liền sau Địa)"
-            else -> "Nhân Nguyên Long (mạch người / vị trí giao tiếp)"
+            0 -> "Thiên Nguyên Long (mạch trời / vị trí đầu quái)"
+            1 -> "Nhân Nguyên Long (mạch người / vị trí giữa quái)"
+            else -> "Địa Nguyên Long (mạch đất / vị trí cuối quái)"
         }
-        val amDuong = if (idx % 2 == 0) "Dương sơn" else "Âm sơn"
+        val amDuong = if ((idx / 2) % 2 == 0) "Dương sơn" else "Âm sơn"
         return "$amDuong · $nguyenLong"
     }
 

@@ -465,11 +465,11 @@
       "nature": "Lửa"
     },
     "110": {
-      "name": "Tốn",
-      "han": "巽",
-      "symbol": "☴",
-      "element": "Mộc",
-      "nature": "Gió"
+      "name": "Đoài",
+      "han": "兌",
+      "symbol": "☱",
+      "element": "Kim",
+      "nature": "Đầm"
     },
     "111": {
       "name": "Càn",
@@ -479,11 +479,11 @@
       "nature": "Trời"
     },
     "011": {
-      "name": "Đoài",
-      "han": "兌",
-      "symbol": "☱",
-      "element": "Kim",
-      "nature": "Đầm"
+      "name": "Tốn",
+      "han": "巽",
+      "symbol": "☴",
+      "element": "Mộc",
+      "nature": "Gió"
     },
     "010": {
       "name": "Khảm",
@@ -578,28 +578,28 @@
     ],
     "110": [
       [
-        "Tân Sửu",
-        "Thổ"
-      ],
-      [
-        "Tân Hợi",
-        "Thủy"
-      ],
-      [
-        "Tân Dậu",
-        "Kim"
-      ],
-      [
-        "Tân Mùi",
-        "Thổ"
-      ],
-      [
-        "Tân Tỵ",
+        "Đinh Tỵ",
         "Hỏa"
       ],
       [
-        "Tân Mão",
+        "Đinh Mão",
         "Mộc"
+      ],
+      [
+        "Đinh Sửu",
+        "Thổ"
+      ],
+      [
+        "Đinh Hợi",
+        "Thủy"
+      ],
+      [
+        "Đinh Dậu",
+        "Kim"
+      ],
+      [
+        "Đinh Mùi",
+        "Thổ"
       ]
     ],
     "111": [
@@ -708,28 +708,28 @@
     ],
     "011": [
       [
-        "Đinh Tỵ",
-        "Hỏa"
-      ],
-      [
-        "Đinh Mão",
-        "Mộc"
-      ],
-      [
-        "Đinh Sửu",
+        "Tân Sửu",
         "Thổ"
       ],
       [
-        "Đinh Hợi",
+        "Tân Hợi",
         "Thủy"
       ],
       [
-        "Đinh Dậu",
+        "Tân Dậu",
         "Kim"
       ],
       [
-        "Đinh Mùi",
+        "Tân Mùi",
         "Thổ"
+      ],
+      [
+        "Tân Tỵ",
+        "Hỏa"
+      ],
+      [
+        "Tân Mão",
+        "Mộc"
       ]
     ]
   },

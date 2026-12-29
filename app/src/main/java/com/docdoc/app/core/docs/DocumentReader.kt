@@ -83,12 +83,17 @@ object DocumentReader {
         return false
     }
 
-    /** Nối các dòng bị ngắt cứng giữa câu từ PDF/OCR để giọng đọc TTS trôi chảy hơn. */
+    /**
+     * Nối các dòng bị ngắt cứng giữa câu từ PDF/OCR để giọng đọc TTS trôi chảy hơn.
+     * Bổ sung quy tắc ngắt câu tự nhiên từ docs.js: dòng ngắn (<= 6 từ) không dấu câu đứng trước
+     * một dòng ngắn khác (<= 8 từ, như bảng biểu/thơ/nhãn) thì tự thêm dấu chấm để TTS nghỉ nhịp.
+     */
     fun reflowPdfParagraphs(text: String): String {
         val lines = cleanWhitespace(text).split('\n')
-        if (lines.size <= 1) return cleanWhitespace(text)
+        if (lines.size <= 1) return Normalizer.normalize(cleanWhitespace(text), Normalizer.Form.NFC)
         val out = StringBuilder()
         var prev = ""
+        fun wordCount(s: String): Int = s.trim().split(' ').count { it.isNotEmpty() }
         for (raw in lines) {
             val line = raw.trim()
             if (line.isEmpty()) {
@@ -111,8 +116,11 @@ object DocumentReader {
             } else {
                 val endsSentence = BLOCK_END_PUNCT.containsMatchIn(prev)
                 val nextLooksBullet = line.startsWith("-") || line.startsWith("•") || line.startsWith("–")
+                val shortStandalone = !endsSentence && !isChapterHeading(prev) &&
+                    wordCount(prev) <= 6 && wordCount(line) <= 8
                 if (endsSentence || nextLooksBullet || prev.length < 28) {
-                    out.append(prev).append('\n')
+                    val flushed = if (shortStandalone) "$prev." else prev
+                    out.append(flushed).append('\n')
                     prev = line
                 } else {
                     prev = "$prev $line"
@@ -120,7 +128,7 @@ object DocumentReader {
             }
         }
         if (prev.isNotEmpty()) out.append(prev)
-        return cleanWhitespace(out.toString())
+        return Normalizer.normalize(cleanWhitespace(out.toString()), Normalizer.Form.NFC)
     }
 
     private fun isAllCapsSubtitle(line: String): Boolean {

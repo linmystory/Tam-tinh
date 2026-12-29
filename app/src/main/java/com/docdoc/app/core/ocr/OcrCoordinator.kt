@@ -27,15 +27,20 @@ class OcrCoordinator(context: Context) {
         shouldStop: () -> Boolean = { false }
     ): OcrResult = withContext(Dispatchers.IO) {
         var donePages = 0
+        var lastReportMs = 0L
         val res = engine.extractUri(uri) { page, total, isOcr ->
             if (shouldStop()) throw InterruptedException("Đã dừng đọc PDF theo yêu cầu.")
             donePages = page
-            val msg = if (isOcr) {
-                "Đang nhận dạng OCR trang $page/$total…"
-            } else {
-                "Đang đọc văn bản trang $page/$total…"
+            val now = System.currentTimeMillis()
+            if (isOcr || page == 1 || page == total || now - lastReportMs >= 150L) {
+                lastReportMs = now
+                val msg = if (isOcr) {
+                    "Đang nhận dạng OCR trang $page/$total…"
+                } else {
+                    "Đang đọc văn bản trang $page/$total…"
+                }
+                onProgress(msg)
             }
-            onProgress(msg)
         }
         OcrResult(
             text = res.text,

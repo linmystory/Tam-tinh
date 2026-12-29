@@ -68,6 +68,8 @@ class TtsEngineManager(
     @Volatile private var activeRate: Float = 1.0f
     @Volatile private var activePitch: Float = 1.0f
     @Volatile private var activeBatchId: Int = 0
+    @Volatile private var activeQueuedUpTo: Int = -1
+    private val queueLock = Any()
     @Volatile private var pausedByCall: Boolean = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private var resumeRunnable: Runnable? = null
@@ -106,47 +108,100 @@ class TtsEngineManager(
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 val id = utteranceId.orEmpty()
-                if (id.startsWith("tt_") && !id.startsWith("tt_warmup_")) {
-                    val parts = id.split('_')
-                    if (parts.size == 3) {
-                        val b = parts[1].toIntOrNull()
-                        val idx = parts[2].toIntOrNull()
-                        if (b != null && idx != null && b == activeBatchId) {
-                            activeChunkIndex = idx.coerceIn(0, (activeChunks.size - 1).coerceAtLeast(0))
-                        }
-                    }
+                val (b, idx) = parseUtteranceBatchAndIndex(id) ?: return
+                if (b == activeBatchId) {
+                    activeChunkIndex = idx.coerceIn(0, (activeChunks.size - 1).coerceAtLeast(0))
+                    renewWakeLock()
                 }
             }
             override fun onDone(utteranceId: String?) {
                 if (pausedByCall) return
                 val id = utteranceId.orEmpty()
-                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+                if (id.isEmpty()) return
+                val parsed = parseUtteranceBatchAndIndex(id)
+                if (parsed != null && parsed.first == activeBatchId) {
+                    val finishedIdx = parsed.second
+                    if (id == activeFinalUtteranceId) {
+                        clearActivePlaybackState()
+                        mainHandler.post {
+                            releaseSessionLocks()
+                            onSpeakFinished(id, true)
+                        }
+                    } else {
+                        // Cửa sổ trượt: đọc xong 1 đoạn thì nạp ngay đoạn kế tiếp để luôn có sẵn 2–3 đoạn đệm trong engine
+                        enqueueWindowAhead(engine, parsed.first, finishedIdx + 1)
+                    }
+                    return
+                }
+                if (id == activeFinalUtteranceId) {
                     clearActivePlaybackState()
-                    releaseSessionLocks()
-                    onSpeakFinished(id, true)
+                    mainHandler.post {
+                        releaseSessionLocks()
+                        onSpeakFinished(id, true)
+                    }
                 }
             }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
-                if (pausedByCall) return
-                val id = utteranceId.orEmpty()
-                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
-                    clearActivePlaybackState()
-                    releaseSessionLocks()
-                    onSpeakFinished(id, false)
-                }
+                handleUtteranceError(utteranceId)
             }
             override fun onError(utteranceId: String?, errorCode: Int) {
-                if (pausedByCall) return
-                val id = utteranceId.orEmpty()
-                if (id.isNotEmpty() && id == activeFinalUtteranceId) {
-                    clearActivePlaybackState()
-                    releaseSessionLocks()
-                    onSpeakFinished(id, false)
-                }
+                handleUtteranceError(utteranceId)
             }
         })
         activeListenerInstalled = true
+    }
+
+    private fun parseUtteranceBatchAndIndex(id: String): Pair<Int, Int>? {
+        if (!id.startsWith("tt_") || id.startsWith("tt_warmup_")) return null
+        val parts = id.split('_')
+        if (parts.size != 3) return null
+        val b = parts[1].toIntOrNull() ?: return null
+        val idx = parts[2].toIntOrNull() ?: return null
+        return b to idx
+    }
+
+    private fun handleUtteranceError(utteranceId: String?) {
+        if (pausedByCall) return
+        val id = utteranceId.orEmpty()
+        if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+            clearActivePlaybackState()
+            mainHandler.post {
+                releaseSessionLocks()
+                onSpeakFinished(id, false)
+            }
+        }
+    }
+
+    private fun renewWakeLock() {
+        try {
+            val held = wakeLock
+            if (held != null && held.isHeld) {
+                held.acquire(WAKE_LOCK_TIMEOUT_MS)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** Giữ luôn tối đa PREFETCH_WINDOW đoạn đã nạp sẵn trong engine để không khựng mà cũng không nghẽn TalkBack. */
+    private fun enqueueWindowAhead(engine: TextToSpeech, batchId: Int, completedPlusOne: Int) {
+        synchronized(queueLock) {
+            if (pausedByCall || batchId != activeBatchId) return
+            val chunks = activeChunks
+            if (chunks.isEmpty()) return
+            val targetLast = (completedPlusOne + PREFETCH_WINDOW - 1).coerceAtMost(chunks.lastIndex)
+            val startFrom = (activeQueuedUpTo + 1).coerceAtLeast(completedPlusOne)
+            if (startFrom > targetLast) return
+            for (i in startFrom..targetLast) {
+                try {
+                    engine.speak(chunks[i], TextToSpeech.QUEUE_ADD, null, "tt_${batchId}_$i")
+                    activeQueuedUpTo = i
+                } catch (t: Throwable) {
+                    DiagLogger.logNative(appCtx, TAG, "enqueueWindowAhead failed at $i: ${t.message}")
+                    break
+                }
+            }
+            renewWakeLock()
+        }
     }
 
     private fun acquireSessionLocks(warmup: Boolean) {
@@ -227,11 +282,14 @@ class TtsEngineManager(
     }
 
     private fun clearActivePlaybackState() {
-        activeFinalUtteranceId = null
-        activeChunks = emptyList()
-        activeChunkIndex = 0
-        activeBatchId = 0
-        pausedByCall = false
+        synchronized(queueLock) {
+            activeFinalUtteranceId = null
+            activeChunks = emptyList()
+            activeChunkIndex = 0
+            activeBatchId = 0
+            activeQueuedUpTo = -1
+            pausedByCall = false
+        }
     }
 
     private fun isCallAudioMode(mode: Int): Boolean =
@@ -317,9 +375,14 @@ class TtsEngineManager(
             acquireSessionLocks(warmup = true)
             engine.setSpeechRate(activeRate.coerceIn(0.5f, 3.0f))
             engine.setPitch(activePitch.coerceIn(0.5f, 2.0f))
-            engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
-            for (i in startIdx until remaining.size) {
-                engine.speak(remaining[i], TextToSpeech.QUEUE_ADD, null, "tt_${batchId}_$i")
+            synchronized(queueLock) {
+                activeQueuedUpTo = startIdx - 1
+                engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
+                val initEnd = (startIdx + PREFETCH_WINDOW - 1).coerceAtMost(remaining.lastIndex)
+                for (i in startIdx..initEnd) {
+                    engine.speak(remaining[i], TextToSpeech.QUEUE_ADD, null, "tt_${batchId}_$i")
+                    activeQueuedUpTo = i
+                }
             }
             DiagLogger.logNative(appCtx, TAG, "Resumed TTS after call at chunk=$startIdx/${remaining.size}")
         } catch (t: Throwable) {
@@ -519,9 +582,9 @@ class TtsEngineManager(
         val engine = tts ?: return null
         if (!ready || text.isBlank()) return null
         val safeMax = try {
-            (TextToSpeech.getMaxSpeechInputLength() - 200).coerceIn(1000, DEFAULT_CHUNK_MAX)
+            (TextToSpeech.getMaxSpeechInputLength() - 200).coerceIn(500, LIVE_SPEECH_CHUNK_MAX)
         } catch (_: Throwable) {
-            DEFAULT_CHUNK_MAX
+            LIVE_SPEECH_CHUNK_MAX
         }
         val chunks = splitIntoChunks(text, safeMax)
         if (chunks.isEmpty()) return null
@@ -544,13 +607,18 @@ class TtsEngineManager(
             engine.setSpeechRate(rate.coerceIn(0.5f, 3.0f))
             engine.setPitch(pitch.coerceIn(0.5f, 2.0f))
 
-            if (warmup) {
-                engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
-            }
-            chunks.forEachIndexed { idx, chunk ->
-                val mode = if (idx == 0 && !warmup) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-                val uid = "tt_${batchId}_$idx"
-                engine.speak(chunk, mode, null, uid)
+            synchronized(queueLock) {
+                activeQueuedUpTo = -1
+                if (warmup) {
+                    engine.playSilentUtterance(WARMUP_SILENCE_MS, TextToSpeech.QUEUE_FLUSH, "tt_warmup_$batchId")
+                }
+                val initEnd = (PREFETCH_WINDOW - 1).coerceAtMost(chunks.lastIndex)
+                for (idx in 0..initEnd) {
+                    val mode = if (idx == 0 && !warmup) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                    val uid = "tt_${batchId}_$idx"
+                    engine.speak(chunks[idx], mode, null, uid)
+                    activeQueuedUpTo = idx
+                }
             }
             finalUid
         } catch (t: Throwable) {
@@ -591,6 +659,8 @@ class TtsEngineManager(
     companion object {
         private const val TAG = "TtsEngineManager"
         const val DEFAULT_CHUNK_MAX = 3500
+        private const val LIVE_SPEECH_CHUNK_MAX = 900
+        private const val PREFETCH_WINDOW = 3
         private const val WARMUP_SILENCE_MS = 250L
         private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L
         private const val CALL_RESUME_DELAY_MS = 750L

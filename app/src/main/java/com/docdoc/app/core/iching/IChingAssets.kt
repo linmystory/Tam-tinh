@@ -148,7 +148,7 @@ object IChingAssets {
             listOf(0, 1, 2, 3),
             listOf(0, 1, 2, 3, 4),
             listOf(0, 1, 2, 4),
-            listOf(3, 4, 5)
+            listOf(4)
         )
         fun flip(bits: String, idxs: List<Int>): String {
             val ch = bits.toCharArray()

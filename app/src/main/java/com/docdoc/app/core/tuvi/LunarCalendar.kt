@@ -255,9 +255,16 @@ object LunarCalendar {
 
     fun solarToLunar(dd: Int, mm: Int, yy: Int, tz: Double = 7.0): LunarDate {
         val dayNumber = jdFromDate(dd, mm, yy)
-        val k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
+        var k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
         var monthStart = getNewMoonDay(k + 1, tz)
-        if (monthStart > dayNumber) monthStart = getNewMoonDay(k, tz)
+        while (monthStart <= dayNumber) {
+            k++
+            monthStart = getNewMoonDay(k + 1, tz)
+        }
+        while (monthStart > dayNumber) {
+            monthStart = getNewMoonDay(k, tz)
+            k--
+        }
         var a11 = getLunarMonth11(yy, tz)
         var b11 = a11
         var lunarYear: Int
@@ -506,6 +513,16 @@ object LunarCalendar {
         if ("$lunarMonth/$lunarDay" in DUONG_CONG_KY) hung.add("Dương Công Kỵ")
         if (lunarDay in TAM_NUONG_DAYS) hung.add("Tam Nương")
         if (lunarDay in NGUYET_KY_DAYS) hung.add("Nguyệt Kỵ")
+
+        // Bổ sung 4 thần sát chính thống theo Khâm Định Hiệp Kỷ Biện Phương Thư (Tập 1 & 2, đã rà soát tháng Tý/Sửu)
+        val giaiThanChi = intArrayOf(6, 6, 8, 8, 10, 10, 0, 0, 2, 2, 4, 4) // 0=Tý..11=Hợi (tháng Sửu: Ngọ)
+        if (dayChiIdx == giaiThanChi[mChi]) cat.add("Giải Thần")
+        val nguPhuChi = intArrayOf(5, 8, 11, 2, 5, 8, 11, 2, 5, 8, 11, 2)   // tháng Tý/Sửu: Tỵ/Thân
+        if (dayChiIdx == nguPhuChi[mChi]) cat.add("Ngũ Phú")
+        val vangVongChi = intArrayOf(10, 1, 2, 5, 8, 11, 3, 6, 9, 0, 4, 7) // tháng Tý/Sửu: Tuất/Sửu
+        if (dayChiIdx == vangVongChi[mChi]) hung.add("Vãng Vong")
+        val thienHoaChi = intArrayOf(6, 9, 0, 3, 6, 9, 0, 3, 6, 9, 0, 3)   // tháng Tý/Sửu: Ngọ/Dậu
+        if (dayChiIdx == thienHoaChi[mChi]) hung.add("Thiên Hỏa")
 
         return cat to hung
     }

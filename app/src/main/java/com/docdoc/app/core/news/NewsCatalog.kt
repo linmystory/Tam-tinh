@@ -210,14 +210,17 @@ class NewsCatalog(
                         val endTag = parser.name?.lowercase().orEmpty()
                         if (endTag == "item" || endTag == "entry") {
                             val cleanUrl = normalizeFeedItemUrl(link, feedUrl)
-                            val cleanTitle = DocumentReader.stripHtml(title).trim()
+                            val cleanDesc = DocumentReader.stripHtml(desc).trim()
+                            val rawCleanTitle = DocumentReader.stripHtml(title).trim()
+                            val cleanTitle = rawCleanTitle.ifEmpty { cleanDesc.take(240) }
+                            val finalSummary = if (rawCleanTitle.isEmpty()) "" else cleanDesc.take(320)
                             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
                                 if (out.size >= 80) break
                                 out.add(
                                     NewsItem(
                                         title = cleanTitle,
                                         link = cleanUrl,
-                                        summary = DocumentReader.stripHtml(desc).take(320),
+                                        summary = finalSummary,
                                         pubDate = pubDate.trim(),
                                         source = sourceName
                                     )
@@ -273,13 +276,16 @@ class NewsCatalog(
             val rawDate = dateRe.find(block)?.groupValues?.get(1).orEmpty()
                 .replace("<![CDATA[", "").replace("]]>", "").trim()
             val cleanUrl = normalizeFeedItemUrl(rawLink, feedUrl)
-            val cleanTitle = DocumentReader.stripHtml(rawTitle).trim()
+            val cleanDesc = DocumentReader.stripHtml(rawDesc).trim()
+            val rawCleanTitle = DocumentReader.stripHtml(rawTitle).trim()
+            val cleanTitle = rawCleanTitle.ifEmpty { cleanDesc.take(240) }
+            val finalSummary = if (rawCleanTitle.isEmpty()) "" else cleanDesc.take(320)
             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
                 out.add(
                     NewsItem(
                         title = cleanTitle,
                         link = cleanUrl,
-                        summary = DocumentReader.stripHtml(rawDesc).take(320),
+                        summary = finalSummary,
                         pubDate = rawDate,
                         source = sourceName
                     )

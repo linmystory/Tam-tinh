@@ -1178,12 +1178,15 @@ fun LocalFileReaderSection(
 
                 status = "Đang đọc và phân tích chương..."
                 val parts = when {
-                    isPdf -> DocumentReader.readPdfWithOcr(
-                        context = context,
-                        uri = uri,
-                        displayName = baseTitle,
-                        encodingMode = encMode
-                    ) { msg -> status = msg }
+                    isPdf -> {
+                        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+                        DocumentReader.readPdfWithOcr(
+                            context = context,
+                            uri = uri,
+                            displayName = baseTitle,
+                            encodingMode = encMode
+                        ) { msg -> mainHandler.post { status = msg } }
+                    }
                     isEpub || isDocx -> {
                         val tmpExt = if (isEpub) "epub" else "docx"
                         val tmp = File(context.cacheDir, "picked_doc.$tmpExt")
@@ -1227,8 +1230,12 @@ fun LocalFileReaderSection(
                     initialPartIdx = 0,
                     fromCache = false
                 )
+            } catch (oom: OutOfMemoryError) {
+                DiagLogger.logNative(context, "Docs", "OOM reading doc: ${oom.message}")
+                status = "Tệp quá nặng để mở cùng lúc. Hãy thử chia nhỏ tệp hoặc đóng bớt ứng dụng chạy nền."
             } catch (t: Throwable) {
-                status = "Lỗi đọc tệp: ${t.message}"
+                DiagLogger.logNative(context, "Docs", "Error reading doc: ${t.javaClass.simpleName}: ${t.message}")
+                status = "Lỗi đọc tệp: ${t.message ?: t.javaClass.simpleName}"
             }
         }
     }
@@ -1979,20 +1986,6 @@ fun CompassScreen(
                         onClick = onToggleCompass
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClickOutlinedButton(
-                        text = "Thử âm",
-                        onClick = {
-                            SynthSfx.playTuTuongDirectionSound(displayDir.index, fsContext, stereoOnHeadphones)
-                        }
-                    )
-                    ClickOutlinedButton(text = "Tiểu KV (2)", onClick = {
-                        SynthSfx.playTieuKhongVongTone()
-                    })
-                    ClickOutlinedButton(text = "Đại KV (3)", onClick = {
-                        SynthSfx.playDaiKhongVongTone()
-                    })
-                }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -2000,7 +1993,7 @@ fun CompassScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Chuông đồng khi quay đổi hướng", modifier = Modifier.weight(1f))
+                            Text("Âm thanh Tứ Tượng khi quay đổi hướng", modifier = Modifier.weight(1f))
                             Switch(checked = sfxOn, onCheckedChange = { sfxOn = it })
                         }
                         Row(
@@ -2008,7 +2001,7 @@ fun CompassScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Lia chuông trái/phải khi đeo tai nghe", modifier = Modifier.weight(1f))
+                            Text("Lia âm thanh trái/phải khi đeo tai nghe", modifier = Modifier.weight(1f))
                             Switch(checked = stereoOnHeadphones, onCheckedChange = { stereoOnHeadphones = it })
                         }
                         Row(
