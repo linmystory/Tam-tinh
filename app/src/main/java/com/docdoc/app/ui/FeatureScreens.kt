@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.FilterChip
@@ -349,7 +350,7 @@ fun NewsScreen(
                                     } else {
                                         val uid = ttsManager.speak(speakPayload, rate = speechRate, pitch = speechPitch)
                                         if (uid == null) {
-                                            DiagLogger.logNative(context, "News", "ttsManager.speak returned null for $targetLink")
+                                            DiagLogger.logNative(newsCtx, "News", "ttsManager.speak returned null for $targetLink")
                                             status = "Không khởi động được bộ đọc TTS."
                                         }
                                     }
@@ -1882,16 +1883,6 @@ fun CompassScreen(
         sample1, sample2, sample3, ownerKuaName, ownerLunar.year, ownerBatTrachTable
     ) {
         val kvLabelTop = CompassDirections.khongVongLabel(displayAzimuth)
-        if (tab == 3) {
-            SelectorDropdownButton(
-                label = "Xem theo",
-                selectedText = laSoSchoolLabel,
-                options = laSoSchoolOptions,
-                onSelect = { selectedSchool = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
         if (tab == 0) {
             buildString {
                 append(CompassDirections.describeForSpeech(displayAzimuth))
