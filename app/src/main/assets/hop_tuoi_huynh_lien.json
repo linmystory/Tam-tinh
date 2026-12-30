@@ -1,0 +1,706 @@
+{
+  "_meta": {
+    "source": "Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản)",
+    "note": "Trích nguyên bản đầy đủ từ sách gốc, không tóm tắt, không bịa đặt. Một số mục hoặc chữ in lỗi/khuyết trong bản in gốc được ghi chú trung thực.",
+    "corrections": "Đã đính chính 3 lỗi in nhầm tên cung trong Bát San Giao Hợp (Cấn × Tốn, Chấn × Khảm, Đoài × Tốn) theo đúng đối chiếu tài liệu Cung Sanh và Trạch Cung cổ truyền.",
+    "supplementSource": "Thiên Can Thú Địa Chi (7 trang) & bản đầy đủ đối chiếu Nam can thú Nữ chi (Cohoc/Lyso/ThanhMai) — đã kín trọn 120/120 cặp."
+  },
+  "namCanThuNuChi": {
+    "intro": "Sau đây chúng tôi lập thành bảng số thập can tuổi trai cưới vợ tuổi gì tốt hay xấu ra sao gồm đủ 60 Hoa Giáp để quí vị tiện tra cứu. Và nhân tiện cũng ghi rõ lời phê mỗi tuổi đúng theo sách xưa rồi kế đó là lời đề quí vị dễ hiểu. Nam can thú Nữ chi số kim thử thần kinh.",
+    "entries": {
+      "Giáp": {
+        "Tý": {
+          "quote": "Chính quế thiềm cung hoàn nhập tại vong",
+          "meaning": "Bẻ quế nơi cung, thiềm vợ chồng vui đẹp có quyền thế về tư pháp, nhưng thiếu âm Đức con cháu về sau bị lọt vào lưới và tai vạ."
+        },
+        "Sửu": {
+          "group": "Sửu và Dần",
+          "quote": "Võ chiết hoa tiêu, Vân trinh thất lộ",
+          "meaning": "Mưa gẫy cành hoa đường mây lạc lối. Không được tốt, lấy nhau rồi có nhiều rời đổi con cái không được hiếu thuận lại khó nuôi. Làm quan bị dáng đi thi không đậu."
+        },
+        "Dần": {
+          "group": "Sửu và Dần",
+          "quote": "Võ chiết hoa tiêu, Vân trinh thất lộ",
+          "meaning": "Mưa gẫy cành hoa đường mây lạc lối. Không được tốt, lấy nhau rồi có nhiều rời đổi con cái không được hiếu thuận lại khó nuôi. Làm quan bị dáng đi thi không đậu."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Thu phong lạc điệp phu thê ly biệt",
+          "meaning": "Rất xấu, gió thu lá rụng, vợ chồng khó ở đời. Sanh con khó nuôi, có thai sanh bệnh hoạn v.v..."
+        },
+        "Thìn": {
+          "group": "Thìn và Tỵ",
+          "quote": "Thu vụ hung sơn phú quý phù vần",
+          "meaning": "Như mây mù mùa thu bao trùm núi cao. Như giàu có như mây bay nước chảy không tốt - lấy nhau không bền..."
+        },
+        "Tỵ": {
+          "group": "Thìn và Tỵ",
+          "quote": "Thu vụ hung sơn phú quý phù vần",
+          "meaning": "Như mây mù mùa thu bao trùm núi cao. Như giàu có như mây bay nước chảy không tốt - lấy nhau không bền..."
+        },
+        "Ngọ": {
+          "quote": "Trường Sa chiết trục ngộ trai giải",
+          "meaning": "Xe to gẫy trục gặp nạn khó giải \"trước sau khổ, 42 tuổi gặp nạn nguy, không có đức có thể chết."
+        },
+        "Mùi": {
+          "quote": "Long phi vô vỏ, thói quan tán tài",
+          "meaning": "Làm quan bị giảng Rồng bay mà thiếu mưa, hao tán tiền tài, gặp nhiều sự rủi, con cái khổ lây."
+        },
+        "Dậu": {
+          "group": "Dậu và Tuất",
+          "quote": "Chiết quế thiềm cung Huỳnh long xuất hiện",
+          "meaning": "Bẻ quế cung thiềm, rồng vàng hiện tới. Thi đậu cao vợ đẹp, con ngoan, công danh đắc lợi, tài lộc dồi dào, sinh con trai đầu là đúng."
+        },
+        "Tuất": {
+          "group": "Dậu và Tuất",
+          "quote": "Chiết quế thiềm cung Huỳnh long xuất hiện",
+          "meaning": "Bẻ quế cung thiềm, rồng vàng hiện tới. Thi đậu cao vợ đẹp, con ngoan, công danh đắc lợi, tài lộc dồi dào, sinh con trai đầu là đúng."
+        },
+        "Hợi": {
+          "quote": "Nguyệt quế vọng thiếm tiền vinh hậu nhục",
+          "meaning": "Đứng bên thềm ngó lên cung trăng trước tốt đẹp sau hủ bại thi cử đỗ đạt, vợ cũng xinh đẹp, nhưng công danh nửa đường về sau bị tai ách."
+        },
+        "Thân": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "quote": "Long phi vô vũ, thối quan tán tài",
+          "meaning": "Rồng bay mà thiếu mưa, làm quan bị giáng, hao tán tiền tài, hay xung khắc. Gặp nhiều sự rủi ro, con cái khổ lây. Sự nghiệp trung bình, trước khó sau giàu, con cái cũng trung bình. Con cháu được thi đỗ nhiều khoa nhưng rồi cũng không bền."
+        }
+      },
+      "Ất": {
+        "Sửu": {
+          "group": "Sửu (mục đầu bản in ghi 'Trai lấy vợ tuổi Sửu') & Sửu và Dần",
+          "quote": "Long hổ tự phục sanh khuyển đầu trúc / Nhật nguyệt đương nhiên hoa khai ngộ tuyết",
+          "meaning": "Rồng cọp đều qui đầu chó tre là công đắc lộ, con cái phát đạt, công danh có nhưng tài lộc kém.\n[Mục Trai Ất lấy vợ tuổi Sửu và Dần]: Như mặt trời, mặt trăng giữa trời, hoa nở gặp tuyết mưa xuống. Thì cũng có đỗ đạt. Trước thì danh vọng lớn lao sau thì gian nan cay đắng con cái một nửa khá, một nửa bần hàn. Hoa nở bị tuyết rơi thì rụng hết chớ không còn."
+        },
+        "Dần": {
+          "group": "Sửu và Dần",
+          "quote": "Nhật nguyệt đương nhiên hoa khai ngộ tuyết",
+          "meaning": "Như mặt trời, mặt trăng giữa trời, hoa nở gặp tuyết mưa xuống. Thì cũng có đỗ đạt. Trước thì danh vọng lớn lao sau thì gian nan cay đắng con cái một nửa khá, một nửa bần hàn. Hoa nở bị tuyết rơi thì rụng hết chớ không còn."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Liễu ngộ xuân phong phượng hoàng chết dục",
+          "meaning": "Cây liễu gặp ngọn gió đông, chim phượng hoàng gãy cánh. Mới lấy nhau vợ chồng phát đạt nhưng kém về con thì đúng. Bằng có con thì tài giảm tiền thành hậu bại có khi gãy cánh giữa đường."
+        },
+        "Ngọ": {
+          "quote": "Thiên địa vô số, bối minh điệu ám",
+          "meaning": "Trời đất không mưa sau lưng sáng trước mặt tối, trai góa gái góa lấy nhau phát đạt cực mau. Nếu là đôi lứa thiếu niên cũng gọi là tốt nhưng về sau có chuyện buồn khổ trong phòng khuê, dẫu có danh vọng cũng mang hoạn nạn."
+        },
+        "Mùi": {
+          "quote": "Ngư quá vô môn - Long phi đắc chỉ",
+          "meaning": "Cá vượt vỏ môn, rồng mây gặp hội, vợ chồng hoà hợp, phú quí song toàn, rể quí dâu hiền thật tốt."
+        },
+        "Thân": {
+          "quote": "Long văn đắc lộ - khủng ngộ kiếp hình",
+          "meaning": "Rồng tuy gặp vận nhưng e bị cướp bóc hình sát, vợ chồng tuy phát đạt nhưng mọi công việc đều không bền."
+        },
+        "Dậu": {
+          "quote": "Điểm nhập võng chung bạch mã chiết tức",
+          "meaning": "Chim vào trong lưới, ngựa trắng què chân. Nếu thi đỗ cao tức phải chết non trước hiển vinh thì sau bằng khổ. Bằng lúc trẻ gian nan thì sau thì về ngoài thư thả hơn."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt trầm thương hải - long khồn hồng vân",
+          "meaning": "Trăng chìm biển thẳm, Rồng bị vây trong đám mây hồng. Ta phận thủ thường cực khổ lúc trẻ thì được yên vui lúc về già. Nếu thi đỗ tất chết non cái công danh cũng trắc trở."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt trầm thương hải - long khồn hồng vân",
+          "meaning": "Trăng chìm biển thẳm, Rồng bị vây trong đám mây hồng. Ta phận thủ thường cực khổ lúc trẻ thì được yên vui lúc về già. Nếu thi đỗ tất chết non cái công danh cũng trắc trở."
+        },
+        "Tý": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "quote": "Long hổ tự phục, khuyển đầu sanh trúc",
+          "meaning": "Rồng cọp đều quì, đầu chó trổ tre. Tốt. Công danh đắc lộ. Con cái đông vui và phát đạt. Có công danh nhưng kém tài lộc. Ít thuận hòa. Con cái cũng đỗ đạt. Nhưng phải chịu gian nan thuở nhỏ, sung sướng về tuổi già."
+        },
+        "Thìn": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Thìn, Tỵ",
+          "quote": "Tục danh thành Tiên, đào nguyên yến hội",
+          "meaning": "Trai muộn gái muộn, hay trai góa gái góa gặp nhau thì phát đạt rất mau. Tốt. Vợ chồng hòa hợp. Nếu đôi lứa thiếu niên, bên trai lép vế hơn bên gái thì cũng tốt đẹp. Sanh con gái nhiều hơn. Công danh phát đạt, con cái đông vui. Sanh con sang trọng, công thành danh toại."
+        },
+        "Tỵ": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Thìn, Tỵ",
+          "quote": "Tục danh thành Tiên, đào nguyên yến hội",
+          "meaning": "Trai muộn gái muộn, hay trai góa gái góa gặp nhau thì phát đạt rất mau. Tốt. Vợ chồng hòa hợp. Nếu đôi lứa thiếu niên, bên trai lép vế hơn bên gái thì cũng tốt đẹp. Sanh con gái nhiều hơn. Công danh phát đạt, con cái đông vui. Sanh con sang trọng, công thành danh toại."
+        }
+      },
+      "Bính": {
+        "Tý": {
+          "quote": "Hồng hoa lạc địa - Niên thư thọ lão",
+          "meaning": "Hoa hồng rơi đầy đất, lúc trẻ bón tẩu nhiều thì thọ cao, vợ sinh sản khó, có khi nguy mạng, sanh con trai nhiều thì hợp, sanh con gái khó nuôi, nếu không có thiếp cũng có con trai."
+        },
+        "Sửu": {
+          "quote": "Long tàng hải đế - Nhân hữu minh linh",
+          "meaning": "Rồng còn giấu mình nuôi đáy bể có nhân thì cũng được con nuôi... vất vả mãi nhưng khó dịp bay nhảy, khó thủ khắc công danh. Con cái khó nuôi, tìm con nuôi cũng tốt, về già cũng được an nhàn."
+        },
+        "Dần": {
+          "quote": "Oanh yến phùng xuân thì cũng hảo hiệp",
+          "meaning": "Chim oanh, chim én gặp mùa xuân, vợ đẹp con ngoan hòa hiệp. Lúc đầu có điều cách trở sau tái hợp mới nên. Con nuôi cũng tốt, về già cũng được an nhàn."
+        },
+        "Mão": {
+          "label": "Mẹo và Thìn",
+          "group": "Mẹo và Thìn",
+          "quote": "Ngự nhập vòng trang - quan tai khốn tứ",
+          "meaning": "Cá lọt vào lưới thân gặp quan sự khốn đốn vợ con. Rất xấu, nhiều cách trở có thể tử biệt sinh ly, con cái không đỗ đạt."
+        },
+        "Thìn": {
+          "group": "Mẹo và Thìn",
+          "quote": "Ngự nhập vòng trang - quan tai khốn tứ",
+          "meaning": "Cá lọt vào lưới thân gặp quan sự khốn đốn vợ con. Rất xấu, nhiều cách trở có thể tử biệt sinh ly, con cái không đỗ đạt."
+        },
+        "Tỵ": {
+          "quote": "Càn đạo hành chu - Tài bạt phong nhiêu",
+          "meaning": "Thuyền đi trên hướng cũng càn, chở tiền của đầy ắp. Vợ là con nhà danh vọng hơn chồng nên cưới con gái trưởng mới tốt. Dầu thi cử không đỗ nhưng làm ăn phát đạt, con cái làm nên danh vọng về sau."
+        },
+        "Ngọ": {
+          "group": "Ngọ và Mùi",
+          "quote": "Nổn thao phùng xuân - Khuất ty nhập thủy",
+          "meaning": "Cỏ non gặp mùa xuân tươi xanh được vào nước. Vợ chồng gặp nhau trong cảnh hàn vi thì sau mới phát đạt. 40 tuổi trở lên mình có tiểu tật nhưng con cái đỗ đạt cao."
+        },
+        "Mùi": {
+          "group": "Ngọ và Mùi",
+          "quote": "Nổn thao phùng xuân - Khuất ty nhập thủy",
+          "meaning": "Cỏ non gặp mùa xuân tươi xanh được vào nước. Vợ chồng gặp nhau trong cảnh hàn vi thì sau mới phát đạt. 40 tuổi trở lên mình có tiểu tật nhưng con cái đỗ đạt cao."
+        },
+        "Thân": {
+          "quote": "Khổ mộc phùng xuân tiền tổn hậu ích",
+          "meaning": "Cây khô gặp mùa xuân trước hại sau lợi trước cực giàu sang, làm ăn tằn tiện mà giàu có lớn. Sinh con cái học hành giỏi thi đậu cao."
+        },
+        "Dậu": {
+          "quote": "Tử tôn hưng vượng phú quí miên trường",
+          "meaning": "Con cái khá giả giàu sang lâu dài lúc đầu có trắc trở sau hợp sanh trai gái đầy đàn, thi cử đỗ đạt, phước lộc lâu dài."
+        },
+        "Tuất": {
+          "group": "Tuất - Hợi",
+          "quote": "Oanh yến nan hòa, hữu tử nan dưỡng",
+          "meaning": "Chim oanh chim yến khó hòa, có con nuôi, trai gái đều là con một hay con mồ côi cả thì tốt. Còn bằng đủ cha mẹ thì người con trai phải có danh vọng hơn. Sanh con cái khó nuôi trước thành sau bại."
+        },
+        "Hợi": {
+          "group": "Tuất - Hợi",
+          "quote": "Oanh yến nan hòa, hữu tử nan dưỡng",
+          "meaning": "Chim oanh chim yến khó hòa, có con nuôi, trai gái đều là con một hay con mồ côi cả thì tốt. Còn bằng đủ cha mẹ thì người con trai phải có danh vọng hơn. Sanh con cái khó nuôi trước thành sau bại."
+        }
+      },
+      "Đinh": {
+        "Tý": {
+          "quote": "Mãnh Hổ lạc tinh đặc long hiếu càn",
+          "meaning": "Cọp lọt giếng sâu rồng vướng lưới câu: Vợ chồng phát đạt gặp nhau tuy dễ nhưng không được bền lâu nếu đến tử biệt chồng chết trước vợ. Con cháu về sau gặp tai ách liên miên."
+        },
+        "Sửu": {
+          "group": "Dần - Sửu",
+          "quote": "Cành phá châm phân hoa tàn hình tán",
+          "meaning": "Bình rơi gương vỡ châm gãy hoa tàn. Vợ chồng gặp nhau suy bại lần lần. Hữu sanh vô dưỡng chung cuộc sẽ đi đến chỗ kẻ còn người mất."
+        },
+        "Dần": {
+          "group": "Dần - Sửu",
+          "quote": "Cành phá châm phân hoa tàn hình tán",
+          "meaning": "Bình rơi gương vỡ châm gãy hoa tàn. Vợ chồng gặp nhau suy bại lần lần. Hữu sanh vô dưỡng chung cuộc sẽ đi đến chỗ kẻ còn người mất."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Đào nguyên yến hội viết tự khai hoa",
+          "meaning": "Tình duyên vui đẹp, con cái đầy đàn, học hành đỗ đạt. Trung niên gặp hạn xấu, có đứa con trai yểu vong tuổi già có đứa con bỏ đi rồi sau trở về sum họp mẹ cha."
+        },
+        "Thìn": {
+          "group": "Thìn và Tỵ",
+          "quote": "Bàng điêu ngọ xuân tài bạch thiên hào",
+          "meaning": "Chim đại bàng chim điểu là loại chim hải điểu cực lớn khi gặp mùa xuân đôi cánh chuyển ra đủ gây sóng gió, tiền bạc dồi dào lấy nhau đại phát như được hoạch tài con cái đỗ cao, nối nghiên giàu lâu bền."
+        },
+        "Tỵ": {
+          "group": "Thìn và Tỵ",
+          "quote": "Bàng điêu ngọ xuân tài bạch thiên hào",
+          "meaning": "Chim đại bàng chim điểu là loại chim hải điểu cực lớn khi gặp mùa xuân đôi cánh chuyển ra đủ gây sóng gió, tiền bạc dồi dào lấy nhau đại phát như được hoạch tài con cái đỗ cao, nối nghiên giàu lâu bền."
+        },
+        "Ngọ": {
+          "group": "Ngọ và Mùi",
+          "quote": "Song hoa phát giác, mình hiện chủ nhân",
+          "meaning": "Hai cành hoa đều tỏ rõ trước mặt chủ nhân ông. Vợ chồng trước có trắc trở rồi mới gặp nhau khó nuôi con, cần tìm con nuôi mới yên vui gia đình. Sau khi có con họa con rơi bên ngoài đem về nuôi thì đại phát, rất có hiếu thảo, học hành đỗ đạt, phước lộc song toàn."
+        },
+        "Mùi": {
+          "group": "Ngọ và Mùi",
+          "quote": "Song hoa phát giác, mình hiện chủ nhân",
+          "meaning": "Hai cành hoa đều tỏ rõ trước mặt chủ nhân ông. Vợ chồng trước có trắc trở rồi mới gặp nhau khó nuôi con, cần tìm con nuôi mới yên vui gia đình. Sau khi có con họa con rơi bên ngoài đem về nuôi thì đại phát, rất có hiếu thảo, học hành đỗ đạt, phước lộc song toàn."
+        },
+        "Thân": {
+          "group": "Dậu và Thân",
+          "quote": "Dũng hổ uy quyền, tướng soái thiên vạn",
+          "meaning": "Quyền oai như cọp mạnh phong tướng soái chấp chưởng muôn quân. Vợ chồng tảo phát, tảo thành công danh rạng rỡ, con cái vui học hành đỗ đạt. Nhưng đến tuổi già lại làm đại nạn như một lão tướng da ngựa bọc thây ngoài trận địa."
+        },
+        "Dậu": {
+          "group": "Dậu và Thân",
+          "quote": "Dũng hổ uy quyền, tướng soái thiên vạn",
+          "meaning": "Quyền oai như cọp mạnh phong tướng soái chấp chưởng muôn quân. Vợ chồng tảo phát, tảo thành công danh rạng rỡ, con cái vui học hành đỗ đạt. Nhưng đến tuổi già lại làm đại nạn như một lão tướng da ngựa bọc thây ngoài trận địa."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Trúc thuyền ngộ phong ngư cử hải lăng",
+          "meaning": "Thuyền tre thuyền nan gặp gió như cá vượt sóng to tuổi vợ chồng gặp nhau như thuyền nhẹ gặp gió xuôi thuận một lèo như cá nhảy trên đầu sóng, phu hiển thê minh, con cái đỗ đạt."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Trúc thuyền ngộ phong ngư cử hải lăng",
+          "meaning": "Thuyền tre thuyền nan gặp gió như cá vượt sóng to tuổi vợ chồng gặp nhau như thuyền nhẹ gặp gió xuôi thuận một lèo như cá nhảy trên đầu sóng, phu hiển thê minh, con cái đỗ đạt."
+        }
+      },
+      "Mậu": {
+        "Tý": {
+          "group": "Tý, Sửu và Dần",
+          "quote": "Minh châu hiển thoại thiết thọ hoa khai",
+          "meaning": "Được ngọc minh châu là được hiến mọi điều lành, cây sắp trổ hoa cũng lại đại kiết xương vợ chồng phối hợp vừa sắc phí tài. Trai có danh giá có hạnh, sanh con cái khôn ngoan tài tuấn thi cử đỗ đạt. Riêng tuổi Sửu và Dần thì về già chồng bị tiểu tật nhưng vô hại."
+        },
+        "Sửu": {
+          "group": "Tý, Sửu và Dần",
+          "quote": "Minh châu hiển thoại thiết thọ hoa khai",
+          "meaning": "Được ngọc minh châu là được hiến mọi điều lành, cây sắp trổ hoa cũng lại đại kiết xương vợ chồng phối hợp vừa sắc phí tài. Trai có danh giá có hạnh, sanh con cái khôn ngoan tài tuấn thi cử đỗ đạt. Riêng tuổi Sửu và Dần thì về già chồng bị tiểu tật nhưng vô hại."
+        },
+        "Dần": {
+          "group": "Tý, Sửu và Dần",
+          "quote": "Minh châu hiển thoại thiết thọ hoa khai",
+          "meaning": "Được ngọc minh châu là được hiến mọi điều lành, cây sắp trổ hoa cũng lại đại kiết xương vợ chồng phối hợp vừa sắc phí tài. Trai có danh giá có hạnh, sanh con cái khôn ngoan tài tuấn thi cử đỗ đạt. Riêng tuổi Sửu và Dần thì về già chồng bị tiểu tật nhưng vô hại."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Ngư du tiểu ngạch hữu tử cách trở",
+          "meaning": "Cá lội đụng đầu, có con cách trở. Vợ chồng gặp nhau ở nơi xứ lạ quê người thì được. Bằng mà ở chỗ đông hương thì bần cùng cơ khổ, có con khó nuôi, nuôi được lớn lên cũng ly biệt. Nên đi xa xứ lập nghiệp về già mới được yên vui."
+        },
+        "Thìn": {
+          "quote": "Ngọc xuất côn sơn - vinh nhục bất toàn",
+          "meaning": "Núi có sơn có ngọc, sự vinh nhục không đều. Vợ chồng gặp nhau trước khổ, sau sang. Tiền bần hậu phú, thi trước rớt sau đậu. Đường công danh gặp may con cháu đông đủ."
+        },
+        "Tỵ": {
+          "group": "Tỵ và Ngọ",
+          "quote": "Minh châu biến sắc hắc, nữ tử ngoại gian",
+          "meaning": "Ngọc sáng hóa đen, gái sanh gian ý, vợ chồng tương xứng, gái sắc trai tài. Công danh đắc lợi, sanh con trai đầu lòng, nhưng sau nữa nếu sanh con gái không được đầm ấm."
+        },
+        "Ngọ": {
+          "group": "Tỵ và Ngọ",
+          "quote": "Minh châu biến sắc hắc, nữ tử ngoại gian",
+          "meaning": "Ngọc sáng hóa đen, gái sanh gian ý, vợ chồng tương xứng, gái sắc trai tài. Công danh đắc lợi, sanh con trai đầu lòng, nhưng sau nữa nếu sanh con gái không được đầm ấm."
+        },
+        "Mùi": {
+          "group": "Mùi và Thân",
+          "quote": "Lễ thánh triêu thiên nam nữ thịnh vượng",
+          "meaning": "Lễ trời lạy thánh vợ chồng con cái vui đẹp. Đẹp đôi số phu thuận thê hòa. Phú quý đều đều con cháu đời đời nối dõi."
+        },
+        "Thân": {
+          "group": "Mùi và Thân",
+          "quote": "Lễ thánh triêu thiên nam nữ thịnh vượng",
+          "meaning": "Lễ trời lạy thánh vợ chồng con cái vui đẹp. Đẹp đôi số phu thuận thê hòa. Phú quý đều đều con cháu đời đời nối dõi."
+        },
+        "Dậu": {
+          "quote": "Cầm sắc tục huyền, tái thủ sanh nam",
+          "meaning": "Đầu phải nối dây sinh trai nối dõi, vợ chồng sanh ly tử biệt. Lần sau hoặc có thêm hầu thiếp mới có con trai."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt đầu thủy, ngộ sát Giang hà",
+          "meaning": "Trăng chìm đáy nước dễ nguy trên sông biển. Vợ chồng vui đẹp đầy vẻ phong lưu, nhưng chỉ có sự rực rỡ bên ngoài, còn bên trong thì mang nhiều cay đắng. Gặp hoạn nạn, trộm cướp trên đường sông biển. Nếu cưới nhau ở xứ lạ quê người thì tốt."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt đầu thủy, ngộ sát Giang hà",
+          "meaning": "Trăng chìm đáy nước dễ nguy trên sông biển. Vợ chồng vui đẹp đầy vẻ phong lưu, nhưng chỉ có sự rực rỡ bên ngoài, còn bên trong thì mang nhiều cay đắng. Gặp hoạn nạn, trộm cướp trên đường sông biển. Nếu cưới nhau ở xứ lạ quê người thì tốt."
+        }
+      },
+      "Kỷ": {
+        "Tý": {
+          "quote": "Nông trang điền canh đại lộc tam cốc",
+          "meaning": "Ruộng vườn cày cấy có lợi về lúa thóc tằm dâu. Vợ chồng trước cực sau sang hợp chăn nuôi trồng trọt cần cù mà giàu, con cái khá giả."
+        },
+        "Sửu": {
+          "quote": "Khô mộc sanh hoa tàn sao nhi khứ",
+          "meaning": "Cây khô trổ bông. Nên rời bỏ quê hương lập nghiệp xứ khác hoặc về quê vợ khi có sanh nhưng khó nuôi con cũng khó."
+        },
+        "Dần": {
+          "group": "Dần và Mẹo",
+          "quote": "Thê tử hào hiệp hoa lẻ đường hoàng",
+          "meaning": "Vợ đẹp con ngoan, nhà cửa vui đẹp. Có vợ rồi lại có tiếp vợ kế. Sanh toàn con trai không có con gái. Nên rời quê hương làm ăn phát đạt con đỗ cao khoa."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "group": "Dần và Mẹo",
+          "quote": "Thê tử hào hiệp hoa lẻ đường hoàng",
+          "meaning": "Vợ đẹp con ngoan, nhà cửa vui đẹp. Có vợ rồi lại có tiếp vợ kế. Sanh toàn con trai không có con gái. Nên rời quê hương làm ăn phát đạt con đỗ cao khoa."
+        },
+        "Thìn": {
+          "group": "Thìn và Tỵ",
+          "quote": "Khứ cực sanh tâm quần âm sáo tận",
+          "meaning": "Thay cũ đổi mới khí âm rồi vợ chồng gặp nhiều trắc trở, đều thương yêu mấy cũng chịu xa lìa, trước tan sau hiệp nhưng cũng hiếm con vì chỗ chôn mồ mả của tổ tiên âm đức đã hết, phải tìm con nuôi, cầu may cũng khá."
+        },
+        "Tỵ": {
+          "group": "Thìn và Tỵ",
+          "quote": "Khứ cực sanh tâm quần âm sáo tận",
+          "meaning": "Thay cũ đổi mới khí âm rồi vợ chồng gặp nhiều trắc trở, đều thương yêu mấy cũng chịu xa lìa, trước tan sau hiệp nhưng cũng hiếm con vì chỗ chôn mồ mả của tổ tiên âm đức đã hết, phải tìm con nuôi, cầu may cũng khá."
+        },
+        "Ngọ": {
+          "quote": "Tẩu mã trường thành nguyệt đương thiên",
+          "meaning": "Giục ngựa tràng thành mặt nhợt mặc nguyệt sáng chói. Đời trước không thành bỏ sang xứ khác, tái lập gia đình sanh con đỗ đạt, danh lợi đều có rực rỡ hơn người."
+        },
+        "Mùi": {
+          "group": "Mùi và Thân",
+          "quote": "Tán thuyền hạ thủy - niên đại vinh xương",
+          "meaning": "Thuyền mới vừa cho xuống nước, đời đời được hưởng sang giàu. Vợ chồng xứng đôi vừa sắc vai lứa - gái tân. Sinh con cái thông minh thì đỗ đại phước thọ lâu dài."
+        },
+        "Thân": {
+          "group": "Mùi và Thân",
+          "quote": "Tán thuyền hạ thủy - niên đại vinh xương",
+          "meaning": "Thuyền mới vừa cho xuống nước, đời đời được hưởng sang giàu. Vợ chồng xứng đôi vừa sắc vai lứa - gái tân. Sinh con cái thông minh thì đỗ đại phước thọ lâu dài."
+        },
+        "Dậu": {
+          "quote": "Thủy hỏa tương xứng phu thê ly biệt",
+          "meaning": "Nước lửa xung khắc, vợ chồng chia lìa. Tuy ăn ở con cái với nhau song có người góa bùa. Nếu vợ không bỏ đi thì chồng cũng mạng yếu."
+        },
+        "Tuất": {
+          "quote": "Nhịt lạc hoàng hôn đôi tài tư bạ",
+          "meaning": "Trời chiều bóng ngả tiền hết thân hư! Nếu sanh hợp mùa, cưới gả đúng ngày giờ tốt thì chồng suy yết nhưng vẫn còn sống thọ về sau nhờ con cũng được yên vui."
+        },
+        "Hợi": {
+          "quote": "Thần tiên giáng hạ, nhựt lạc tây thiên",
+          "meaning": "Thần tiên xuống trần chiều nắng tắt. Vợ chồng hòa hợp, cư xử lễ nghi mỗi ngày mỗi mới. Trời hết ngày tới đêm, đêm sáng lại ngày. Con cái thông tuệ, trai đỗ cao, gái con duyên làm rạng rỡ tổ tông nhờ dâu hiền rể thảo."
+        }
+      },
+      "Canh": {
+        "Sửu": {
+          "group": "Sửu và Dần",
+          "quote": "Châu huyện khai môn thiên địa tuyệt khí",
+          "meaning": "Cửa châu huyền đều mở, hai khí âm dương đã hết. Sanh đúng thời cưới đúng thời sẽ có con trai. Nếu trái lại chỉ có được một người học hành khá thi đỗ cao mà thôi."
+        },
+        "Dần": {
+          "group": "Sửu và Dần",
+          "quote": "Châu huyện khai môn thiên địa tuyệt khí",
+          "meaning": "Cửa châu huyền đều mở, hai khí âm dương đã hết. Sanh đúng thời cưới đúng thời sẽ có con trai. Nếu trái lại chỉ có được một người học hành khá thi đỗ cao mà thôi."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Thiết thuyền độ hải - chủ tử bất ách",
+          "meaning": "Thuyền sắt vượt biển, chết không tai ách, đó là sự bền vững kiên cố. Vợ chồng gặp nhau đầu có gian khổ nhưng sau sang sướng cả con cái hiển vinh."
+        },
+        "Thìn": {
+          "group": "Thìn, Tỵ",
+          "quote": "Vân thê thất lộ, đại tán kỷ hung",
+          "meaning": "Thang máy đã nổ, mọi sự hung dữ đều đem chôn cả. Dù thi rớt lấy vợ cũng làm nên và thi đỗ. Con trai sanh nhiều học giỏi đỗ cao sanh sau già góa vợ."
+        },
+        "Tỵ": {
+          "group": "Thìn, Tỵ",
+          "quote": "Vân thê thất lộ, đại tán kỷ hung",
+          "meaning": "Thang máy đã nổ, mọi sự hung dữ đều đem chôn cả. Dù thi rớt lấy vợ cũng làm nên và thi đỗ. Con trai sanh nhiều học giỏi đỗ cao sanh sau già góa vợ."
+        },
+        "Ngọ": {
+          "source": "Đối chiếu & bổ sung câu cuối từ Thiên Can Thú Địa Chi",
+          "quote": "Mã đạp trường thành, phú quý vô hạn",
+          "meaning": "Ngựa vượt tràng thành, giàu sang không hạn định. Đỗ cao, vợ đẹp, giàu sang nhờ sanh thuận thời. Nếu khắc thời thì phòng khuê có sự đau buồn, lở dở, hỏng cả sản nghiệp. Tự mình lập thân, chẳng cậy nhờ ai, khoa danh hiển đạt, lộc hưởng tự nhiên."
+        },
+        "Tý": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Tý, Sửu",
+          "quote": "Châu huyện khai môn, thiên hạ tuyệt khí",
+          "meaning": "Cửa châu huyện đều mở, khí âm dương đã hết. Sanh đúng thời, cưới gả đúng lúc thì có con trai. Nếu không thì chỉ được 1 người học hành giỏi, thi đỗ cao mà thôi. Trọn đời cũng chẳng có gì là vinh hiển."
+        },
+        "Mùi": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Mùi, Thân",
+          "quote": "Thu nhạn phùng phong, yến lãnh phân đội",
+          "meaning": "Nhạn gặp gió, én chia đàn mà bay. Lấy nhau đại phát, con cái khá đông. Nhưng e sau phải góa vợ góa chồng. Mặc dầu góa bụa, con cái hai giòng đều hiếu thuận. Đời vợ trước không vẹn bền, đời sau mới được giai lão."
+        },
+        "Thân": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Mùi, Thân",
+          "quote": "Thu nhạn phùng phong, yến lãnh phân đội",
+          "meaning": "Nhạn gặp gió, én chia đàn mà bay. Lấy nhau đại phát, con cái khá đông. Nhưng e sau phải góa vợ góa chồng. Mặc dầu góa bụa, con cái hai giòng đều hiếu thuận. Đời vợ trước không vẹn bền, đời sau mới được giai lão."
+        },
+        "Dậu": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "quote": "Cảnh phá châm phân, tiên hiệp hậu đoạn",
+          "meaning": "Kim gẫy gương tan, trước hiệp sau lìa. Sự nghiệp trước khó sau khá. Lấy nhau dù có phát đạt nhất thời, về sau cũng sanh ly tử biệt. Con cái bần bạc, phiêu linh khổ sở. Gia đình lúc đầu hòa hiệp, về sau khó khăn."
+        },
+        "Tuất": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Tuất, Hợi",
+          "quote": "Phi điểu ngộ tiễn, tái thú sanh nữ",
+          "meaning": "Chim bay trúng tên, lấy vợ sau sanh gái. Đời vợ trước sanh ly tử biệt. Nếu để lại con trai thì nên. Lấy vợ sau, sanh gái cũng hiếu thuận. Đời vợ trước không trọn tình, đời vợ sau mới bền vững và sanh quý tử."
+        },
+        "Hợi": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Tuất, Hợi",
+          "quote": "Phi điểu ngộ tiễn, tái thú sanh nữ",
+          "meaning": "Chim bay trúng tên, lấy vợ sau sanh gái. Đời vợ trước sanh ly tử biệt. Nếu để lại con trai thì nên. Lấy vợ sau, sanh gái cũng hiếu thuận. Đời vợ trước không trọn tình, đời vợ sau mới bền vững và sanh quý tử."
+        }
+      },
+      "Tân": {
+        "Mão": {
+          "quote": "Trung thiên nguyệt chiếu, ba đào tịnh lăng",
+          "meaning": "Trăng sáng giữa ban ngày, sóng gió yên lặng. Vợ chồng lấy nhau trước nghèo sau giàu. Con cái thông minh khéo léo thi cử đỗ đạt."
+        },
+        "Thìn": {
+          "group": "Thìn và Tỵ",
+          "quote": "Long khồn vô võ, điền tài miên miện",
+          "meaning": "Rồng cạn thiếu mưa, thiếu con trai dẫu có cũng không học hành đỗ đạt. Tốt hào con gái, tiền bạc ruộng vườn giàu có lâu bền."
+        },
+        "Tỵ": {
+          "group": "Thìn và Tỵ",
+          "quote": "Long khồn vô võ, điền tài miên miện",
+          "meaning": "Rồng cạn thiếu mưa, thiếu con trai dẫu có cũng không học hành đỗ đạt. Tốt hào con gái, tiền bạc ruộng vườn giàu có lâu bền."
+        },
+        "Ngọ": {
+          "quote": "Nhập hải tầm châu, khai hoa kết tử",
+          "meaning": "Xuống biển tìm châu, hoa nở kết trai. Sanh con gái đông như con trai là quý tử thông minh thi đậu khoa cao."
+        },
+        "Mùi": {
+          "group": "Mùi và Thân",
+          "quote": "Niên ngọ phong tật, hữu tử nan dưỡng",
+          "meaning": "Năm gặp bệnh tật sanh con khó nuôi trước sướng sau khổ, nếu mồ côi mẹ cha cả lấy nhau rất hợp, tuy vậy con cái cũng ít phước thì khó đậu lại có bệnh tật khó nuôi."
+        },
+        "Thân": {
+          "group": "Mùi và Thân",
+          "quote": "Niên ngọ phong tật, hữu tử nan dưỡng",
+          "meaning": "Năm gặp bệnh tật sanh con khó nuôi trước sướng sau khổ, nếu mồ côi mẹ cha cả lấy nhau rất hợp, tuy vậy con cái cũng ít phước thì khó đậu lại có bệnh tật khó nuôi."
+        },
+        "Dậu": {
+          "quote": "Tung hoành đắc chí, hữu tử nan thành",
+          "meaning": "Dọc ngang tung hoành, sanh con có tôi trưởng thành. Tổ 4 đời là người có thành danh nhưng đến con cháu sau ấm đức suy giảm. Trai có một lần vợ, gái có một lần chồng hoặc gặp gỡ nhau trước khi cưới thì hợp. Tuy vậy sau cũng không bền, có con khó nuôi làm ăn may rủi không chừng."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Phu phê phán mục, nhựt lạc tây thiên",
+          "meaning": "Vợ chồng thù nghịch, mặt trời xế non tây. Vợ sanh đẻ khó đạt. Đời vợ sau mới ăn ở đến già."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Phu phê phán mục, nhựt lạc tây thiên",
+          "meaning": "Vợ chồng thù nghịch, mặt trời xế non tây. Vợ sanh đẻ khó đạt. Đời vợ sau mới ăn ở đến già."
+        },
+        "Tý": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "quote": "Khô mộc khai hoa, cảnh phá đào sanh",
+          "meaning": "Cây khô trổ bông, gương vỡ thì đào hoa xuất hiện. Lấy nhau sớm ắt không làm nên, mà lại sanh khó nguy đến tính mạng. Đời vợ sau hoặc lấy muộn, con cái đều thành danh."
+        },
+        "Sửu": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Sửu, Dần",
+          "quote": "Thiên địa tuyệt khí, chung vô tử tức",
+          "meaning": "Trời đất hết khí, rốt cuộc không con. Vợ chồng lấy nhau bần khổ, dầu gặp thời khá giả cũng không bền. có con cũng hèn, về sau không có dâu, tuyệt đường hương hỏa."
+        },
+        "Dần": {
+          "source": "Bổ sung nguyên bản từ Thiên Can Thú Địa Chi",
+          "group": "Sửu, Dần",
+          "quote": "Thiên địa tuyệt khí, chung vô tử tức",
+          "meaning": "Trời đất hết khí, rốt cuộc không con. Vợ chồng lấy nhau bần khổ, dầu gặp thời khá giả cũng không bền. có con cũng hèn, về sau không có dâu, tuyệt đường hương hỏa."
+        }
+      },
+      "Nhâm": {
+        "Mùi": {
+          "quote": "Âm dương bất giao, nhơn khẩu bất miến",
+          "meaning": "Trời không thuận miệng, người không vừa. Lấy nhau không hợp, đường sinh bất trắc. Nếu có con học hành cũng khá nhưng về sau cũng bệnh tật rủi ro, không được hưởng lâu dài."
+        },
+        "Thân": {
+          "quote": "Vân lộ thất - Câu sự thành",
+          "meaning": "Đường mây lạc hướng, mọi việc đều khó. Lấy nhau tuy con cái đông làm ăn khá nhưng không bền, giàu thì đâu, làm quan bị giáng chức. Nếu lấy nhau ở xứ xa hay trai đã có một đời vợ thì tốt."
+        },
+        "Dậu": {
+          "quote": "Hanh lộ ngộ phong, cầu tài bất lợi",
+          "meaning": "Đường đi gặp gió ngược, cầu tài không có, nguy hại vô cùng lấy nhau đã khổ, làm ăn vất vả, sanh con không nuôi được."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Chiết quế thiềm cung - Huỳnh long xuất hiện",
+          "meaning": "Trai gái đẹp duyên, môn đăng hộ đối, ấm đức vương tương sinh trai gái hiền, đỗ đạt cao khoa, vinh hiển lâu dài."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Chiết quế thiềm cung - Huỳnh long xuất hiện",
+          "meaning": "Trai gái đẹp duyên, môn đăng hộ đối, ấm đức vương tương sinh trai gái hiền, đỗ đạt cao khoa, vinh hiển lâu dài."
+        },
+        "Tý": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "quote": "Huề thú tại võng – quan pháp tại tụng",
+          "meaning": "Dắt tay vào lưới - gặp gian tai kiện tụng. Lấy nhau không hợp, hay có bệnh hoạn, thưa kiện lôi thôi. Nếu vợ mạnh mẽ thì e có điều đau buồn chốn phòng khuê. Dẫu có con cũng không sang cả."
+        },
+        "Sửu": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "quote": "Vũ dã hoa tiêu – vân trình thất lộ",
+          "meaning": "Mưa dầm hoa rụng, mất lối công danh. Làm ăn cũng khá giả, vui vẻ. Nhưng con cái không được hưởng hạnh phúc lâu bền, hiếm con gái, nhiều con trai, có thi làm quan cũng mất chức."
+        },
+        "Dần": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "group": "Dần Mão",
+          "quote": "Thu sương lạc diệp – ngoại hữu chủ nhân",
+          "meaning": "Sương thu rơi trên lá, bên ngoài còn có chủ nhân ông. Tuy làm ăn khá, sanh con cái đông, nhưng không nên danh vọng gì. Vợ chồng thường nghi kị lẫn nhau."
+        },
+        "Mão": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "group": "Dần Mão",
+          "quote": "Thu sương lạc diệp – ngoại hữu chủ nhân",
+          "meaning": "Sương thu rơi trên lá, bên ngoài còn có chủ nhân ông. Tuy làm ăn khá, sanh con cái đông, nhưng không nên danh vọng gì. Vợ chồng thường nghi kị lẫn nhau."
+        },
+        "Thìn": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "quote": "Thu vũ lung sơn – Phú quý phù vân",
+          "meaning": "Mưa thu trên núi, giầu sang như mây trôi. Lấy nhau những năm đầu làm ăn phát đạt, nhưng sau lụi dần, càng già càng lắm bệnh tật, con cái cũng khó nuôi."
+        },
+        "Tỵ": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "group": "Tỵ và Ngọ",
+          "quote": "Trường xa chiết trụ - bán lộ ngộ tai",
+          "meaning": "Xe lớn gẫy trục, giữa đường gặp tai nạn. Tới thời trung niên kẻ còn người mất. Lấy nhau lúc đầu phát đạt, có con thi đỗ. Vợ sau mới ăn ở đến già."
+        },
+        "Ngọ": {
+          "source": "Bổ sung nguyên bản đối chiếu từ bản đầy đủ Nam can thú Nữ chi",
+          "group": "Tỵ và Ngọ",
+          "quote": "Trường xa chiết trụ - bán lộ ngộ tai",
+          "meaning": "Xe lớn gẫy trục, giữa đường gặp tai nạn. Tới thời trung niên kẻ còn người mất. Lấy nhau lúc đầu phát đạt, có con thi đỗ. Vợ sau mới ăn ở đến già."
+        }
+      },
+      "Quý": {
+        "Tý": {
+          "quote": "Long triều hổ phục, khuyển đầu sanh trúc",
+          "meaning": "Rồng chầu cọp núp. Đau chó sanh hoa tre. Trường thọ mà phú quý, nếu lấy nhau mà ở xa quê hương thì con cháu đều đại tiến phúc lộc đời đời."
+        },
+        "Sửu": {
+          "group": "Sửu và Dần",
+          "quote": "Nhực nguyệt đương thiên, hoa khai ngộ tuyết",
+          "meaning": "Nên lấy vợ xa quê hương làm ăn phát đạt, học hành thi đỗ, sanh con cái đẹp thông minh thi đậu khoa cao, có rể hiếu dâu quý."
+        },
+        "Dần": {
+          "group": "Sửu và Dần",
+          "quote": "Nhực nguyệt đương thiên, hoa khai ngộ tuyết",
+          "meaning": "Nên lấy vợ xa quê hương làm ăn phát đạt, học hành thi đỗ, sanh con cái đẹp thông minh thi đậu khoa cao, có rể hiếu dâu quý."
+        },
+        "Mão": {
+          "label": "Mẹo",
+          "quote": "Đào liễu phùng xuân, phùng hoàng chuyển dục",
+          "meaning": "Đào liễu gặp gió xuân, chim phượng hoàng đang mở rộng cánh bay cao. Người sanh mùa xuân hợp số lấy nhau ở xa quê hương đại phát, nhưng không bền, e chốn phòng khuê có điều sầu khổ có thể xa lìa nhau."
+        },
+        "Thìn": {
+          "group": "Thìn, Tỵ",
+          "quote": "Tục dung thành tiên - Đào nguyên yến hội",
+          "meaning": "Người tục nên tiên, vào động đào nguyên hối yếu. Nếu hai người cùng là con mồ côi thì đại quý cách. Vợ chồng phát đạt sớm, con gái ngoan đẹp, thuận hòa, vui vẻ, chung tình hưởng phước đến già."
+        },
+        "Tỵ": {
+          "group": "Thìn, Tỵ",
+          "quote": "Tục dung thành tiên - Đào nguyên yến hội",
+          "meaning": "Người tục nên tiên, vào động đào nguyên hối yếu. Nếu hai người cùng là con mồ côi thì đại quý cách. Vợ chồng phát đạt sớm, con gái ngoan đẹp, thuận hòa, vui vẻ, chung tình hưởng phước đến già."
+        },
+        "Ngọ": {
+          "quote": "Nhực thực tinh quang - thiên địa vô vũ",
+          "meaning": "Trời không có mưa, mặt nhựt nguyệt trong sáng. Thiên địa hòa nhu phụ thành. Trồng trọt chăn nuôi phát sớm. Sanh con cái thông minh phát đạt. Tuổi gái giáp Ngọ lấy trai Quý Hợi là cực tốt."
+        },
+        "Mùi": {
+          "group": "Mùi và Thân",
+          "quote": "Ngư quá vũ môn - Long thành đắc chí",
+          "meaning": "Cá vượt vũ môn, Rồng uốn lên mây. Rất tốt. Vợ chồng hòa thuận gặp dịp may. Sinh con hiếu thảo, thi đỗ đạt hưởng phước lộc bền lâu."
+        },
+        "Thân": {
+          "group": "Mùi và Thân",
+          "quote": "Ngư quá vũ môn - Long thành đắc chí",
+          "meaning": "Cá vượt vũ môn, Rồng uốn lên mây. Rất tốt. Vợ chồng hòa thuận gặp dịp may. Sinh con hiếu thảo, thi đỗ đạt hưởng phước lộc bền lâu."
+        },
+        "Dậu": {
+          "quote": "Điển nhập võ trung - Liệt mã chiết túc",
+          "meaning": "Chim bị lọt lưới, ngựa mạnh què chân. Lấy nhau vui đẹp nhưng phi bàn tắc yển. Nghèo thì bằng được đỗ đạt, khá giả thì yển. Con cái thọ không được sáng sủa."
+        },
+        "Tuất": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt trầm thượng hải, long khồn vô vũ",
+          "meaning": "Trăng chìm biển thẳm, Rồng khốn vì mưa. Cưới gả xong phát lộc ít lâu rồi cũng suy loại. Thi đỗ thì chết yểu, giàu lớn cũng giảm thọ, con cái không thông đạt."
+        },
+        "Hợi": {
+          "group": "Tuất và Hợi",
+          "quote": "Nguyệt trầm thượng hải, long khồn vô vũ",
+          "meaning": "Trăng chìm biển thẳm, Rồng khốn vì mưa. Cưới gả xong phát lộc ít lâu rồi cũng suy loại. Thi đỗ thì chết yểu, giàu lớn cũng giảm thọ, con cái không thông đạt."
+        }
+      }
+    }
+  },
+  "batSanGiaoHop": {
+    "intro": "Phần về cung (Bát San Giao Hợp) — chọn cung để phối hợp theo tám cung Bát Quái: Càn, Khảm, Cấn, Chấn, Tốn, Ly, Khôn, Đoài.",
+    "pairs": {
+      "Càn": {
+        "Càn": "Trai cung Càn lấy gái cung Càn\nLương Càn phục vị tốt vừa thôi\nSợ lúc tuổi già chẳng đủ đôi\nCon cháu trung bình không bạo phát\nRuộng vườn nhà cửa lập hai nơi",
+        "Khảm": "Trai cung Càn lấy gái cung Khảm\nLưỡng thuỷ triều nguyên phước đức sinh\nChăn nuôi lục súc nghiệp không thành\nDâu hiền rể thảo nên khoa cử\nThôn ấp ngợi khen lộc sẵn thành",
+        "Cấn": "Trai cung Càn lấy gái cung Cấn\nCung vị trường sanh được rộng hòa\nGiàu sang nhờ cậy ở tay bà\nChứa nhiều Phúc Đức cho con cháu\nSung sướng cùng nhau đến tuổi già",
+        "Chấn": "Trai cung Càn lấy gái cung Chấn\nKhẩu thiệt giao tranh có đấu tranh\nVợ chồng Ngũ Quý họa trường sanh\nCửa hàng ruộng đất rồi tiêu sạch\nTử biệt sanh ly khó tạo thành",
+        "Tốn": "Trai cung Càn lấy gái cung Tốn\nCàn - Tốn hai cung khắc rõ ràng\nCưỡng cầu kết hợp thể sao an\nNếu không họa hoan miên đến\nCũng sẽ chia ly người mỗi nơi",
+        "Ly": "Trai cung Càn lấy gái cung Ly\nCàn - Ly tuyệt mạng ở sao Yên\nSanh nở nguy nam lắm lụy phiền\nTử biệt - sanh ly như đợi sẵn\nKhi nghèo đắc thọ, phú quý thiên",
+        "Khôn": "Trai cung Càn lấy gái cung Khôn\nThiên địa Càn, không hợp một nhà\nVận hành san khí phát lạm đa\nNhiều tài, nhiều lộc nhiều con cái\nPhát đạt giàu sang thẳng đến già",
+        "Đoài": "Trai cung Càn lấy gái cung Đoài\nVàng thoi vàng khối lại sanh vàng\nPhước lộc Diên Niên tuổi thọ khang\nCon cháu nên danh hưng tổ nghiệp\nCàn - Đoài phối hợp chắc giàu sang"
+      },
+      "Khảm": {
+        "Khảm": "Trai cung Khảm lấy gái cung Khảm\nLưỡng Khảm trung cung cũng tạm nhàn\nCưới nhau sớm phải chia trung tang\nNếu bằng biệt lập xa cha mẹ\nCon cháu rồi sau cũng có đàn",
+        "Cấn": "Trai cung Khảm lấy gái cung Cấn\nCấn, Khảm hình tượng số định rồi\nLấy nhau chỉ để lụy nhau thôi\nCửa nhà sơ xác thân cơ cực\nNgũ Quý đeo theo cứ báo đời",
+        "Chấn": "Trai cung Khảm lấy gái cung Chấn\nNước gặp gió to dậy sóng lên\nThiên Y Chấn - Khảm số làm nên\nCháu con đông đúc tài miên thạch\nHòe quế y quan rực trước thềm",
+        "Tốn": "Trai cung Khảm lấy gái cung Tốn\nKhảm - Tốn nên chuyên phước lớn thay\nThiên Y quan lộc hưởng lâu dài\nCửa hàng khang lệ chăn nuôi Vượng\nCon cái thông minh đủ chí tài",
+        "Ly": "Trai cung Khảm lấy gái cung Ly\nKhảm - Ly thủy hỏa chớ nên gần\nPhước đức dẫu nhiều cũng cách phân\nNếu số xa quê mà gặp gỡ\nCũng cho làm tạm sống thanh bần",
+        "Khôn": "Trai cung Khảm lấy gái cung Khôn\nKhảm - Khôn tuyệt mạng biết làm sao\nDẫu bị oan gia từ thuở nào\nKết hợp cùng thành sanh tử biệt\nCháu con nối bước xuống âm tào",
+        "Đoài": "Trai cung Khảm lấy gái cung Đoài\nThủy - Kim phối ngẫu được tương sinh\nTrường thọ điều liên số đã thành\nCon cháu hiền hiếu lên danh phận\nVườn rộng chăn nuôi bại hóa thành",
+        "Càn": "Trai cung Khảm lấy gái cung Càn\nĐăng hoa khảm càn số nghịch sanh\nLương duyên phú quý sớm lên danh\nCó điều trai phải nhường cung vợ\nNể mặt nhau cho mọi sự lành"
+      },
+      "Cấn": {
+        "Cấn": "Trai cung Cấn lấy gái cung Cấn\nDuyên hòa lưỡng cấn thật gian nan\nMột khúc tương tư mấy nhịp đàn\nNghèo khổ gần nhau giàu cách trở\nXa quê hòa hiệp số thanh nhàn",
+        "Chấn": "Trai cung Cấn lấy gái cung Chấn\nLục sát tương hình kết lứa đôi\nCông danh sự nghiệp nước mây trôi\nMẹ cha con cái đều suy bại\nKhốn khổ suy ai suốt cuộc đời",
+        "Tốn": "Trai cung Cấn lấy gái cung Tốn\nHai cung tuyệt mạng trở nên gần\nCưỡng ép rồi sau họa hại thân\nBịnh hoạn liên miên tiền của sạch\nChồng bên núi Sở vợ bên Tần",
+        "Ly": "Trai cung Cấn lấy gái cung Ly\nCấn-Ly phước đức vốn tương sanh\nNhà cửa khang trang vườn đất rộng\nCháu con hiền hiếu lập nên danh",
+        "Khôn": "Trai cung Cấn lấy gái cung Khôn\nCây khô gặp lửa gọi trường sinh\nSớm gặp bại suy muộn mới thành\nSanh khí tuy nhiều nhưng phải chậm\nCháu con rồi cũng có uy danh",
+        "Đoài": "Trai cung Cấn lấy gái cung Đoài\nCấn-Đoài số ấy được diên niên\nChồng Mộc vợ kim khắc cứng phiền\nGiàu có ai là con hiếm muộn\nGặp nhau xa xứ mới là yên",
+        "Càn": "Trai cung Cấn lấy gái cung Càn\nThủy lăng dương mộc vợ nuôi chồng\nBởi mạng cung cao bà hiếp ông\nCon cháu đầy nhà nhờ phước đức\nRể hiền dâu thảo rạng gia phong",
+        "Khảm": "Trai cung Cấn lấy gái cung Khảm\nCấn-Khảm giao hòa sự khó hòa\nBiến hình ngũ quỷ họa không sa\nTuy sang mà khắc vi phương vị\nCon cháu suy vi hại thất gia"
+      },
+      "Chấn": {
+        "Chấn": "Trai cung Chấn lấy gái cung Chấn\nRừng cao gió lạnh vụt ào ào\nHoa trái tơi bời cành lá hao\nLập nghiệp gian nan mới đạt chí\nPhước lành cũng được hưởng về sau",
+        "Tốn": "Trai cung Chấn lấy gái cung Tốn\nMộc họa tương sanh nhưng nghịch thường\nCung Chồng kém vợ phải chịu nhường\nDù có cách trở rồi sau hợp\nCon cháu diên liên phước thọ trường",
+        "Ly": "Trai cung Chấn lấy gái cung Ly\nChấn-Ly sanh khí được giao hòa\nPhát đạt giàu sang rạng thất gia\nCon cháu lâu bền danh vọng lớn\nTương lai thêm nức tiếng tâm nhà",
+        "Khôn": "Trai cung Chấn lấy gái cung Khôn\nChấn-Khôn họa hại khó lương duyên\nMộc thổ tương hiểm lắm lụy phiền\nNhà cửa, ruộng vườn cũng có hết\nCon cháu đau ốm khổ liên miên",
+        "Đoài": "Trai cung Chấn lấy gái cung Đoài\nChấn-Đoài tuyệt mạng khó liền nhau\nMộc khắc, kim thương khó nói sao\nNếu đã mà đeo khổ lụy\nCháu con hoạn nạn lại xa nhau",
+        "Càn": "Trai cung Chấn lấy gái cung Càn\nChấn-Càn lục sát họa đeo đa\nChồng vợ bất hòa lắm đắng cay\nNếu được giàu sang thì cách trở\nGần nhau lệ đổ xuống canh dài",
+        "Khảm": "Trai cung Chấn lấy gái cung Khảm\nChấn-Khảm thiên y ấy lộc trời\nCậy nhờ nước tưới lá hoa tươi\nCháu con thông tuệ đề khoa bảng\nLộc hưởng vinh sang phước để đời",
+        "Cấn": "Trai cung Chấn lấy gái cung Cấn\nChấn-Cấn kết duyên ngũ quỷ sanh\nCửa nhà sự nghiệp lập sao thành\nCháu con bệnh tật tài hao tán\nChồng vợ khơi sầu lệ trắng canh"
+      },
+      "Tốn": {
+        "Tốn": "Trai cung Tốn lấy gái cung Tốn\nHai Tốn yêu nhau hóa hại nhau\nGần nhau thì số chịu thương nhau\nCửa nhà thiếu hụt con đau bệnh\nGần khó, xa nhau mới được giàu",
+        "Càn": "Trai cung Tốn lấy gái cung Càn\nTốn-Càn Thủy Hỏa khó yên thập\nHòa hại trường sanh biết mấy lần\nNhà cửa lạnh lùng tiền của hết\nCháu con thôi cũng chịu cơ bần",
+        "Cấn": "Trai cung Tốn lấy gái cung Cấn\nSổ ghi tuyệt mạng khó nên duyên\nĐeo đẳng càng sanh nói lụy phiền\nBuồn khổ lại thêm nhiều hoạn nạn\nCháu con vất vả và khó cầu yên",
+        "Chấn": "Trai cung Tốn lấy gái cung Chấn\nPhước đức cũng nhờ ở tổ tông\nTốn khôn phối hợp đẹp mấy rồng\nCửa nhà thanh vượng cháu con quý\nĐại phú do thiên tiểu phú cần",
+        "Ly": "Trai cung Tốn lấy gái cung Ly\nTốn-Ly phối ngẫu vốn tương hòa\nCưới hỏi ba năm rạng cửa nhà\nCon cháu học hành đều đỗ đạt\nRanh danh nhờ lên nghiên",
+        "Khôn": "Trai cung Tốn lấy gái cung Khôn\nNgũ-Quỷ hình tương ám ảnh hoài\nRốt rồi nam bắc phải chia hai\nNếu còn vương vấn dây con cái\nCũng phải bôn ba đến sứ ngoài",
+        "Đoài": "Trai cung Tốn lấy gái cung Đoài\nSố sao cay đắng cai thân mình\nLục - Sát tương xung phạm khắc hình\nNhà cửa ruộng vườn tiền của sạch\nCháu con cơ khổ lắm đinh hàn",
+        "Khảm": "Trai cung Khảm lấy gái cung Tốn\nKhảm - Tốn nên chuyên phước lớn thay\nThiên Y quan lộc hưởng lâu dài\nCửa hàng khang lệ chăn nuôi Vượng\nCon cái thông minh đủ chí tài"
+      },
+      "Ly": {
+        "Ly": "Trai cung Ly lấy gái cung Ly\nLương Ly chưa hiệp thấy mới suy\nHai hóa gặp nhau tất có khi\nNghèo khó gặp nhau giàu tử biệt\nVợ chồng đôi ngả con phân ly",
+        "Càn": "Trai cung Ly lấy gái cung Càn\nLy - Càn thủy hỏa chớ nên gần\nPhận mỏng thà cam chịu rẽ phân\nNếu được cùng nhau đầu tóc bạc\nCháu con nghèo khó mang cơ bần",
+        "Khảm": "Trai cung Ly lấy gái cung Khảm\nChúng thủy triều nguyên phước đức sanh\nĐường hoàng đạo lẽ đẹp gia đình\nCháu con hiến đạt nên cung phận\nGiàu lớn số trời - giàu nhỏ mình",
+        "Cấn": "Trai cung Ly lấy gái cung Cấn\nHai người khắc chớ nên duyên\nHoa hoại buồn thương lắm lụy phiền\nBệnh hoạn triền miên tiền của sạch\nCháu con nghèo khó lại không hiền",
+        "Chấn": "Trai cung Ly lấy gái cung Chấn\nSinh - khí một vàng ánh sáng tươi\nĐẹp duyên cầm sát số do trời\nCửa cao nhà rộng con hiền hiếu\nLộc thọ vinh sang phúc hưởng đời",
+        "Tốn": "Trai cung Ly lấy gái cung Tốn\nTrai Ly gái Tốn số trời dành\nSớm muộn rồi đây cũng rạng danh\nCon cháu nhớ in cha mẹ đẻ\nVinh sang phước lộc thuở ngày sinh",
+        "Khôn": "Trai cung Ly lấy gái cung Khôn\nMột giải Ngân hà đã trải qua\nVi phương Lục - Sát khó giao hòa\nChăn nuôi vườn rộng không nên nghiệp\nGặp gỡ xa quê tạm gọi là",
+        "Đoài": "Trai cung Ly lấy gái cung Đoài\nHai ngôi Ngũ - Quỷ khắc xung hình\nGặp gỡ sau sao cũng phát sinh\nTang tóc mẹ cha sầu tủ tức\nMỗi người mỗi ngả hận ly tinh"
+      },
+      "Khôn": {
+        "Khôn": "Trai cung Khôn lấy gái cung Khôn\nTai nạn liên miên khổ dập dồn\nNếu tình duyên kết Khôn với Khôn\nCông danh sự nghiệp mòn con mắt\nKẻ ở người đi cách nước non",
+        "Càn": "Trai cung Khôn lấy gái cung Càn\nDiên niên phước ấy lộc miên đường\nCon cháu lâu dài hưởng thọ xương\nLập nghiệp chuyên cần lại tích thiện\nTrai hiền rể hiếu rạng gia đình",
+        "Khảm": "Trai cung Khôn lấy gái cung Khảm\nKhảm Càn số khắc khó nên duyên\nNếu giàu thì yến - khó nghèo yên\nCháu con vất vả thân đa bệnh\nGia đạo suy vi lắm lụy phiền",
+        "Cấn": "Trai cung Khôn lấy gái cung Cấn\nPhải chịu gian nan buổi đầu\nBa năm nghỉ cũng chẳng bao lâu\nSau này phước lộc trời cho đó\nNhà cửa vinh sang lọ phải cầu",
+        "Chấn": "Trai cung Khôn lấy gái cung Chấn\nHọa hại trùng phùng kéo tới đây\nChấn Khôn khó hiệp nợ duyên này\nSống lâu thêm khổ, giàu ly biệt\nCon cháu vô can bị vạ lây",
+        "Tốn": "Trai cung Khôn lấy gái cung Tốn\nHồi ở xa nhau thương nhớ nhau\nGần nhau không cãi cũng sanh đau\nTrong ngày Ngũ - Quỷ 5 phương dậy\nKết cuộc nhà xiêu gió thổi nhào",
+        "Ly": "Trai cung Khôn lấy gái cung Ly\nLục sát hình sung khó kết thành\nNgân hàng trắng xóa nước mênh mông\nTha phương gặp gỡ còn nhàn hạ\nMột sứ giao hòa hoạn họa sanh",
+        "Đoài": "Trai cung Khôn lấy gái cung Đoài\nThiên - Y Kim - Thổ lộc trời ban\nPhước lộc miêu trường con cái sang\nVườn rộng cửa nhà đầy Mỹ - Lệ\nTrăm năm vui hưởng chữ Bình - An"
+      },
+      "Đoài": {
+        "Đoài": "Trai cung Đoài lấy gái cung Đoài\nNhực lạc non đoài sương sắp rơi\nGặp nhau rồi cũng cách đôi nơi\nNếu không khăn trắng cài lên tóc\nThì khổ triền miên cả cuộc đời",
+        "Càn": "Trai cung Đoài lấy gái cung Càn\nĐoài - Càn phúc đức lớn vô cùng\nKim Thủy tương sanh được thủy chung\nCon cháu sau này thành đại nghiệp\nTrai hiền gái hiếu ven câu thề",
+        "Khảm": "Trai cung Đoài lấy gái cung Khảm\nKhảm - Đoài họa hại mà tương sanh\nGặp nhau xa xứ chắc nên danh\nDầu không phú quí vinh hoa lớn\nCũng hưởng an khương con cháu vinh",
+        "Cấn": "Trai cung Đoài lấy gái cung Cấn\nCháu quí con vinh phước đức nhàn\nDiên niên ấy phước tự trời an\nĐầu xanh yêu kính như đầu bạc\nKhông được giàu to cũng được",
+        "Chấn": "Trai cung Đoài lấy gái cung Chấn\nMộc khắc Kim thương quá rõ ràng\nChấn - Đoài tương hợp khó bình an\nNếu không nghèo khổ nhiều đau bệnh\nẮt cũng chia ly người mỗi đường",
+        "Tốn": "Trai cung Đoài lấy gái cung Tốn\nTrái số nên không trọn nợ duyên\nHình Xung Lục Sát ở soa yên\nCông danh tài lợi cầu không được\nTử biệt sanh ly con cháu phiền",
+        "Ly": "Trai cung Đoài lấy gái cung Ly\nMạ cha tang tóc con cháu buồn\nNgũ - Quỷ phạm thì giọt lệ tuôn\nĐa sanh bệnh tật đa tai nạn\nVui ở buồn bay mỏng cánh chuồn",
+        "Khôn": "Trai cung Đoài lấy gái cung Khôn\nTrời dành cung số được Thiên - Y\nHợp mặt đủ đầy có thiếu chi\nNhà cửa đường hoàng vườn rộng đất\nCháu con vinh hiển mấy ai bì"
+      }
+    },
+    "summaryPoems": [
+      "Vợ chồng cung đông mạng:\nĐồng cung - đồng mạng bất tương khuy\nChiến khắc tưởng phùng vong mặc bi\nNam hữu tiên hôn thành phú quí\nNữ phùng hậu giá bảo tương thùy\nDịch là:\nĐồng cung đông mạng ai kém ai\nĐấu khẩu giao tranh khắc phá hoài\nGái đã góa chồng trai góa vợ\nGặp nhau phú quá chẳng hề sai",
+      "Bát san tuyệt mạng (có thể chết):\nBà càn đi chợ Hồ Ly\nMua con cá Cân làm chi Tốn tiền\nÔng Kham lại học làm Khôn\nGánh nước non Đoai té Chân gãy lưng\nNghĩa là đại kỵ Càn - Ly, Cấn - Tốn, Khảm - Khôn, Đoài - Chấn.",
+      "Bát san giao chiến (rầy rà luôn):\nCàn kỵ Tốn và ngược lại; Khôn - Càn; Đoài - Ly; Càn - Khôn; Khôn - Chấn; Chấn - Tốn; Khảm - Ly."
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-package com.docdoc.app.ui
+package com.docdoc.app
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable

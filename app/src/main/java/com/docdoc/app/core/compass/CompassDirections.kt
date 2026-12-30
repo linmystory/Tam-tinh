@@ -77,6 +77,14 @@ object CompassDirections {
 
     fun isDaiKhongVong(azimuthDeg: Int): Boolean = khongVongKey(azimuthDeg) == "dai"
 
+    fun khongVongLabel(azimuthDeg: Int): String = when (khongVongKey(azimuthDeg)) {
+        "dai" -> "Đại Không Vong (nên tránh)"
+        "tieu" -> "Tiểu Không Vong (gần ranh sơn)"
+        "sat" -> "Sát biên sơn"
+        "kiem" -> "Kiêm hướng"
+        else -> "Chính hướng"
+    }
+
     /** Khoảng cách góc ngắn nhất giữa 2 phương vị (0..180°). */
     fun degDelta(a: Int, b: Int): Int {
         val raw = ((a - b) % 360 + 360) % 360

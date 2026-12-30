@@ -637,7 +637,65 @@ object LunarCalendar {
         }
         if (phucNhatMatch) hung.add("Phục Nhật")
 
-        return cat to hung
+        // 9) 8 thần sát bổ sung nguyên văn theo Khâm định Hiệp kỷ biện phương thư (Tập 1 & Tập 2)
+        // Nguyệt Không (Tập 1 tr. 409): Dần/Ngọ/Tuất→Nhâm, Hợi/Mão/Mùi→Canh, Thân/Tý/Thìn→Bính, Tỵ/Dậu/Sửu→Giáp
+        val nguyetKhongCan = when (mChi) {
+            2, 6, 10 -> 8
+            11, 3, 7 -> 6
+            8, 0, 4 -> 2
+            else -> 0
+        }
+        if (dayCanIdx == nguyetKhongCan) cat.add("Nguyệt Không")
+
+        // Thiên Ân (Tập 1 tr. 411–412): Giáp Tý–Mậu Thìn (0..4), Kỷ Mão–Quý Mùi (15..19), Kỷ Dậu–Quý Sửu (45..49)
+        var cycle60Day = 0
+        while (cycle60Day < 60 && !(cycle60Day % 10 == dayCanIdx && cycle60Day % 12 == dayChiIdx)) {
+            cycle60Day++
+        }
+        if (cycle60Day in 0..4 || cycle60Day in 15..19 || cycle60Day in 45..49) {
+            cat.add("Thiên Ân")
+        }
+
+        // Sinh Khí (Tập 1 tr. 334): thường đóng sau Nguyệt kiến hai thời
+        if (dayChiIdx == (mChi + 10) % 12) cat.add("Sinh Khí")
+
+        // Huyết Chi (Tập 1 tr. 336): ngày Trực Bế
+        if (dayChiIdx == (mChi + 11) % 12) hung.add("Huyết Chi")
+
+        // Nguyệt Hư (Tập 1 tr. 498–499): tháng Giêng khởi Sửu, nghịch hành tứ quý
+        val nguyetHuChi = intArrayOf(1, 10, 7, 4)[(m - 1) % 4]
+        if (dayChiIdx == nguyetHuChi) hung.add("Nguyệt Hư")
+
+        // Quy Kỵ (Tập 1 tr. 556): tứ mạnh tại Sửu, tứ trọng tại Dần, tứ quý tại Tý
+        val quyKyChi = when (m) {
+            1, 4, 7, 10 -> 1
+            2, 5, 8, 11 -> 2
+            else -> 0
+        }
+        if (dayChiIdx == quyKyChi) hung.add("Quy Kỵ")
+
+        // Huyết Kỵ (Tập 1 tr. 482 & 529, đối chiếu Tập 2 cả 12 tháng): Sửu/Mùi/Dần/Thân/Mão/Dậu/Thìn/Tuất/Tỵ/Hợi/Ngọ/Tý
+        val huyetKyChi = intArrayOf(1, 7, 2, 8, 3, 9, 4, 10, 5, 11, 6, 0)[m - 1]
+        if (dayChiIdx == huyetKyChi) hung.add("Huyết Kỵ")
+
+        // Địa Nang (Tập 1 tr. 545–548 & đối chiếu Tập 2): mỗi tháng 1 cặp nội/ngoại nạp giáp đối xung (+6)
+        val diaNangTable = arrayOf(
+            setOf(6 to 0, 6 to 6),   // T1 (Dần): Canh Tý, Canh Ngọ
+            setOf(1 to 7, 1 to 1),   // T2 (Mão): Ất Mùi, Ất Sửu
+            setOf(0 to 0, 0 to 6),   // T3 (Thìn): Giáp Tý, Giáp Ngọ
+            setOf(5 to 3, 5 to 9),   // T4 (Tỵ): Kỷ Mão, Kỷ Dậu
+            setOf(4 to 4, 4 to 10),  // T5 (Ngọ): Mậu Thìn, Mậu Tuất
+            setOf(2 to 4, 2 to 10),  // T6 (Mùi): Bính Thìn, Bính Tuất
+            setOf(2 to 2, 2 to 8),   // T7 (Thân): Bính Dần, Bính Thân
+            setOf(3 to 3, 3 to 9),   // T8 (Dậu): Đinh Mão, Đinh Dậu
+            setOf(4 to 4, 4 to 10),  // T9 (Tuất): Mậu Thìn, Mậu Tuất
+            setOf(6 to 0, 6 to 6),   // T10 (Hợi): Canh Tý, Canh Ngọ
+            setOf(7 to 1, 7 to 7),   // T11 (Tý): Tân Sửu, Tân Mùi
+            setOf(1 to 3, 1 to 9)    // T12 (Sửu): Ất Mão, Ất Dậu
+        )
+        if (dayPair in diaNangTable[m - 1]) hung.add("Địa Nang")
+
+        return cat.distinct() to hung.distinct()
     }
 
     /** Tính số Quái (Cung Phi Bát Trạch) từ năm sinh âm lịch và giới tính. */
@@ -656,6 +714,39 @@ object LunarCalendar {
             if (r == 5) 8 else r
         }
         return if (k == 0) 9 else k
+    }
+
+    /** Số Quái gốc trước khi quy Ngũ trung (5) về Khôn (nam) / Cấn (nữ) — theo Bát-Trạch Minh-Cảnh. */
+    fun rawKuaNumber(lunarYear: Int, isMale: Boolean): Int {
+        var s = lunarYear.toString().filter(Char::isDigit).sumOf { it - '0' }
+        while (s >= 10) {
+            s = s.toString().sumOf { it - '0' }
+        }
+        var r = if (isMale) 11 - s else 4 + s
+        while (r > 9) r -= 9
+        return if (r == 0) 9 else r
+    }
+
+    /** Nhãn Cung Phi chuẩn Bát-Trạch Minh-Cảnh (phân biệt Khôn (5)/Khôn (2) và Cấn (5)/Cấn (8)). */
+    fun batTrachPhiCungLabel(lunarYear: Int, isMale: Boolean): String {
+        val raw = rawKuaNumber(lunarYear, isMale)
+        return when {
+            raw == 5 && isMale -> "Khôn (5 — Ngũ trung)"
+            raw == 5 && !isMale -> "Cấn (5 — Ngũ trung)"
+            raw == 2 && isMale -> "Khôn (2 — Nhì Khôn)"
+            raw == 8 && !isMale -> "Cấn (8 — Bát Cấn)"
+            else -> when (raw) {
+                1 -> "Khảm (1)"
+                2 -> "Khôn (2)"
+                3 -> "Chấn (3)"
+                4 -> "Tốn (4)"
+                6 -> "Càn (6)"
+                7 -> "Đoài (7)"
+                8 -> "Cấn (8)"
+                9 -> "Ly (9)"
+                else -> "Khảm (1)"
+            }
+        }
     }
 
     /** Tuổi mụ (tuổi âm). */
@@ -679,16 +770,34 @@ object LunarCalendar {
         return HOANG_OC[idx]
     }
 
-    /** Kiểm tra Tam Tai theo nhóm tam hợp năm sinh. */
-    fun isTamTai(birthYear: Int, targetYear: Int): Boolean {
+    /** Kiểm tra thứ tự năm Tam Tai (0: không phạm, 1: năm 1/3 khởi, 2: năm 2/3 giữa, 3: năm 3/3 cuối). */
+    fun tamTaiYearIndex(birthYear: Int, targetYear: Int): Int {
         val bChi = chiIndex(birthYear)
         val tChi = chiIndex(targetYear)
-        return when (bChi) {
-            8, 0, 4 -> tChi in listOf(2, 3, 4)   // Thân - Tý - Thìn -> Dần - Mão - Thìn
-            2, 6, 10 -> tChi in listOf(8, 9, 10) // Dần - Ngọ - Tuất -> Thân - Dậu - Tuất
-            5, 9, 1 -> tChi in listOf(11, 0, 1)  // Tỵ - Dậu - Sửu -> Hợi - Tý - Sửu
-            else -> tChi in listOf(5, 6, 7)      // Hợi - Mão - Mùi -> Tỵ - Ngọ - Mùi
+        val triplet = when (bChi) {
+            8, 0, 4 -> listOf(2, 3, 4)   // Thân - Tý - Thìn -> Dần - Mão - Thìn
+            2, 6, 10 -> listOf(8, 9, 10) // Dần - Ngọ - Tuất -> Thân - Dậu - Tuất
+            5, 9, 1 -> listOf(11, 0, 1)  // Tỵ - Dậu - Sửu -> Hợi - Tý - Sửu
+            else -> listOf(5, 6, 7)      // Hợi - Mão - Mùi -> Tỵ - Ngọ - Mùi
         }
+        val idx = triplet.indexOf(tChi)
+        return if (idx >= 0) idx + 1 else 0
+    }
+
+    /** Kiểm tra Tam Tai theo nhóm tam hợp năm sinh. */
+    fun isTamTai(birthYear: Int, targetYear: Int): Boolean = tamTaiYearIndex(birthYear, targetYear) > 0
+
+    /** Tra khóa Năm Vận-niên (chu kỳ 9 năm) theo Ngọc Hạp Chánh Tông từ tuổi mụ. */
+    fun vanNienKey(tuoiMu: Int): String = when (((tuoiMu % 9) + 9) % 9) {
+        1 -> "Cẩu cuồng phong"
+        2 -> "Trư phùng hỏa"
+        3 -> "Thử qui điền"
+        4 -> "Long ngộ vân"
+        5 -> "Xà ẩm tìn"
+        6 -> "Mã bị đao"
+        7 -> "Dương hồi ngạn"
+        8 -> "Hầu thực quả"
+        else -> "Kê giáp viên"
     }
 
     fun maxDaysInMonth(month: Int, year: Int): Int = when (month) {

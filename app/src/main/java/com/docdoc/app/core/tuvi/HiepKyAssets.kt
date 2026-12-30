@@ -229,9 +229,9 @@ fun HiepKyAlmanacData.evaluateDungSu(
 
     val cheSatNote = if (matchedKi.isNotEmpty() && hasMajorCheSat) {
         if (matchedDirectMajorKi.isNotEmpty()) {
-            "Có cát thần lớn (${cleanSpirits.filter { it in MAJOR_CHE_SAT_STARS }.joinToString(", ")}) nhưng vẫn phạm đại kỵ trực tiếp (${matchedDirectMajorKi.joinToString(", ")}) nên vẫn cần tránh (Quyển 34)."
+            "Có cát thần lớn (${cleanSpirits.filter { it in MAJOR_CHE_SAT_STARS }.joinToString(", ")}) nhưng vẫn phạm đại kỵ trực tiếp (${matchedDirectMajorKi.joinToString(", ")}) nên vẫn cần tránh."
         } else {
-            "Có cát thần lớn (${cleanSpirits.filter { it in MAJOR_CHE_SAT_STARS }.joinToString(", ")}) chế giảm hung lực của các thần kỵ thứ yếu (Quyển 34)."
+            "Có cát thần lớn (${cleanSpirits.filter { it in MAJOR_CHE_SAT_STARS }.joinToString(", ")}) chế giảm hung lực của các thần kỵ thứ yếu."
         }
     } else null
 

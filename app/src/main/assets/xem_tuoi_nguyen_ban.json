@@ -1,0 +1,117 @@
+{
+  "_meta": {
+    "sources": [
+      "Ngọc Hạp Chánh Tông — Lập thành dễ hiểu (Soạn giả: Viên-Tài Hà-Tấn-Phát)",
+      "Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản)"
+    ],
+    "note": "Trích nguyên bản đầy đủ theo hai sách gốc, không tóm tắt, không bịa đặt.",
+    "corrections": "Số ngọn đèn và ngày cúng của 5 sao bị lỗi in/mất số trong bản scan gốc Huỳnh Liên (Thái Dương 12, Vân Hớn 15, Thổ Tú 5, La Hầu 9, Kế Đô 20/ngày 18) đã được đối chiếu và đính chính theo lệ cúng Cửu Diệu cổ truyền Việt Nam."
+  },
+  "cuuDieu": {
+    "source": "Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên)",
+    "intro": "Cửu diệu là các sao La Hầu - Thổ Tú - Thủy Diệu - Thái Bạch - Thái Dương - Vân Hớn - Kế Đô - Mộc Đức. Cửu Diệu là các sao thuộc ngũ hành, hàng năm cứ mỗi một tuổi thì chịu ảnh hưởng của một sao gọi là (Sao chiếu mạng) do đó có năm gặp sao tốt, có năm gặp sao xấu. Ngày xưa Khổng Minh Gia Cát Lượng dùng phép cúng sao, để tự giải vận hạn cho mình cũng thường cúng các sao đó. Như ai muốn cúng cần nắm nhang đem trà, trái cây đoạn xem mình mấy tuổi bị sao nào chiếu mạng phải đốt mấy ngọn đèn vào ngày nào trong tháng.",
+    "stars": {
+      "Thái Dương": "Khá tốt đẹp nhưng hay đau mắt, đầu. Đốt 12 ngọn đèn cúng vào ngày 27 mỗi tháng.",
+      "Thái Âm": "Khá tốt nhưng phụ nữ hay đau về máu. Đốt 7 ngọn đèn cúng vào ngày 26 hàng tháng.",
+      "Mộc Đức": "Rất tốt, tháng 10 và tháng chạp có lợi, đốt 20 ngọn đèn cúng vào ngày 25 mỗi tháng (tốt).",
+      "Vân Hớn": "Kỵ khẩu thiệt những là tháng 2 và 8. Đốt 15 ngọn đèn cúng vào ngày 29 mỗi tháng (tốt).",
+      "Thổ Tú": "Tháng 4, 8 có chuyện buồn thương. Đốt 5 ngọn đèn cúng vào những ngày 19 mỗi tháng (tốt).",
+      "Thủy Diệu": "Kỵ tháng 4, 8. Đốt 7 ngọn đèn cúng vào ngày 21 mỗi tháng (tốt).",
+      "Thái Bạch": "Kỵ tháng 3, màu trắng, đàn bà kỵ hơn. Đốt 8 ngọn đèn cúng vào ngày rằm mỗi tháng (tốt).",
+      "La Hầu": "Đại kỵ nam giới nhất là những tháng giêng, 7. Đốt 9 ngọn đèn cúng vào tối 8 mỗi tháng.",
+      "Kế Đô": "Đại kỵ cho nữ giới nhất là tháng 3, 9. Đốt 20 ngọn đèn (một số bản ghi 21) cúng vào tối ngày 18 mỗi tháng."
+    }
+  },
+  "hoangOc": {
+    "source": "Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát) & Sách Số Coi Tuổi Làm Nhà (Huỳnh Liên)",
+    "ruleText": "Phàm muốn tính thì phải khởi \"một mươi\" tại chữ \"Nhứt Kiết\", rồi cứ đếm thuận qua \"Nhị Nghi\", đếm hết tuổi chẵn rồi đến tuổi lẻ. \"Đại tiểu số liên tiết châu nhi phục thỉ\", nghĩa là \"Đếm số tuổi chẵn và tuổi lẻ phải đếm liên theo lóng tay nhau\". Khi tới tuổi của mình thì trụ tại nơi ấy. Thí dụ: Người được 31 tuổi, thì khởi đếm 10 tại \"Nhứt Kiết\", 20 tại \"Nhị Nghi\", 30 tại \"Tam Địa sát\", 31 trúng nhằm tại \"Tứ Tấn Tài\" (là tốt). Như 32 tuổi thì nhằm \"Ngũ Thọ Tử\" và 33 tuổi nhằm \"Lục Hoang ốc\" (là xấu không nên dùng) còn 34 tuổi thì nhằm \"Nhứt Kiết\" và 35 tuổi trúng chữ \"Nhị Nghi\" (đều tốt cả). Tính như thế, nếu trúng Nhứt Kiết, Nhị Nghi và Tứ Tấn Tài là tốt (nên dùng). Còn trúng Tam Địa sát, Ngũ Thọ Tử và Lục Hoang ốc là xấu (không nên dùng).",
+    "verse": "Tam đại sát Tứ tấn tài\nNhì nghi Ngũ thọ tử\nNhứt kiết Lục hoang ốc",
+    "bonMuaTitle": "Ngày Hoang ốc trong bốn mùa (Kỵ làm nhà cửa)",
+    "bonMuaVerse": "Xuân Hầu, Hạ Hổ thị gia không,\nThu Thố, Đông Dương nhơn tử vong.\nNhược nhơn bất tín lâm tai hại,\nNgọ thử phùng hung mạng bất chung.",
+    "bonMuaText": "Mùa Xuân kỵ ngày Thân. Mùa Hạ kỵ ngày Dần. Mùa Thu kỵ ngày Mẹo. Mùa Đông kỵ ngày Mùi. Nếu người nào không tin, ắt bị tai hại. Còn ở, cũng không được toàn mạng. Vậy không nên làm nhà cửa nhằm những ngày kỵ trong bốn mùa trên đây.",
+    "cung": {
+      "Nhất Cát": "Nhứt Kiết (tốt, nên dùng): làm nhà thuận lợi, chốn ở yên ổn.",
+      "Nhì Nghi": "Nhị Nghi (tốt, nên dùng): thuận lợi, nên dùng khi xây cất nhà cửa.",
+      "Tam Địa Sát": "Tam Địa Sát (xấu, không nên dùng): tránh khởi công xây dựng.",
+      "Tứ Tấn Tài": "Tứ Tấn Tài (tốt, nên dùng): rất tốt cho việc làm nhà cửa.",
+      "Ngũ Thọ Tử": "Ngũ Thọ Tử (xấu, không nên dùng): rất xấu, không nên xây dựng.",
+      "Lục Hoang Ốc": "Lục Hoang Ốc (xấu, không nên dùng): rất xấu, không nên xây dựng."
+    }
+  },
+  "kimLau": {
+    "source": "Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát) & Sách Số Coi Tuổi Làm Nhà (Huỳnh Liên)",
+    "ruleText": "Phàm khởi tính một mươi tại Khôn, hai mươi tại Đoài, ba mươi tại Càn, bốn mươi tại Khảm, năm mươi tại cung giữa (nơi có số 50 tuổi), sáu mươi tại Cấn, bảy mươi tại Chấn, tám mươi tại Tốn và chín mươi tại Ly. Cũng vẫn tính hết tuổi chẵn rồi đến tuổi lẻ liên tiếp theo từng lóng tay nhau, đến khi trúng tuổi của mình thì trụ tại lóng ấy, rồi xem hình vẽ bàn tay coi nhằm chữ gì, tốt hay xấu. Nhằm 4 cung: Đoài, Khảm, Chấn và Ly là tốt, nên dùng. Còn gặp 4 chữ không nên dùng dưới đây: Kim lâu Thân (cung Khôn) là chánh kỵ cho mình. Kim lâu Thê (cung Càn) là kỵ cho người vợ. Kim lâu Tử (cung Cấn) là kỵ cho người con. Kim lâu Lục súc (cung Tốn) là kỵ không nuôi được súc vật nhà như: heo, gà, vịt, v.v...",
+    "huynhLienNote": "Tránh tứ kim lâu theo tất cả các sách xưa đều đại kỵ, việc xây nhà nếu năm nào nhằm trúng (kim lâu). Vì rằng sự tai hại của sao kim lâu còn lằng dai hơn cả ngày thọ tử hay sát chủ, cho nên người xưa hết sức cẩn thận với (kim lâu). Tứ kim lâu gồm có: 1. Nhứt kim lâu thân kỵ gia trưởng đau ốm tai nạn. 2. Nhị kim lâu thê kỵ vợ chủ nhà đau ốm chết chóc. 3. Tam kim lâu tử kỵ các con hay bị tai nạn. 4. Tứ kim lâu lục súc kỵ gia súc không nuôi được.",
+    "cung": {
+      "Không phạm Kim Lâu": "Nhằm 4 cung tốt: Đoài, Khảm, Chấn và Ly (nên dùng).",
+      "Kim Lâu Thân": "Kim lâu Thân (cung Khôn) là chánh kỵ cho mình — kỵ gia trưởng đau ốm tai nạn.",
+      "Kim Lâu Thê": "Kim lâu Thê (cung Càn) là kỵ cho người vợ — kỵ vợ chủ nhà đau ốm chết chóc.",
+      "Kim Lâu Tử": "Kim lâu Tử (cung Cấn) là kỵ cho người con — kỵ các con hay bị tai nạn.",
+      "Kim Lâu Súc": "Kim lâu Lục súc (cung Tốn) là kỵ không nuôi được súc vật nhà như: heo, gà, vịt, v.v..."
+    }
+  },
+  "tamTai": {
+    "source": "Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát)",
+    "fullText": "Hạn Tam-Tai (nam nữ coi chung):\n- Tuổi: Thân, Tý, Thìn gặp năm Dần, Mẹo, Thìn (năm Tam-tai).\n- Tuổi: Dần, Ngọ, Tuất gặp năm Thân, Dậu, Tuất (năm Tam-tai).\n- Tuổi: Tỵ, Dậu, Sửu gặp năm Hợi, Tý, Sửu (năm Tam-tai).\n- Tuổi: Hợi, Mẹo, Mùi gặp năm Tỵ, Ngọ, Mùi (năm Tam-tai).\nNăm Tam-tai thường gặp việc chẳng may, mang tiếng thị-phi (mang lời ăn tiếng nói), hay đau ốm, làm ăn thất bại, có tang sự, gặp sự kiện thưa, v.v...\nChúng tôi nêu ra những tuổi nào gặp Tam-tai trên đây hầu quí vị tránh những năm kỵ để khỏi bị thất bại trong những việc lớn lao như: cưới gả, cất nhà, mở hiệu buôn, hùn vốn đi buôn to, v.v...\nChẳng phải gặp năm Tam-tai mà không làm gì được. Thưa, không phải thế, những nền tảng của quí-vị đã có sẵn thì cứ tự-nhiên làm, còn những việc gì mà xưa nay chưa có, nay mới khởi sự làm thì nên tránh năm Tam-tai là hay.\nBiết mình, biết người và cũng nên biết chút ít vận-mạng, tuy chưa chắc trăm trận trăm thắng như người ta thường nói, nhưng cũng đỡ được đôi phần.\nĐức Khổng-Tử có nói: \"Người có chí-khí quân-tử, không làm việc cầu may\" là thế!"
+  },
+  "namVanNien": {
+    "source": "Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát)",
+    "note": "Năm Vận-niên nghĩa là tuổi nào, gặp năm nào, đặng tốt hay xấu, hên hay xui. Bảng tuổi dưới đây chép nguyên văn từ sách (dựa theo phép tính chu kỳ 9 năm).",
+    "items": [
+      {
+        "key": "Cẩu cuồng phong",
+        "title": "Cẩu cuồng phong (Chó điên dại)",
+        "status": "xấu",
+        "ages": "10, 19, 28, 37, 46, 55, 64, 73 tuổi (xấu)"
+      },
+      {
+        "key": "Trư phùng hỏa",
+        "title": "Trư phùng hỏa (Heo bị lửa)",
+        "status": "xấu",
+        "ages": "11, 20, 29, 38, 47, 56, 68, 74 tuổi (xấu)"
+      },
+      {
+        "key": "Thử qui điền",
+        "title": "Thử qui điền (Chuột về ruộng)",
+        "status": "tốt",
+        "ages": "12, 21, 39, 48, 57, 66, 75 tuổi (tốt)"
+      },
+      {
+        "key": "Long ngộ vân",
+        "title": "Long ngộ vân (Rồng gặp mây)",
+        "status": "tốt",
+        "ages": "13, 16, 22, 31, 40 tuổi (tốt)"
+      },
+      {
+        "key": "Xà ẩm tìn",
+        "title": "Xà ẩm tìn (Rắn bị nhốt)",
+        "status": "xấu",
+        "ages": "14, 23, 32, 41, 50 tuổi (xấu)"
+      },
+      {
+        "key": "Mã bị đao",
+        "title": "Mã bị đao (Ngựa bị thương)",
+        "status": "xấu",
+        "ages": "15, 24, 33, 42, 51, 60 tuổi (xấu)"
+      },
+      {
+        "key": "Dương hồi ngạn",
+        "title": "Dương hồi ngạn (Dê về suối)",
+        "status": "tốt",
+        "ages": "16, 25, 34, 43, 52, 70 tuổi (tốt)"
+      },
+      {
+        "key": "Hầu thực quả",
+        "title": "Hầu thực quả (Khỉ ăn trái cây)",
+        "status": "tốt",
+        "ages": "17, 26, 35, 44, 53, 62, 80 tuổi (tốt)"
+      },
+      {
+        "key": "Kê giáp viên",
+        "title": "Kê giáp viên (Gà về vườn)",
+        "status": "tốt",
+        "ages": "9, 18, 27, 36, 45, 54, 63 tuổi (tốt)"
+      }
+    ]
+  }
+}

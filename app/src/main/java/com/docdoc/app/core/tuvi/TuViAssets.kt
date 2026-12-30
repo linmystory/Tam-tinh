@@ -59,6 +59,149 @@ object TuViAssets {
     private var dataCache: JSONObject? = null
 
     @Volatile
+    private var tanBienCache: JSONObject? = null
+    private var toanThuCache: JSONObject? = null
+    @Volatile
+    private var batTrachMcCache: JSONObject? = null
+
+    @Volatile
+    private var xemTuoiNbCache: JSONObject? = null
+
+    @Volatile
+    private var hopTuoiHlCache: JSONObject? = null
+
+    fun loadHopTuoiHuynhLien(context: Context): JSONObject? {
+        hopTuoiHlCache?.let { return it }
+        return try {
+            val raw = context.assets.open("hop_tuoi_huynh_lien.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { hopTuoiHlCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun kuaToQuaiName(kua: Int): String = when (kua) {
+        1 -> "Khảm"
+        2 -> "Khôn"
+        3 -> "Chấn"
+        4 -> "Tốn"
+        6 -> "Càn"
+        7 -> "Đoài"
+        8 -> "Cấn"
+        9 -> "Ly"
+        else -> ""
+    }
+
+    /** Bài thơ nguyên bản Bát San Giao Hợp (Nam × Nữ) theo sách Huỳnh Liên. */
+    fun batSanGiaoHopVerse(context: Context, kuaNam: Int, kuaNu: Int): String {
+        val nam = kuaToQuaiName(kuaNam)
+        val nu = kuaToQuaiName(kuaNu)
+        if (nam.isBlank() || nu.isBlank()) return ""
+        return loadHopTuoiHuynhLien(context)
+            ?.optJSONObject("batSanGiaoHop")
+            ?.optJSONObject("pairs")
+            ?.optJSONObject(nam)
+            ?.optString(nu, "")
+            .orEmpty()
+    }
+
+    fun batSanSummaryPoems(context: Context): List<String> {
+        val arr = loadHopTuoiHuynhLien(context)
+            ?.optJSONObject("batSanGiaoHop")
+            ?.optJSONArray("summaryPoems") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optString(it, "").takeIf { s -> s.isNotBlank() } }
+    }
+
+    /** Tra mục nguyên bản Nam can thú Nữ chi theo Can năm sinh nam & Chi năm sinh nữ. */
+    fun namCanThuNuChiEntry(context: Context, canNam: String, chiNu: String): JSONObject? =
+        loadHopTuoiHuynhLien(context)
+            ?.optJSONObject("namCanThuNuChi")
+            ?.optJSONObject("entries")
+            ?.optJSONObject(canNam)
+            ?.optJSONObject(chiNu)
+
+    fun loadXemTuoiNguyenBan(context: Context): JSONObject? {
+        xemTuoiNbCache?.let { return it }
+        return try {
+            val raw = context.assets.open("xem_tuoi_nguyen_ban.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { xemTuoiNbCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun xemTuoiCuuDieu(context: Context, starKey: String): String =
+        loadXemTuoiNguyenBan(context)?.optJSONObject("cuuDieu")?.optJSONObject("stars")?.optString(starKey, "").orEmpty()
+
+    fun xemTuoiHoangOc(context: Context, cungKey: String): String =
+        loadXemTuoiNguyenBan(context)?.optJSONObject("hoangOc")?.optJSONObject("cung")?.optString(cungKey, "").orEmpty()
+
+    fun xemTuoiKimLau(context: Context, klKey: String): String =
+        loadXemTuoiNguyenBan(context)?.optJSONObject("kimLau")?.optJSONObject("cung")?.optString(klKey, "").orEmpty()
+
+    fun xemTuoiVanNien(context: Context, key: String): JSONObject? {
+        val arr = loadXemTuoiNguyenBan(context)?.optJSONObject("namVanNien")?.optJSONArray("items") ?: return null
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("key") == key) return obj
+        }
+        return null
+    }
+
+    fun loadBatTrachMinhCanh(context: Context): JSONObject? {
+        batTrachMcCache?.let { return it }
+        return try {
+            val raw = context.assets.open("bat_trach_minh_canh.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { batTrachMcCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun batTrachKuaInfo(context: Context, kua: Int): JSONObject? =
+        loadBatTrachMinhCanh(context)?.optJSONObject("kuaInfo")?.optJSONObject(kua.toString())
+
+    fun batTrachDuNienDetail(context: Context, starKey: String): JSONObject? =
+        loadBatTrachMinhCanh(context)?.optJSONObject("duNienTable")?.optJSONObject(starKey)
+
+    fun batTrachTamNguonLabel(lunarYear: Int): String = when {
+        lunarYear in 1864..1923 -> "Thượng-ngươn (1864–1923)"
+        lunarYear in 1924..1983 -> "Trung-ngươn (1924–1983)"
+        lunarYear in 1984..2043 -> "Hạ-ngươn (1984–2043)"
+        lunarYear >= 2044 -> "Chu kỳ Thượng-ngươn mới (từ 2044)"
+        else -> "Trước Thượng-ngươn (tính theo phép Toán Cung Phi)"
+    }
+
+    fun loadTanBien(context: Context): JSONObject? {
+        tanBienCache?.let { return it }
+        return try {
+            val raw = context.assets.open("tuvi_tan_bien.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { tanBienCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun loadToanThu(context: Context): JSONObject? {
+        toanThuCache?.let { return it }
+        return try {
+            val raw = context.assets.open("tuvi_toan_thu.json").bufferedReader(Charsets.UTF_8).readText()
+            JSONObject(raw).also { toanThuCache = it }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun tanBienPalace(context: Context, palaceName: String): Pair<String, String> {
+        val p = loadTanBien(context)?.optJSONObject("palaces")?.optJSONObject(palaceName) ?: return "" to ""
+        return p.optString("heading", "") to p.optString("excerpt", "")
+    }
+
+    fun toanThuStarVanDap(context: Context, starName: String): String {
+        val cleanKey = starName.substringBefore(" (").trim()
+        return loadToanThu(context)?.optJSONObject("chuTinhVanDap")?.optString(cleanKey, "").orEmpty()
+    }
+
     private var guideCache: JSONObject? = null
 
     fun loadData(context: Context): JSONObject? {
@@ -144,25 +287,88 @@ object TuViAssets {
         return arr.optString(idx, "")
     }
 
-    /** Kiểm tra quan hệ Địa Chi & Thiên Can giữa hai năm sinh từ tuvi_data.json. */
+    /** Tra sao Du Niên (Cửu Tinh Bát-Trạch) giữa hai Cung Phi kuaA và kuaB. */
+    fun batTrachPairStar(context: Context, kuaA: Int, kuaB: Int): String {
+        val kuaToDirIdx = mapOf(1 to 0, 8 to 1, 3 to 2, 4 to 3, 9 to 4, 2 to 5, 7 to 6, 6 to 7)
+        val dirIdx = kuaToDirIdx[kuaB] ?: return ""
+        return loadData(context)?.optJSONObject("BAT_TRACH_TABLE")
+            ?.optJSONArray(kuaA.toString())?.optString(dirIdx, "").orEmpty()
+    }
+
+    private fun isInSameTuHanhXung(data: JSONObject?, chiA: Int, chiB: Int): Boolean {
+        if (chiA == chiB) return false
+        val groups = data?.optJSONArray("TU_HANH_XUNG") ?: return false
+        for (i in 0 until groups.length()) {
+            val g = groups.optJSONArray(i) ?: continue
+            var hasA = false
+            var hasB = false
+            for (j in 0 until g.length()) {
+                val v = g.optInt(j, -1)
+                if (v == chiA) hasA = true
+                if (v == chiB) hasB = true
+            }
+            if (hasA && hasB) return true
+        }
+        return false
+    }
+
+    private fun tamHopGroupName(data: JSONObject?, chiA: Int, chiB: Int): String {
+        if (chiA == chiB) return ""
+        val arr = data?.optJSONArray("TAM_HOP") ?: return ""
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val chis = obj.optJSONArray("chis") ?: continue
+            var hasA = false
+            var hasB = false
+            for (j in 0 until chis.length()) {
+                val v = chis.optInt(j, -1)
+                if (v == chiA) hasA = true
+                if (v == chiB) hasB = true
+            }
+            if (hasA && hasB) return obj.optString("group", "")
+        }
+        return ""
+    }
+
+    /** Kiểm tra quan hệ Ngũ Hành Nạp Âm, Thiên Can & Địa Chi giữa hai năm sinh từ tuvi_data.json. */
     fun describePairCompatibility(context: Context, yearA: Int, yearB: Int): List<String> {
         val data = loadData(context) ?: return emptyList()
+        val napAmA = LunarCalendar.napAmOfYear(yearA)
+        val napAmB = LunarCalendar.napAmOfYear(yearB)
+        val elemA = napAmA.second
+        val elemB = napAmB.second
+        val sinhPairs = setOf(
+            "Kim" to "Thủy", "Thủy" to "Mộc", "Mộc" to "Hỏa", "Hỏa" to "Thổ", "Thổ" to "Kim"
+        )
+        val khacPairs = setOf(
+            "Kim" to "Mộc", "Mộc" to "Thổ", "Thổ" to "Thủy", "Thủy" to "Hỏa", "Hỏa" to "Kim"
+        )
+        val out = mutableListOf<String>()
+        val napAmRel = when {
+            elemA == elemB -> "Đồng hành $elemA (cân bằng, dễ đồng điệu)"
+            (elemA to elemB) in sinhPairs -> "$elemA tương sinh $elemB (A nâng đỡ B)"
+            (elemB to elemA) in sinhPairs -> "$elemB tương sinh $elemA (B nâng đỡ A)"
+            (elemA to elemB) in khacPairs -> "$elemA tương khắc $elemB (A khắc B, cần nhường nhịn)"
+            (elemB to elemA) in khacPairs -> "$elemB tương khắc $elemA (B khắc A, cần nhường nhịn)"
+            else -> "Bình hòa"
+        }
+        out.add("Ngũ Hành Nạp Âm: ${napAmA.first} ($elemA) – ${napAmB.first} ($elemB) · $napAmRel")
+
         val canA = LunarCalendar.canIndex(yearA)
         val canB = LunarCalendar.canIndex(yearB)
-        val chiA = LunarCalendar.chiIndex(yearA)
-        val chiB = LunarCalendar.chiIndex(yearB)
-        val out = mutableListOf<String>()
-
         val canHop = data.optJSONObject("CAN_HOP")
         val canPartner = canHop?.optInt(canA.toString(), -1) ?: -1
+        val canXung = setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9)
         if (canPartner == canB) {
-            out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Tương Hợp")
-        } else if ((canA to canB) in setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9) || (canB to canA) in setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9)) {
+            out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Tương Hợp (hóa khí cát lành)")
+        } else if ((canA to canB) in canXung || (canB to canA) in canXung) {
             out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Tương Xung (cần dung hòa)")
         } else {
             out.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} Bình hòa")
         }
 
+        val chiA = LunarCalendar.chiIndex(yearA)
+        val chiB = LunarCalendar.chiIndex(yearB)
         val chiNameA = LunarCalendar.CHI[chiA]
         val chiNameB = LunarCalendar.CHI[chiB]
         val lucHop = data.optJSONObject("LUC_HOP")
@@ -171,9 +377,15 @@ object TuViAssets {
         val tags = mutableListOf<String>()
         if (chiA == chiB) tags.add("Cùng Địa Chi")
         if ((lucHop?.optInt(chiA.toString(), -1) ?: -1) == chiB) tags.add("Lục Hợp (tốt)")
-        if (diff == 4 || diff == 8) tags.add("Tam Hợp (tốt)")
-        if (diff == 6) tags.add("Lục Xung (cần dung hòa)")
+        val thGroup = tamHopGroupName(data, chiA, chiB)
+        if (thGroup.isNotBlank()) tags.add("Tam Hợp nhóm $thGroup (tốt)")
+        else if (diff == 4 || diff == 8) tags.add("Tam Hợp (tốt)")
+        val isLucXung = diff == 6
+        if (isLucXung) tags.add("Lục Xung (xung trực diện, cần dung hòa)")
         if ((lucHai?.optInt(chiA.toString(), -1) ?: -1) == chiB) tags.add("Lục Hại (cần lưu ý)")
+        if (!isLucXung && isInSameTuHanhXung(data, chiA, chiB)) {
+            tags.add("Tứ Hành Xung (cùng bộ tứ hành xung, cần tiết chế)")
+        }
         if (tags.isEmpty()) tags.add("Bình hòa")
         out.add("Địa Chi ($chiNameA – $chiNameB): ${tags.joinToString(" · ")}")
         return out
@@ -215,7 +427,7 @@ object TuViAssets {
         return good to bad
     }
 
-    /** Chấm điểm Hợp tuổi tham khảo (X/10) theo 4 tầng cổ điển: Nạp Âm, Thiên Can, Địa Chi, Cung Phi Bát Trạch. */
+    /** Chấm điểm Hợp tuổi tham khảo (X/10) theo 4 tầng cổ điển: Nạp Âm, Thiên Can, Địa Chi, Cung Phi Bát-Trạch. */
     fun scorePairCompatibility(
         context: Context,
         yearA: Int,
@@ -223,10 +435,13 @@ object TuViAssets {
         isMaleA: Boolean,
         isMaleB: Boolean
     ): Pair<Int, List<String>> {
+        val data = loadData(context)
         var score = 5
         val notes = mutableListOf<String>()
-        val elemA = LunarCalendar.napAmOfYear(yearA).second
-        val elemB = LunarCalendar.napAmOfYear(yearB).second
+        val napAmA = LunarCalendar.napAmOfYear(yearA)
+        val napAmB = LunarCalendar.napAmOfYear(yearB)
+        val elemA = napAmA.second
+        val elemB = napAmB.second
         val sinhPairs = setOf(
             "Kim" to "Thủy", "Thủy" to "Mộc", "Mộc" to "Hỏa", "Hỏa" to "Thổ", "Thổ" to "Kim"
         )
@@ -234,18 +449,20 @@ object TuViAssets {
             "Kim" to "Mộc", "Mộc" to "Thổ", "Thổ" to "Thủy", "Thủy" to "Hỏa", "Hỏa" to "Kim"
         )
         when {
-            elemA == elemB -> { score += 1; notes.add("Ngũ hành: Đồng hành $elemA (+1)") }
-            (elemA to elemB) in sinhPairs || (elemB to elemA) in sinhPairs -> { score += 2; notes.add("Ngũ hành: Tương sinh $elemA – $elemB (+2)") }
-            (elemA to elemB) in khacPairs || (elemB to elemA) in khacPairs -> { score -= 1; notes.add("Ngũ hành: Tương khắc $elemA – $elemB (-1)") }
-            else -> notes.add("Ngũ hành: Bình hòa $elemA – $elemB")
+            elemA == elemB -> { score += 1; notes.add("Nạp Âm: Đồng hành $elemA (+1)") }
+            (elemA to elemB) in sinhPairs -> { score += 2; notes.add("Nạp Âm: $elemA sinh $elemB (+2)") }
+            (elemB to elemA) in sinhPairs -> { score += 2; notes.add("Nạp Âm: $elemB sinh $elemA (+2)") }
+            (elemA to elemB) in khacPairs -> { score -= 1; notes.add("Nạp Âm: $elemA khắc $elemB (-1)") }
+            (elemB to elemA) in khacPairs -> { score -= 1; notes.add("Nạp Âm: $elemB khắc $elemA (-1)") }
+            else -> notes.add("Nạp Âm: Bình hòa $elemA – $elemB (0)")
         }
 
         val canA = LunarCalendar.canIndex(yearA)
         val canB = LunarCalendar.canIndex(yearB)
-        val canDiff = kotlin.math.abs(canA - canB)
+        val canHopPartner = data?.optJSONObject("CAN_HOP")?.optInt(canA.toString(), -1) ?: -1
         val canXung = setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9)
         when {
-            canDiff == 5 -> {
+            canHopPartner == canB -> {
                 score += 1
                 notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} tương hợp (+1)")
             }
@@ -253,41 +470,59 @@ object TuViAssets {
                 score -= 1
                 notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} tương xung (-1)")
             }
-            else -> notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} bình thường")
+            else -> notes.add("Thiên Can: ${LunarCalendar.CAN[canA]} – ${LunarCalendar.CAN[canB]} bình hòa (0)")
         }
 
         val chiA = LunarCalendar.chiIndex(yearA)
         val chiB = LunarCalendar.chiIndex(yearB)
-        val tamHop = listOf(setOf(8, 0, 4), setOf(2, 6, 10), setOf(5, 9, 1), setOf(11, 3, 7))
-        val lucHop = setOf(0 to 1, 2 to 11, 3 to 10, 4 to 9, 5 to 8, 6 to 7)
-        val xung = setOf(0 to 6, 1 to 7, 2 to 8, 3 to 9, 4 to 10, 5 to 11)
-        val lucHai = setOf(0 to 7, 1 to 6, 2 to 5, 3 to 4, 8 to 11, 9 to 10)
+        val chiNameA = LunarCalendar.CHI[chiA]
+        val chiNameB = LunarCalendar.CHI[chiB]
+        val isLucHop = (data?.optJSONObject("LUC_HOP")?.optInt(chiA.toString(), -1) ?: -1) == chiB
+        val thGroup = tamHopGroupName(data, chiA, chiB)
+        val isTamHop = thGroup.isNotBlank() || kotlin.math.abs(chiA - chiB) in setOf(4, 8)
+        val isLucXung = kotlin.math.abs(chiA - chiB) == 6
+        val isLucHai = (data?.optJSONObject("LUC_HAI")?.optInt(chiA.toString(), -1) ?: -1) == chiB
+        val isTuHanhXung = !isLucXung && isInSameTuHanhXung(data, chiA, chiB)
         when {
-            (chiA to chiB) in lucHop || (chiB to chiA) in lucHop -> { score += 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục hợp (+2)") }
-            tamHop.any { chiA in it && chiB in it } -> { score += 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Tam hợp (+2)") }
-            (chiA to chiB) in xung || (chiB to chiA) in xung -> { score -= 2; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục Xung (-2)") }
-            (chiA to chiB) in lucHai || (chiB to chiA) in lucHai -> { score -= 1; notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} Lục Hại (-1)") }
-            else -> notes.add("Địa Chi: ${LunarCalendar.CHI[chiA]} – ${LunarCalendar.CHI[chiB]} bình hòa")
+            isLucHop -> {
+                score += 2
+                val overlap = if (isTuHanhXung) " (ưu tiên Lục Hợp trên Tứ Hành Xung)" else ""
+                notes.add("Địa Chi: $chiNameA – $chiNameB Lục hợp (+2)$overlap")
+            }
+            isTamHop -> {
+                score += 2
+                val grp = if (thGroup.isNotBlank()) " $thGroup" else ""
+                notes.add("Địa Chi: $chiNameA – $chiNameB Tam hợp$grp (+2)")
+            }
+            isLucXung -> { score -= 2; notes.add("Địa Chi: $chiNameA – $chiNameB Lục Xung (-2)") }
+            isLucHai -> { score -= 1; notes.add("Địa Chi: $chiNameA – $chiNameB Lục Hại (-1)") }
+            isTuHanhXung -> { score -= 1; notes.add("Địa Chi: $chiNameA – $chiNameB Tứ Hành Xung (-1)") }
+            chiA == chiB -> notes.add("Địa Chi: $chiNameA – $chiNameB cùng Địa Chi (0)")
+            else -> notes.add("Địa Chi: $chiNameA – $chiNameB bình hòa (0)")
         }
 
         val kuaA = LunarCalendar.kuaNumber(yearA, isMaleA)
         val kuaB = LunarCalendar.kuaNumber(yearB, isMaleB)
-        val kuaToDirIdx = mapOf(1 to 0, 8 to 1, 3 to 2, 4 to 3, 9 to 4, 2 to 5, 7 to 6, 6 to 7)
-        val duTinh = kuaToDirIdx[kuaB]?.let { dirIdx ->
-            loadData(context)?.optJSONObject("BAT_TRACH_TABLE")
-                ?.optJSONArray(kuaA.toString())?.optString(dirIdx, "")
-        }.orEmpty()
+        val duTinh = batTrachPairStar(context, kuaA, kuaB)
+        val duObj = if (duTinh.isNotEmpty()) batTrachDuNienDetail(context, duTinh) else null
+        val tenHonNhan = duObj?.optString("tenHonNhan", duTinh).orEmpty()
+        val capBac = duObj?.optString("capBac", "").orEmpty()
         val dongTu = setOf(1, 3, 4, 9)
         val sameGroup = (kuaA in dongTu) == (kuaB in dongTu)
-        val duTinhDetail = if (duTinh.isNotEmpty()) guideEntryText(context, "DU_TINH_COMPAT_DETAIL", duTinh) else ""
+        val starTag = buildString {
+            if (tenHonNhan.isNotEmpty()) {
+                append(" — ")
+                append(tenHonNhan)
+                if (tenHonNhan != duTinh) append(" ($duTinh)")
+                if (capBac.isNotEmpty()) append(", $capBac")
+            }
+        }
         if (sameGroup) {
             score += 1
-            val label = if (duTinh.isNotEmpty()) " — Du Tinh: $duTinh" else ""
-            notes.add("Cung Phi Bát Trạch: Cùng nhóm trạch (+1)$label" + if (duTinhDetail.isNotEmpty()) " · $duTinhDetail" else "")
+            notes.add("Cung Phi Bát-Trạch: Cùng nhóm Đông/Tây tứ Trạch (+1)$starTag")
         } else {
             score -= 1
-            val label = if (duTinh.isNotEmpty()) " — Du Tinh: $duTinh" else ""
-            notes.add("Cung Phi Bát Trạch: Khác nhóm Đông/Tây Tứ Trạch (-1)$label" + if (duTinhDetail.isNotEmpty()) " · $duTinhDetail" else "")
+            notes.add("Cung Phi Bát-Trạch: Khác nhóm Đông/Tây tứ Trạch (-1)$starTag")
         }
 
         val finalScore = score.coerceIn(1, 10)

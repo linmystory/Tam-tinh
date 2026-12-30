@@ -1671,7 +1671,7 @@ fun CompassScreen(
     var ownerMonth by remember { mutableIntStateOf(1) }
     var ownerYear by remember { mutableIntStateOf(1990) }
     var ownerIsMale by remember { mutableStateOf(true) }
-    var buildYear by remember { mutableIntStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).coerceIn(1800, 2199)) }
+    var buildYear by remember { mutableIntStateOf(java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+07:00")).get(java.util.Calendar.YEAR).coerceIn(1800, 2199)) }
     var showPeriodExplain by remember { mutableStateOf(false) }
     var show28Tu by remember { mutableStateOf(false) }
     var show36Layers by remember { mutableStateOf(false) }
@@ -1731,8 +1731,8 @@ fun CompassScreen(
                 }
             }
         } else {
-            val tn = CompassAssets.threeNeedlesForDegree(displayAzimuth)
-            val pk = CompassAssets.phanKim120ForDegree(displayAzimuth)
+            val tn = CompassDirections.threeNeedlesOf(displayAzimuth.toDouble())
+            val pk = CompassDirections.phanKimOf(displayAzimuth.toDouble())
             val btStar = ownerBatTrachTable.getOrNull(displayDir.index).orEmpty()
             val btGood = btStar in goodBatTrachStars
             buildString {
@@ -2968,7 +2968,7 @@ private fun NgoTatToHexagramCard(
                 }
             }
             Text(
-                text = "Nguồn: Kinh Dịch Trọn Bộ — Ngô Tất Tố dịch và chú giải (NXB Văn Học, PDF 938 trang). Phần chữ Hán chuẩn hóa từ bản gốc; một vài chữ có thể còn khác biệt nhỏ do OCR.",
+                text = "Nguồn: Kinh Dịch Trọn Bộ — Ngô Tất Tố dịch và chú giải (NXB Văn Học). Phần chữ Hán chuẩn hóa từ bản gốc; một vài chữ có thể còn khác biệt nhỏ do OCR.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
@@ -3183,7 +3183,7 @@ fun TuViScreen(
 ) {
     val context = LocalContext.current
     val clickSound = rememberClickSound()
-    val cal = remember { Calendar.getInstance() }
+    val cal = remember { Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+07:00")) }
     val currentDay = remember { cal.get(Calendar.DAY_OF_MONTH) }
     val currentMonth = remember { cal.get(Calendar.MONTH) + 1 }
     val currentYear = remember { cal.get(Calendar.YEAR) }
@@ -3233,7 +3233,9 @@ fun TuViScreen(
         listOf(-1 to "Cả ngày (chưa chọn giờ)") + hourOptions
     }
     val birthHourOptions = remember(hourOptions) {
-        listOf(-1 to "Không rõ giờ") + hourOptions
+        listOf(-1 to "Không rõ giờ", 0 to "Giờ Tý sớm (0h–1h)") +
+            hourOptions.drop(1) +
+            listOf(12 to "Giờ Tý muộn (23h–24h) · +1 ngày")
     }
     val dungSuOptions = remember(hiepKyData) {
         listOf("all" to "Xem chung") + hiepKyData.dungSuRules.map { it.id to it.label }
@@ -3254,8 +3256,24 @@ fun TuViScreen(
     val dayAlmanac = remember(safeViewDay, viewMonth, viewYear, viewHourIdx) {
         LunarCalendar.evaluateDay(safeViewDay, viewMonth, viewYear, viewHourIdx.coerceAtLeast(0))
     }
-    val birthAlmanac = remember(safeBirthDay, birthMonth, birthYear, birthHourIdx) {
-        LunarCalendar.evaluateDay(safeBirthDay, birthMonth, birthYear, birthHourIdx.coerceAtLeast(0))
+    val isLateTyNextDay = birthHourIdx == 12
+    val effectiveBirthSolar = remember(safeBirthDay, birthMonth, birthYear, isLateTyNextDay) {
+        if (!isLateTyNextDay) Triple(safeBirthDay, birthMonth, birthYear)
+        else {
+            val nextCal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+07:00")).apply {
+                set(birthYear, birthMonth - 1, safeBirthDay, 12, 0, 0)
+                add(java.util.Calendar.DAY_OF_MONTH, 1)
+            }
+            Triple(
+                nextCal.get(java.util.Calendar.DAY_OF_MONTH),
+                nextCal.get(java.util.Calendar.MONTH) + 1,
+                nextCal.get(java.util.Calendar.YEAR)
+            )
+        }
+    }
+    val effectiveBirthHourChi = if (isLateTyNextDay) 0 else birthHourIdx.coerceAtLeast(0)
+    val birthAlmanac = remember(effectiveBirthSolar, effectiveBirthHourChi) {
+        LunarCalendar.evaluateDay(effectiveBirthSolar.first, effectiveBirthSolar.second, effectiveBirthSolar.third, effectiveBirthHourChi)
     }
     val birthLunarYear = birthAlmanac.lunar.year
     val hk = remember(dayAlmanac.lunar.year) { RitualCatalog.hanhKhienForYear(dayAlmanac.lunar.year) }
@@ -3436,7 +3454,7 @@ fun TuViScreen(
                     add("Giờ Hoàng Đạo: ${dayAlmanac.gioHoangDao.joinToString(", ")}")
                     add("Đủ 12 canh giờ (Thần Sát & Lý Thuần Phong): $all12Summary")
                     add("Đương niên năm ${dayAlmanac.yearCanChi}: ${hk.quan}. ${hk.hanhBinh} ${hk.phanQuan}")
-                    add("Nguồn: Âm lịch Hồ Ngọc Đức (UTC+7) · Khâm định Hiệp kỷ biện phương thư (Tập 1 & 2) · Ngọc Hạp Thông Thư (tách nhãn dân gian theo Quyển 36).")
+                    add("Nguồn: Âm lịch Hồ Ngọc Đức (UTC+7) · Khâm định Hiệp kỷ biện phương thư · Ngọc Hạp Thông Thư (tách riêng nhãn dân gian).")
                 } + thanSatNotes
                 val tab0Speech = (listOf("Dương lịch $safeViewDay tháng $viewMonth năm $viewYear.") + shortDay + detailDay).joinToString(" ")
                 LaunchedEffect(tab0Speech) { onActiveSpeechTextChanged(tab0Speech) }
@@ -3497,45 +3515,225 @@ fun TuViScreen(
                     onSelect = { isMale = it }
                 )
                 val bLeap = if (birthAlmanac.lunar.leap) " (nhuận)" else ""
-                val shortAge = listOf(
-                    "Âm lịch sinh: ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap/$birthLunarYear (${LunarCalendar.canChiYear(birthLunarYear)})",
-                    "Tuổi mụ: $tuoiMu · Kim Lâu: ${kimLau ?: "Không phạm"}",
-                    "Hoang Ốc: $hoangOc · Tam Tai: ${if (tamTai) "Phạm Tam Tai" else "Không phạm"}"
-                )
-                val starKey = saoChieu.substringBefore(" (").trim()
-                val starExplain = remember(context, starKey) {
-                    if (starKey.isNotBlank()) TuViAssets.guideEntryText(context, "CUU_DIEU_DETAIL", starKey) else ""
+                val birthNapAm = remember(birthLunarYear) { LunarCalendar.napAmOfYear(birthLunarYear) }
+                val phiCungLabel = remember(birthLunarYear, isMale) {
+                    LunarCalendar.batTrachPhiCungLabel(birthLunarYear, isMale)
                 }
-                val klKey = (kimLau ?: "").substringBefore(" (").trim()
-                val klExplain = remember(context, klKey) {
-                    if (klKey.isNotBlank()) TuViAssets.guideEntryText(context, "KIM_LAU_DETAIL", klKey) else ""
+                val tamNguonLabel = remember(birthLunarYear) { TuViAssets.batTrachTamNguonLabel(birthLunarYear) }
+                val btMcRoot = remember(context) { TuViAssets.loadBatTrachMinhCanh(context) }
+                val btKuaObj = remember(context, kuaOwner) { TuViAssets.batTrachKuaInfo(context, kuaOwner) }
+                val (btGood, btBad) = remember(context, kuaOwner) { TuViAssets.batTrachDirs(context, kuaOwner) }
+                val isDongTu = kuaOwner in setOf(1, 3, 4, 9)
+                val trachQuyet = if (isDongTu) {
+                    btMcRoot?.optString("dongTuTrachQuyet", "").orEmpty()
+                } else {
+                    btMcRoot?.optString("tayTuTrachQuyet", "").orEmpty()
+                }
+
+                // Thẻ 1: Bản mệnh & Tuổi Âm lịch
+                val banMenhShort = listOf(
+                    "Âm lịch sinh: ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap/$birthLunarYear (${LunarCalendar.canChiYear(birthLunarYear)})",
+                    "Nạp Âm: ${birthNapAm.first} (${birthNapAm.second}) · Tuổi mụ năm $targetLunarYear: $tuoiMu"
+                )
+                val banMenhDetail = listOf(
+                    "Quy đổi theo lịch Việt Nam (UTC+7 — Hồ Ngọc Đức): ${effectiveBirthSolar.first}/${effectiveBirthSolar.second}/${effectiveBirthSolar.third} dương lịch${if (isLateTyNextDay) " (Tý muộn +1 ngày)" else ""} → ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap/$birthLunarYear âm lịch.",
+                    "Năm xem âm lịch: ${LunarCalendar.canChiYear(targetLunarYear)} ($targetLunarYear ÂL).",
+                    "Lưu ý theo Bát-Trạch Minh-Cảnh: tính tuổi Âm-lịch phải bớt 1 tuổi mới đúng năm sanh Dương-lịch."
+                )
+
+                // Thẻ 2: Cung Phi & Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, 1964) — nguyên văn 100%
+                val kuaTuong = btKuaObj?.optString("tuong", "").orEmpty()
+                val kuaNhom = btKuaObj?.optString("nhom", "").orEmpty()
+                val kuaHanh = btKuaObj?.optString("hanh", "").orEmpty()
+                val kuaAmDuong = btKuaObj?.optString("amDuong", "").orEmpty()
+                val kuaLucThan = btKuaObj?.optString("lucThan", "").orEmpty()
+                val kuaPhuong = btKuaObj?.optString("phuong", "").orEmpty()
+                val kuaThienAt = btKuaObj?.optString("thienAtQuyNhon", "").orEmpty()
+                val dinhCucTitle = btKuaObj?.optString("dinhCucTitle", "").orEmpty()
+
+                val btShort = listOf(
+                    "Cung Phi: $phiCungLabel · $kuaNhom · $tamNguonLabel",
+                    if (kuaTuong.isNotBlank()) "Tượng quái: $kuaTuong · Hành $kuaHanh ($kuaAmDuong) · $kuaLucThan" else "",
+                    if (kuaPhuong.isNotBlank()) "Phương vị: $kuaPhuong · Thiên Ất Quý Nhơn: $kuaThienAt" else ""
+                ).filter { it.isNotBlank() }
+
+                val btDirDetails = (btGood + btBad).map { entry ->
+                    val starName = entry.substringAfter("(").substringBefore(")").trim()
+                    val obj = TuViAssets.batTrachDuNienDetail(context, starName)
+                    if (obj != null) {
+                        val tenSach = obj.optString("tenSach", starName)
+                        val sao = obj.optString("sao", "")
+                        val hanh = obj.optString("hanh", "")
+                        val capBac = obj.optString("capBac", "")
+                        val ung = obj.optString("ungNienNgoat", "")
+                        "$entry — $tenSach · $sao ($hanh, $capBac) · Ứng năm/tháng: $ung"
+                    } else {
+                        entry
+                    }
+                }
+                val btDetail = buildList {
+                    if (trachQuyet.isNotBlank()) add("Quyết $kuaNhom: $trachQuyet")
+                    if (btDirDetails.isNotEmpty()) {
+                        add("8 phương hướng & Cửu Tinh Ngũ Hành:")
+                        addAll(btDirDetails)
+                    }
+                    btMcRoot?.optString("cuuTinhChePhuc", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Cửu Tinh Chế Phục: $it")
+                    }
+                    if (dinhCucTitle.isNotBlank()) {
+                        add(dinhCucTitle)
+                        btKuaObj?.optString("dinhCuc", "")?.takeIf { it.isNotBlank() }?.let { add("Định cục: $it") }
+                        btKuaObj?.optString("honNhon", "")?.takeIf { it.isNotBlank() }?.let { add("Hôn nhơn: $it") }
+                        btKuaObj?.optString("tuTuc", "")?.takeIf { it.isNotBlank() }?.let { add("Tử tức: $it") }
+                        btKuaObj?.optString("tatBenh", "")?.takeIf { it.isNotBlank() }?.let { add("Tật bệnh: $it") }
+                        btKuaObj?.optString("taiHoa", "")?.takeIf { it.isNotBlank() }?.let { add("Tai họa: $it") }
+                    }
+                    btMcRoot?.optString("thoKietHung", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Sự kiết-hung của tám cung:
+$it")
+                    }
+                }
+
+                // Thẻ 3: Hạn năm & Xây dựng (nguyên bản từ Ngọc Hạp Chánh Tông & Sách Số Coi Tuổi Làm Nhà)
+                val xtRoot = remember(context) { TuViAssets.loadXemTuoiNguyenBan(context) }
+                val cuuDieuObj = xtRoot?.optJSONObject("cuuDieu")
+                val hoangOcObj = xtRoot?.optJSONObject("hoangOc")
+                val kimLauObj = xtRoot?.optJSONObject("kimLau")
+                val tamTaiObj = xtRoot?.optJSONObject("tamTai")
+                val vanNienObj = xtRoot?.optJSONObject("namVanNien")
+
+                val starKey = saoChieu.substringBefore(" (").trim()
+                val starNbText = remember(context, starKey) {
+                    if (starKey.isNotBlank()) TuViAssets.xemTuoiCuuDieu(context, starKey) else ""
+                }
+                val klKeyRaw = kimLau ?: "Không phạm Kim Lâu"
+                val klNbText = remember(context, klKeyRaw) {
+                    TuViAssets.xemTuoiKimLau(context, klKeyRaw)
                 }
                 val hoKey = hoangOc.substringBefore(" (").trim()
-                val hoExplain = remember(context, hoKey) {
-                    if (hoKey.isNotBlank()) TuViAssets.guideEntryText(context, "HOANG_OC_DETAIL", hoKey) else ""
+                val hoNbText = remember(context, hoKey) {
+                    if (hoKey.isNotBlank()) TuViAssets.xemTuoiHoangOc(context, hoKey) else ""
                 }
-                val (btGood, btBad) = remember(context, kuaOwner) { TuViAssets.batTrachDirs(context, kuaOwner) }
-                val detailAge = listOf(
-                    "Cung Phi Bát Trạch: $kuaNameOwner (Quái số $kuaOwner)",
-                    if (btGood.isNotEmpty()) "4 hướng tốt: ${btGood.joinToString(", ")}" else "",
-                    if (btBad.isNotEmpty()) "4 hướng xấu: ${btBad.joinToString(", ")}" else "",
-                    if (saoChieu.isNotBlank()) "Sao Cửu Diệu chiếu mệnh: $saoChieu" else "",
-                    if (starExplain.isNotBlank()) "Luận sao $starKey: $starExplain" else "",
-                    if (klExplain.isNotBlank()) "Luận Kim Lâu ($klKey): $klExplain" else "",
-                    if (hoExplain.isNotBlank()) "Luận Hoang Ốc ($hoKey): $hoExplain" else ""
-                ).filter { it.isNotBlank() }
-                val tab1Speech = (listOf("Xem tuổi ${LunarCalendar.canChiYear(birthLunarYear)} âm lịch trong năm ${LunarCalendar.canChiYear(targetLunarYear)}.") + shortAge + detailAge).joinToString(" ")
+                val tamTaiIdx = remember(birthLunarYear, targetLunarYear) {
+                    LunarCalendar.tamTaiYearIndex(birthLunarYear, targetLunarYear)
+                }
+                val tamTaiLabel = when (tamTaiIdx) {
+                    1 -> "Phạm Tam Tai (năm 1/3 — khởi)"
+                    2 -> "Phạm Tam Tai (năm 2/3 — giữa)"
+                    3 -> "Phạm Tam Tai (năm 3/3 — cuối)"
+                    else -> "Không phạm"
+                }
+                val vnKey = remember(tuoiMu) { LunarCalendar.vanNienKey(tuoiMu) }
+                val vnItem = remember(context, vnKey) { TuViAssets.xemTuoiVanNien(context, vnKey) }
+                val vnTitle = vnItem?.optString("title", vnKey).orEmpty()
+                val vnStatus = vnItem?.optString("status", "").orEmpty()
+                val vnAges = vnItem?.optString("ages", "").orEmpty()
+
+                val hanShort = listOf(
+                    "Tuổi mụ: $tuoiMu · Sao chiếu mệnh: ${saoChieu.ifBlank { "Đang tính" }}",
+                    "Kim Lâu: ${kimLau ?: "Không phạm"} · Hoang Ốc: $hoangOc · Tam Tai: $tamTaiLabel",
+                    "Năm Vận-niên: $vnTitle${if (vnStatus.isNotBlank()) " ($vnStatus)" else ""}"
+                )
+                val hanDetail = buildList {
+                    // Sao Cửu Diệu (nguyên bản Huỳnh Liên)
+                    cuuDieuObj?.optString("intro", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Cửu Diệu — Nguyên văn: $it")
+                    }
+                    if (starNbText.isNotBlank()) {
+                        add("Sao $starKey (nguyên văn): $starNbText")
+                    }
+
+                    // Hạn Tam-Tai (nguyên bản Ngọc Hạp Chánh Tông)
+                    tamTaiObj?.optString("fullText", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Hạn Tam-Tai (trạng thái năm $targetLunarYear ÂL: $tamTaiLabel):
+$it")
+                    }
+
+                    // Kim Lâu (nguyên bản Ngọc Hạp Chánh Tông & Huỳnh Liên)
+                    if (klNbText.isNotBlank()) {
+                        add("Kim Lâu — Kết quả ($klKeyRaw): $klNbText")
+                    }
+                    kimLauObj?.optString("ruleText", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Phép tính Bàn tay Kim lâu (nguyên văn): $it")
+                    }
+                    kimLauObj?.optString("huynhLienNote", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Tứ Kim lâu (nguyên văn Huỳnh Liên): $it")
+                    }
+
+                    // Hoang Ốc (nguyên bản Ngọc Hạp Chánh Tông & Huỳnh Liên)
+                    if (hoNbText.isNotBlank()) {
+                        add("Hoang Ốc — Kết quả ($hoKey): $hoNbText")
+                    }
+                    hoangOcObj?.optString("ruleText", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Phép tính Bàn tay Hoang ốc (nguyên văn): $it")
+                    }
+                    hoangOcObj?.optString("verse", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Thơ Hoang ốc:
+$it")
+                    }
+                    val bmTitle = hoangOcObj?.optString("bonMuaTitle", "").orEmpty()
+                    val bmVerse = hoangOcObj?.optString("bonMuaVerse", "").orEmpty()
+                    val bmText = hoangOcObj?.optString("bonMuaText", "").orEmpty()
+                    if (bmTitle.isNotBlank() || bmVerse.isNotBlank() || bmText.isNotBlank()) {
+                        add(listOf(bmTitle, bmVerse, bmText).filter { it.isNotBlank() }.joinToString("
+"))
+                    }
+
+                    // Năm Vận-niên (nguyên bản Ngọc Hạp Chánh Tông)
+                    vanNienObj?.optString("note", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Năm Vận-niên: $it")
+                    }
+                    if (vnTitle.isNotBlank()) {
+                        add("Vận-niên tuổi mụ $tuoiMu: $vnTitle${if (vnAges.isNotBlank()) " — Tuổi trong bảng sách: $vnAges" else ""}")
+                    }
+                    add("Nguồn nguyên bản: Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát) & Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                }
+
+                val tab1Speech = (
+                    listOf("Xem tuổi ${LunarCalendar.canChiYear(birthLunarYear)} âm lịch trong năm ${LunarCalendar.canChiYear(targetLunarYear)}.") +
+                        banMenhShort +
+                        listOf("Theo Bát-Trạch Minh-Cảnh của Thái Kim Oanh.") +
+                        btShort +
+                        btDetail +
+                        listOf("Hạn năm và xây dựng nguyên bản theo Ngọc Hạp Chánh Tông và Sách Số Coi Tuổi Làm Nhà.") +
+                        hanShort +
+                        hanDetail
+                    ).joinToString(" ")
                 LaunchedEffect(tab1Speech) { onActiveSpeechTextChanged(tab1Speech) }
+
+                val baseResetKey = "tab1-$safeBirthDay-$birthMonth-$birthYear-$targetLunarYear-$isMale"
                 InterpretationExpandAndSpeakCard(
-                    title = "Tuổi ${LunarCalendar.canChiYear(birthLunarYear)} ($birthLunarYear ÂL) · Xem năm ${LunarCalendar.canChiYear(targetLunarYear)} ($targetLunarYear ÂL)",
-                    shortLines = shortAge,
-                    detailLines = detailAge,
-                    speechText = tab1Speech,
+                    title = "1. Bản mệnh & Tuổi Âm lịch — ${LunarCalendar.canChiYear(birthLunarYear)} ($birthLunarYear ÂL)",
+                    shortLines = banMenhShort,
+                    detailLines = banMenhDetail,
+                    speechText = (banMenhShort + banMenhDetail).joinToString(" "),
                     ttsManager = ttsManager,
                     speechRate = speechRate,
                     speechPitch = speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
-                    resetKey = "tab1-$safeBirthDay-$birthMonth-$birthYear-$targetLunarYear-$isMale"
+                    resetKey = "$baseResetKey-bm"
+                )
+                InterpretationExpandAndSpeakCard(
+                    title = "2. Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, 1964) — $phiCungLabel",
+                    shortLines = btShort,
+                    detailLines = btDetail,
+                    speechText = (btShort + btDetail).joinToString(" "),
+                    ttsManager = ttsManager,
+                    speechRate = speechRate,
+                    speechPitch = speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    resetKey = "$baseResetKey-bt"
+                )
+                InterpretationExpandAndSpeakCard(
+                    title = "3. Hạn năm & Xây dựng (Nguyên bản) — Năm ${LunarCalendar.canChiYear(targetLunarYear)}",
+                    shortLines = hanShort,
+                    detailLines = hanDetail,
+                    speechText = (hanShort + hanDetail).joinToString(" "),
+                    ttsManager = ttsManager,
+                    speechRate = speechRate,
+                    speechPitch = speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    resetKey = "$baseResetKey-han"
                 )
             }
             2 -> {
@@ -3571,33 +3769,204 @@ fun TuViScreen(
                 val compatLines = remember(context, compatYearA, compatYearB) {
                     TuViAssets.describePairCompatibility(context, compatYearA, compatYearB)
                 }
-                val shortCompat = listOf(
-                    scoreLines.firstOrNull().orEmpty(),
-                    "Cung Phi A: $kuaNameA · Cung Phi B: $kuaNameB"
-                ).filter { it.isNotBlank() }
-                val duTinhExplain = remember(context, scoreLines) {
-                    val cungLine = scoreLines.firstOrNull { it.contains("Cung Phi", ignoreCase = true) }.orEmpty()
-                    val matchedStar = listOf("Sinh Khí", "Thiên Y", "Diên Niên", "Phục Vị", "Tuyệt Mệnh", "Ngũ Quỷ", "Lục Sát", "Họa Hại")
-                        .firstOrNull { cungLine.contains(it, ignoreCase = true) }
-                    if (matchedStar != null) {
-                        val txt = TuViAssets.guideEntryText(context, "DU_TINH_COMPAT_DETAIL", matchedStar)
-                        if (txt.isNotBlank()) "Luận Du Tinh ($matchedStar): $txt" else ""
-                    } else ""
+                val btMcCompat = remember(context) { TuViAssets.loadBatTrachMinhCanh(context) }
+                val btKuaObjA = remember(context, kuaA) { TuViAssets.batTrachKuaInfo(context, kuaA) }
+                val btKuaObjB = remember(context, kuaB) { TuViAssets.batTrachKuaInfo(context, kuaB) }
+                val phiCungLabelA = remember(compatYearA, compatMaleA) { LunarCalendar.batTrachPhiCungLabel(compatYearA, compatMaleA) }
+                val phiCungLabelB = remember(compatYearB, compatMaleB) { LunarCalendar.batTrachPhiCungLabel(compatYearB, compatMaleB) }
+                val tamNguonA = remember(compatYearA) { TuViAssets.batTrachTamNguonLabel(compatYearA) }
+                val tamNguonB = remember(compatYearB) { TuViAssets.batTrachTamNguonLabel(compatYearB) }
+                val duTinhStar = remember(context, kuaA, kuaB) { TuViAssets.batTrachPairStar(context, kuaA, kuaB) }
+                val duTinhObj = remember(context, duTinhStar) {
+                    if (duTinhStar.isNotBlank()) TuViAssets.batTrachDuNienDetail(context, duTinhStar) else null
                 }
-                val detailCompat = (scoreLines.drop(1) + compatLines + listOfNotNull(duTinhExplain.takeIf { it.isNotBlank() })).distinct()
-                val tab2Speech = (listOf("Hợp tuổi ${LunarCalendar.canChiYear(compatYearA)} và ${LunarCalendar.canChiYear(compatYearB)} âm lịch.") + shortCompat + detailCompat).joinToString(" ")
+                val duTinhGuide = remember(context, duTinhStar) {
+                    if (duTinhStar.isNotBlank()) TuViAssets.guideEntryText(context, "DU_TINH_COMPAT_DETAIL", duTinhStar) else ""
+                }
+                val dongTuSet = setOf(1, 3, 4, 9)
+                val nhomA = btKuaObjA?.optString("nhom", if (kuaA in dongTuSet) "Đông tứ Trạch" else "Tây tứ Trạch").orEmpty()
+                val nhomB = btKuaObjB?.optString("nhom", if (kuaB in dongTuSet) "Đông tứ Trạch" else "Tây tứ Trạch").orEmpty()
+                val sameTrachGroup = (kuaA in dongTuSet) == (kuaB in dongTuSet)
+                val trachStatus = when {
+                    sameTrachGroup && kuaA in dongTuSet -> "Cùng Đông tứ Trạch"
+                    sameTrachGroup -> "Cùng Tây tứ Trạch"
+                    else -> "Khác nhóm Đông – Tây tứ Trạch"
+                }
+                val tenHonNhan = duTinhObj?.optString("tenHonNhan", duTinhStar).orEmpty().ifBlank { duTinhStar }
+                val capBac = duTinhObj?.optString("capBac", "").orEmpty()
+                val saoDuNien = duTinhObj?.optString("sao", "").orEmpty()
+                val hanhDuNien = duTinhObj?.optString("hanh", "").orEmpty()
+                val ungNien = duTinhObj?.optString("ungNienNgoat", "").orEmpty()
+                val nghiemQuai = duTinhObj?.optString("nghiemQuai", "").orEmpty()
+                val honNhonA = btKuaObjA?.optString("honNhon", "").orEmpty()
+                val honNhonB = btKuaObjB?.optString("honNhon", "").orEmpty()
+                val nameKuaA = btKuaObjA?.optString("name", kuaNameA).orEmpty()
+                val nameKuaB = btKuaObjB?.optString("name", kuaNameB).orEmpty()
+
+                // Thẻ 1: Cung Phi Hôn nhơn — Bát-Trạch Minh-Cảnh (1964)
+                val pairCungTitle = if (tenHonNhan.isNotBlank() && tenHonNhan != duTinhStar) {
+                    "$tenHonNhan ($duTinhStar)"
+                } else {
+                    duTinhStar.ifBlank { "Đang tra cứu" }
+                }
+                val card1Short = listOf(
+                    "A (${if (compatMaleA) "Nam" else "Nữ"} $compatYearA): $phiCungLabelA · $nhomA",
+                    "B (${if (compatMaleB) "Nam" else "Nữ"} $compatYearB): $phiCungLabelB · $nhomB",
+                    "Cung hiệp: $pairCungTitle${if (capBac.isNotBlank()) " — $capBac" else ""} · $trachStatus"
+                )
+                val card1Detail = buildList {
+                    if (saoDuNien.isNotBlank()) {
+                        add("Cửu Tinh: $saoDuNien ($hanhDuNien)${if (ungNien.isNotBlank()) " · Ứng năm/tháng: $ungNien" else ""}")
+                    }
+                    if (nghiemQuai.isNotBlank()) add("Nghiệm quái (nguyên văn): $nghiemQuai")
+                    add("Tam Ngươn A: $tamNguonA · Tam Ngươn B: $tamNguonB")
+                    if (honNhonA.isNotBlank()) add("Mạng Định Cục — Hôn nhơn cung $nameKuaA (A): $honNhonA")
+                    if (honNhonB.isNotBlank()) add("Mạng Định Cục — Hôn nhơn cung $nameKuaB (B): $honNhonB")
+                    btMcCompat?.optString("cuuTinhChePhuc", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Cửu Tinh Chế Phục: $it")
+                    }
+                    if (duTinhGuide.isNotBlank()) add("Luận ứng dụng ($duTinhStar): $duTinhGuide")
+                    btMcCompat?.optString("thoKietHung", "")?.takeIf { it.isNotBlank() }?.let {
+                        add("Sự kiết-hung của tám cung:
+$it")
+                    }
+                    // Bát San Giao Hợp nguyên bản (Sách Số Coi Tuổi Làm Nhà — Huỳnh Liên)
+                    val isOppositePair = compatMaleA != compatMaleB
+                    val bsKuaNam = if (isOppositePair) { if (compatMaleA) kuaA else kuaB } else kuaA
+                    val bsKuaNu = if (isOppositePair) { if (compatMaleA) kuaB else kuaA } else kuaB
+                    val bsVerse = TuViAssets.batSanGiaoHopVerse(context, bsKuaNam, bsKuaNu)
+                    if (bsVerse.isNotBlank()) {
+                        val bsTitle = if (isOppositePair) {
+                            "Bát San Giao Hợp (nguyên bản — Nam ${if (compatMaleA) nameKuaA else nameKuaB} × Nữ ${if (compatMaleA) nameKuaB else nameKuaA}):"
+                        } else {
+                            "Bát San Giao Hợp (tham khảo theo cặp cung $nameKuaA × $nameKuaB):"
+                        }
+                        add("$bsTitle
+$bsVerse")
+                    }
+                    val bsSummary = TuViAssets.batSanSummaryPoems(context)
+                    if (bsSummary.isNotEmpty()) {
+                        addAll(bsSummary)
+                    }
+                    add("Nguồn: Kim-Oanh-Ký: Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, Bình-Dương, 1964) — bảng phối hôn & Cửu Tinh Bát-Trạch.")
+                }
+
+                // Thẻ 2: Ngũ Hành Nạp Âm, Thiên Can & Địa Chi
+                val napAmA = remember(compatYearA) { LunarCalendar.napAmOfYear(compatYearA) }
+                val napAmB = remember(compatYearB) { LunarCalendar.napAmOfYear(compatYearB) }
+                val canChiLineA = "${LunarCalendar.canChiYear(compatYearA)} ($compatYearA ÂL)"
+                val canChiLineB = "${LunarCalendar.canChiYear(compatYearB)} ($compatYearB ÂL)"
+                val card2Short = listOf(
+                    "A: $canChiLineA — ${napAmA.first} (${napAmA.second})",
+                    "B: $canChiLineB — ${napAmB.first} (${napAmB.second})"
+                ) + compatLines
+                val card2Detail = listOf(
+                    "Nguyên tắc xét: Nạp Âm xét tương sinh/tương khắc/đồng hành; Thiên Can xét Tương Hợp và Tương Xung; Địa Chi xét Tam Hợp, Lục Hợp, Lục Xung, Lục Hại và Tứ Hành Xung.",
+                    "Nguồn: Quy ước lịch pháp cổ truyền Can Chi & Nạp Âm 60 Hoa Giáp (đối chiếu bảng Ngũ hành tương sanh/tương khắc, Thiên Can, Địa Chi trích từ Kim-Oanh-Ký — Thái-Kim-Oanh)."
+                )
+
+                // Thẻ 3: Tổng hợp điểm tham khảo X/10
+                val summaryHeader = scoreLines.firstOrNull().orEmpty()
+                val breakdownLines = scoreLines.drop(1)
+                val reconcileNote = if (!sameTrachGroup || compatScore <= 5) {
+                    "Gợi ý dung hòa: Với cặp khác nhóm trạch hoặc gặp hung tinh, sách Bát-Trạch Minh-Cảnh khuyên đặt hướng bếp/phòng theo nguyên tắc tọa hung hướng cát (lấy Sanh-khí giáng Ngũ-quỷ, Thiên-y chế Tuyệt-mạng, Diên-niên yểm Lục-sát)."
+                } else {
+                    "Nhận định chung: Cặp cùng nhóm trạch, dễ đồng điệu nhịp sinh hoạt; vẫn nên giữ giao tiếp thẳng thắn và tôn trọng lẫn nhau."
+                }
+                val card3Short = listOf(summaryHeader) + breakdownLines.take(2)
+                val card3Detail = listOf(
+                    "Lưu ý: Điểm $compatScore/10 là chỉ số tổng hợp tham khảo nội bộ của Tam Tinh để dễ so sánh nhanh, không phải thang điểm trong sách cổ."
+                ) + breakdownLines + listOf(reconcileNote)
+
+                // Thẻ 4 (chỉ hiện khi là cặp một Nam – một Nữ): Nam can thú Nữ chi (nguyên bản Huỳnh Liên)
+                val showNamCanNuChi = compatMaleA != compatMaleB
+                val namYear = if (compatMaleA) compatYearA else compatYearB
+                val nuYear = if (compatMaleA) compatYearB else compatYearA
+                val namCanName = LunarCalendar.CAN[LunarCalendar.canIndex(namYear)]
+                val nuChiName = LunarCalendar.CHI[LunarCalendar.chiIndex(nuYear)]
+                val ncObj = remember(context, showNamCanNuChi, namCanName, nuChiName) {
+                    if (showNamCanNuChi) TuViAssets.namCanThuNuChiEntry(context, namCanName, nuChiName) else null
+                }
+                val ncShort = if (ncObj != null) {
+                    val grp = ncObj.optString("group", "").takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                    listOf(
+                        "Tra theo Nam Can $namCanName ($namYear ÂL) × Nữ Chi $nuChiName ($nuYear ÂL)$grp",
+                        "Câu phê gốc: "${ncObj.optString("quote", "")}""
+                    )
+                } else {
+                    listOf(
+                        "Tra theo Nam Can $namCanName ($namYear ÂL) × Nữ Chi $nuChiName ($nuYear ÂL)",
+                        "Bản in gốc của sách không ghi mục riêng cho cặp Can–Chi này."
+                    )
+                }
+                val ncDetail = buildList {
+                    val intro = TuViAssets.loadHopTuoiHuynhLien(context)?.optJSONObject("namCanThuNuChi")?.optString("intro", "").orEmpty()
+                    if (intro.isNotBlank()) add(intro)
+                    if (ncObj != null) {
+                        add("Nghĩa nguyên văn: ${ncObj.optString("meaning", "")}")
+                        ncObj.optString("source", "").takeIf { it.isNotBlank() }?.let { add("Nguồn mục này: $it") }
+                    } else {
+                        add("Lưu ý trung thực: Không tự bịa hay suy diễn lời phê cho những cặp bị khuyết trong bản in gốc.")
+                    }
+                    add("Nguồn nguyên bản: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                }
+
+                val tab2Speech = (
+                    listOf("Hợp tuổi ${LunarCalendar.canChiYear(compatYearA)} và ${LunarCalendar.canChiYear(compatYearB)} âm lịch.") +
+                        listOf("Cung Phi Hôn nhơn theo Bát-Trạch Minh-Cảnh.") + card1Short + card1Detail +
+                        listOf("Ngũ Hành Nạp Âm, Thiên Can và Địa Chi.") + card2Short +
+                        listOf("Tổng hợp điểm tham khảo.") + card3Short + listOf(reconcileNote) +
+                        if (showNamCanNuChi) listOf("Thẻ riêng Nam can thú Nữ chi.") + ncShort + ncDetail else emptyList()
+                    ).joinToString(" ")
                 LaunchedEffect(tab2Speech) { onActiveSpeechTextChanged(tab2Speech) }
+
+                val compatResetKey = "tab2-$compatYearA-$compatMaleA-$compatYearB-$compatMaleB"
                 InterpretationExpandAndSpeakCard(
-                    title = "${LunarCalendar.canChiYear(compatYearA)} ($compatYearA ÂL) & ${LunarCalendar.canChiYear(compatYearB)} ($compatYearB ÂL)",
-                    shortLines = shortCompat,
-                    detailLines = detailCompat,
-                    speechText = tab2Speech,
+                    title = "1. Cung Phi Hôn nhơn — Bát-Trạch Minh-Cảnh (1964)",
+                    shortLines = card1Short,
+                    detailLines = card1Detail,
+                    speechText = (card1Short + card1Detail).joinToString(" "),
                     ttsManager = ttsManager,
                     speechRate = speechRate,
                     speechPitch = speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
-                    resetKey = "tab2-$compatYearA-$compatMaleA-$compatYearB-$compatMaleB"
+                    resetKey = "$compatResetKey-cp"
                 )
+                InterpretationExpandAndSpeakCard(
+                    title = "2. Ngũ Hành Nạp Âm, Thiên Can & Địa Chi",
+                    shortLines = card2Short,
+                    detailLines = card2Detail,
+                    speechText = (card2Short + card2Detail).joinToString(" "),
+                    ttsManager = ttsManager,
+                    speechRate = speechRate,
+                    speechPitch = speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    resetKey = "$compatResetKey-cc"
+                )
+                InterpretationExpandAndSpeakCard(
+                    title = "3. Tổng hợp tham khảo ($compatScore/10) — ${LunarCalendar.canChiYear(compatYearA)} & ${LunarCalendar.canChiYear(compatYearB)}",
+                    shortLines = card3Short,
+                    detailLines = card3Detail,
+                    speechText = (listOf(summaryHeader) + card3Detail).joinToString(" "),
+                    ttsManager = ttsManager,
+                    speechRate = speechRate,
+                    speechPitch = speechPitch,
+                    speakFinishedSeq = speakFinishedSeq,
+                    resetKey = "$compatResetKey-sum"
+                )
+                if (showNamCanNuChi) {
+                    InterpretationExpandAndSpeakCard(
+                        title = "4. Nam can thú Nữ chi (Nguyên bản) — Nam $namCanName × Nữ $nuChiName",
+                        shortLines = ncShort,
+                        detailLines = ncDetail,
+                        speechText = (ncShort + ncDetail).joinToString(" "),
+                        ttsManager = ttsManager,
+                        speechRate = speechRate,
+                        speechPitch = speechPitch,
+                        speakFinishedSeq = speakFinishedSeq,
+                        resetKey = "$compatResetKey-ncnc"
+                    )
+                }
             }
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3624,9 +3993,22 @@ fun TuViScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelectorDropdownButton(
                         label = "Giờ",
-                        selectedText = if (birthHourIdx < 0) "Không rõ giờ" else LunarCalendar.CHI[birthHourIdx],
+                        selectedText = when {
+                            birthHourIdx < 0 -> "Không rõ giờ"
+                            birthHourIdx == 0 && isLateTy -> "Tý muộn (23h–24h)"
+                            birthHourIdx == 0 -> "Tý sớm (0h–1h)"
+                            else -> LunarCalendar.CHI[birthHourIdx]
+                        },
                         options = birthHourOptions,
-                        onSelect = { birthHourIdx = it },
+                        onSelect = { picked ->
+                            if (picked == 12) {
+                                birthHourIdx = 0
+                                isLateTy = true
+                            } else {
+                                birthHourIdx = picked
+                                isLateTy = false
+                            }
+                        },
                         modifier = Modifier.weight(1.4f)
                     )
                     SelectorDropdownButton(
@@ -3657,14 +4039,47 @@ fun TuViScreen(
                         )
                     }
                 }
-                val bLeap = if (birthAlmanac.lunar.leap) " (nhuận)" else ""
-                val chart = remember(context, birthAlmanac.lunar, birthAlmanac.yearCanIdx, birthAlmanac.yearChiIdx, birthHourIdx, isMale, targetLunarYear, selectedSchool) {
+                val useLateTyNextDay = birthHourIdx == 0 && isLateTy
+                val chartSolarTuple = remember(safeBirthDay, birthMonth, birthYear, useLateTyNextDay) {
+                    if (!useLateTyNextDay) {
+                        Triple(safeBirthDay, birthMonth, birthYear)
+                    } else {
+                        val nextCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+07:00")).apply {
+                            set(Calendar.YEAR, birthYear)
+                            set(Calendar.MONTH, birthMonth - 1)
+                            set(Calendar.DAY_OF_MONTH, safeBirthDay)
+                            add(Calendar.DAY_OF_MONTH, 1)
+                        }
+                        Triple(
+                            nextCal.get(Calendar.DAY_OF_MONTH),
+                            nextCal.get(Calendar.MONTH) + 1,
+                            nextCal.get(Calendar.YEAR)
+                        )
+                    }
+                }
+                val chartAlmanac = remember(chartSolarTuple, birthHourIdx, useLateTyNextDay) {
+                    if (!useLateTyNextDay) birthAlmanac
+                    else LunarCalendar.evaluateDay(chartSolarTuple.first, chartSolarTuple.second, chartSolarTuple.third, 0)
+                }
+                val chartLunarYear = chartAlmanac.lunar.year
+                val chartKuaOwner = remember(chartLunarYear, isMale) { LunarCalendar.kuaNumber(chartLunarYear, isMale) }
+                val chartKuaNameOwner = remember(chartKuaOwner) { TuViAssets.kuaName(context, chartKuaOwner) }
+                val chartTuoiMu = (targetLunarYear - chartLunarYear + 1).coerceAtLeast(1)
+                if (useLateTyNextDay) {
+                    Text(
+                        "Phép cổ Tử Vi: sinh 23h–24h tính sang ngày dương lịch kế tiếp (${chartSolarTuple.first}/${chartSolarTuple.second}/${chartSolarTuple.third}).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                val bLeap = if (chartAlmanac.lunar.leap) " (nhuận)" else ""
+                val chart = remember(context, chartAlmanac.lunar, chartAlmanac.yearCanIdx, chartAlmanac.yearChiIdx, birthHourIdx, isMale, targetLunarYear, selectedSchool) {
                     if (birthHourIdx < 0) null
                     else TuViAssets.buildChart(
                         context = context,
-                        birthLunar = birthAlmanac.lunar,
-                        birthYearCanIdx = birthAlmanac.yearCanIdx,
-                        birthYearChiIdx = birthAlmanac.yearChiIdx,
+                        birthLunar = chartAlmanac.lunar,
+                        birthYearCanIdx = chartAlmanac.yearCanIdx,
+                        birthYearChiIdx = chartAlmanac.yearChiIdx,
                         birthHourChiIdx = birthHourIdx,
                         isMale = isMale,
                         targetYear = targetLunarYear,
@@ -3672,19 +4087,21 @@ fun TuViScreen(
                     )
                 }
                 val shortChart = listOf(
-                    "Âm lịch sinh: ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap/$birthLunarYear",
-                    if (birthHourIdx < 0) "Chưa rõ giờ sinh — không lập lá số 12 cung cố định · Cung Phi: $kuaNameOwner (Quái số $kuaOwner)"
+                    "Âm lịch lập lá số: ${chartAlmanac.lunar.day}/${chartAlmanac.lunar.month}$bLeap/$chartLunarYear" +
+                        if (useLateTyNextDay) " (đã tính +1 ngày do Tý muộn)" else "",
+                    if (birthHourIdx < 0) "Chưa rõ giờ sinh — không lập lá số 12 cung cố định · Cung Phi: $chartKuaNameOwner (Quái số $chartKuaOwner)"
                     else if (chart != null) "${chart.cucName} · ${chart.yinYangGender} · Cung Mệnh: ${chart.menhLabel} · Cung Thân: ${chart.thanLabel}"
-                    else "Cung Phi Bát Trạch: $kuaNameOwner (Quái số $kuaOwner) · Tuổi mụ năm $targetLunarYear: $tuoiMu"
+                    else "Cung Phi Bát Trạch: $chartKuaNameOwner (Quái số $chartKuaOwner) · Tuổi mụ năm $targetLunarYear: $chartTuoiMu"
                 )
                 val detailChart = buildList {
                     if (birthHourIdx < 0) {
                         add("Lưu ý: Chưa rõ giờ sinh nên không lập lá số 12 cung cố định (theo đúng nguyên tắc Tử Vi Đẩu Số; tránh đoán sai theo giờ Tý). Dưới đây chỉ hiển thị các thông tin không phụ thuộc giờ sinh.")
-                        add("Tam trụ (năm/tháng/ngày): Năm ${birthAlmanac.yearCanChi} (${birthAlmanac.yearNapAm}) · Tháng ${birthAlmanac.monthCanChi} · Ngày ${birthAlmanac.dayCanChi} (${birthAlmanac.dayNapAm})")
+                        add("Tam trụ (năm/tháng/ngày): Năm ${chartAlmanac.yearCanChi} (${chartAlmanac.yearNapAm}) · Tháng ${chartAlmanac.monthCanChi} · Ngày ${chartAlmanac.dayCanChi} (${chartAlmanac.dayNapAm})")
                     } else {
-                        add("Tứ trụ: Năm ${birthAlmanac.yearCanChi} · Tháng ${birthAlmanac.monthCanChi} · Ngày ${birthAlmanac.dayCanChi} · Giờ ${birthAlmanac.hourCanChi}")
+                        val tyNote = if (useLateTyNextDay) " (Tý muộn 23h–24h, tính sang ${chartSolarTuple.first}/${chartSolarTuple.second}/${chartSolarTuple.third})" else ""
+                        add("Tứ trụ: Năm ${chartAlmanac.yearCanChi} · Tháng ${chartAlmanac.monthCanChi} · Ngày ${chartAlmanac.dayCanChi} · Giờ ${chartAlmanac.hourCanChi}$tyNote")
                     }
-                    add("Cung Phi Bát Trạch: $kuaNameOwner (Quái số $kuaOwner)")
+                    add("Cung Phi Bát Trạch: $chartKuaNameOwner (Quái số $chartKuaOwner)")
                     if (chart != null) {
                         add("Hệ chuẩn an sao: ${chart.schoolLabel}")
                         add("Chủ Mệnh: ${chart.chuMenh} · Chủ Thân: ${chart.chuThan}")
@@ -3753,19 +4170,168 @@ fun TuViScreen(
                     add("Kim Lâu năm $targetLunarYear ÂL: ${kimLau ?: "Không phạm"} · Hoang Ốc: $hoangOc · Tam Tai: ${if (tamTai) "Phạm" else "Không phạm"}")
                     if (saoChieu.isNotBlank()) add("Sao Cửu Diệu chiếu mệnh năm $targetLunarYear ÂL: $saoChieu")
                 }
-                val tab3Speech = (listOf("Bản mệnh ${birthAlmanac.yearCanChi}, ${birthAlmanac.yearNapAm}, hành ${birthAlmanac.yearElement}.") + shortChart + detailChart).joinToString(" ")
+                var bookSubTab by remember { mutableIntStateOf(0) }
+                var selectedPalaceName by remember { mutableStateOf("Mệnh") }
+                val subTabLabels = if (selectedSchool == TuViSchool.TAN_BIEN) {
+                    listOf("Trọn đời", "12 Cung", "10 Đại vận")
+                } else {
+                    listOf("Tổng cục", "12 Cung", "10 Đại hạn")
+                }
+                val tab3Speech = (listOf("Bản mệnh ${chartAlmanac.yearCanChi}, ${chartAlmanac.yearNapAm}, hành ${chartAlmanac.yearElement}.") + shortChart + detailChart).joinToString(" ")
                 LaunchedEffect(tab3Speech) { onActiveSpeechTextChanged(tab3Speech) }
-                InterpretationExpandAndSpeakCard(
-                    title = "Bản mệnh: ${birthAlmanac.yearCanChi} — ${birthAlmanac.yearNapAm} (${birthAlmanac.yearElement})",
-                    shortLines = shortChart,
-                    detailLines = detailChart,
-                    speechText = tab3Speech,
-                    ttsManager = ttsManager,
-                    speechRate = speechRate,
-                    speechPitch = speechPitch,
-                    speakFinishedSeq = speakFinishedSeq,
-                    resetKey = "tab3-$safeBirthDay-$birthMonth-$birthYear-$birthHourIdx-$isMale-$targetLunarYear"
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    subTabLabels.forEachIndexed { sIdx, sLabel ->
+                        FilterChip(
+                            selected = bookSubTab == sIdx,
+                            onClick = { clickSound(); bookSubTab = sIdx },
+                            label = { Text(sLabel, maxLines = 1) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                val tanBienRoot = remember(context) { TuViAssets.loadTanBien(context) }
+                val toanThuRoot = remember(context) { TuViAssets.loadToanThu(context) }
+
+                when (bookSubTab) {
+                    0 -> {
+                        InterpretationExpandAndSpeakCard(
+                            title = "Bản mệnh: ${chartAlmanac.yearCanChi} — ${chartAlmanac.yearNapAm} (${chartAlmanac.yearElement})",
+                            shortLines = shortChart,
+                            detailLines = detailChart,
+                            speechText = tab3Speech,
+                            ttsManager = ttsManager,
+                            speechRate = speechRate,
+                            speechPitch = speechPitch,
+                            speakFinishedSeq = speakFinishedSeq,
+                            resetKey = "tab3-$selectedSchool-$safeBirthDay-$birthMonth-$birthYear-$birthHourIdx-$isLateTy-$isMale-$targetLunarYear"
+                        )
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (selectedSchool == TuViSchool.TAN_BIEN) {
+                                    Text("Nguyên bản: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)", fontWeight = FontWeight.Bold)
+                                    val chuY = tanBienRoot?.optString("chuY", "").orEmpty()
+                                    if (chuY.isNotBlank()) {
+                                        Text(chuY, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    val lapThanh = tanBienRoot?.optString("lapThanh", "").orEmpty()
+                                    if (lapThanh.isNotBlank()) {
+                                        Text("Trích Phần 1 — Lập thành:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                        Text(lapThanh, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    Text("Nguyên bản: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn / Vũ Tài Lục)", fontWeight = FontWeight.Bold)
+                                    val hop = toanThuRoot?.optString("hopCachQuyet", "").orEmpty()
+                                    if (hop.isNotBlank()) {
+                                        Text("Thập nhị cung chư tinh đắc địa hợp cách quyết:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                        Text(hop, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    val pha = toanThuRoot?.optString("phaCachQuyet", "").orEmpty()
+                                    if (pha.isNotBlank()) {
+                                        Text("Thập nhị cung chư tinh thất hãm phá cách quyết:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                        Text(pha, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    1 -> {
+                        val palaceNames = remember {
+                            listOf("Mệnh", "Phụ Mẫu", "Phúc Đức", "Điền Trạch", "Quan Lộc", "Nô Bộc",
+                                "Thiên Di", "Tật Ách", "Tài Bạch", "Tử Tức", "Phu Thê", "Huynh Đệ")
+                        }
+                        SelectorDropdownButton(
+                            label = "Chọn cung xem",
+                            selectedText = selectedPalaceName,
+                            options = palaceNames.map { it to "Cung $it" },
+                            onSelect = { selectedPalaceName = it },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        val pickedPalace = chart?.palacesOrdered?.firstOrNull { it.name == selectedPalaceName }
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Cung $selectedPalaceName", fontWeight = FontWeight.Bold)
+                                if (pickedPalace != null) {
+                                    val mTxt = if (pickedPalace.mainStars.isNotEmpty()) pickedPalace.mainStars.joinToString(", ") else "Vô chính diệu"
+                                    Text("Chi ${pickedPalace.chi} · Chính tinh: $mTxt", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                    if (pickedPalace.subStars.isNotEmpty()) {
+                                        Text("Phụ tinh: ${pickedPalace.subStars.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text("Tràng sinh: ${pickedPalace.trangSinh} · Đại vận: ${pickedPalace.daiVan}", style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    Text("Chưa rõ giờ sinh nên chưa an sao cố định cho 12 cung — vẫn hiển thị trích đoạn nguyên bản sách bên dưới.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (selectedSchool == TuViSchool.TAN_BIEN) {
+                                    val (tbHead, tbText) = remember(context, selectedPalaceName) {
+                                        TuViAssets.tanBienPalace(context, selectedPalaceName)
+                                    }
+                                    if (tbHead.isNotBlank()) {
+                                        Text(tbHead, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                    if (tbText.isNotBlank()) {
+                                        Text(tbText, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    val ttIntro = toanThuRoot?.optString("thapNhiCungIntro", "").orEmpty()
+                                    if (ttIntro.isNotBlank()) {
+                                        Text("Thập nhị cung luận (Toàn Thư):", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                        Text(ttIntro, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    pickedPalace?.mainStars?.forEach { sr ->
+                                        val vd = TuViAssets.toanThuStarVanDap(context, sr)
+                                        if (vd.isNotBlank()) {
+                                            Text("Chư tinh vấn đáp — $sr:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                            Text(vd, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                    if (!isMale) {
+                                        val nu = toanThuRoot?.optString("nuMenhCotTuyPhu", "").orEmpty()
+                                        if (nu.isNotBlank()) {
+                                            Text("Nữ mệnh cốt tủy phú (Toàn Thư):", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                            Text(nu, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    if (selectedSchool == TuViSchool.TAN_BIEN) "10 Đại vận & Tiểu vận (Tân Biên)" else "10 Đại hạn & Tiểu hạn (Toàn Thư)",
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (chart != null) {
+                                    Text(chart.tieuVanLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
+                                    if (chart.luuNienHoaSummary.isNotEmpty()) {
+                                        Text("Tứ Hóa Lưu Niên $targetLunarYear: ${chart.luuNienHoaSummary.joinToString("; ")}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    val sortedDv = chart.palacesOrdered.sortedBy {
+                                        it.daiVan.substringBefore("-").substringBefore("–").trim().toIntOrNull() ?: 999
+                                    }
+                                    sortedDv.forEach { p ->
+                                        val mTxt = if (p.mainStars.isNotEmpty()) p.mainStars.joinToString(", ") else "Vô chính diệu"
+                                        Text("• Đại vận ${p.daiVan}: Cung ${p.name} (${p.chi}) — $mTxt", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else {
+                                    Text("Chưa rõ giờ sinh — hãy chọn giờ sinh (bao gồm Tý sớm / Tý muộn) để lập lộ trình 10 đại vận.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (selectedSchool == TuViSchool.TAN_BIEN) {
+                                    val vh = tanBienRoot?.optString("vanHan", "").orEmpty()
+                                    if (vh.isNotBlank()) {
+                                        Text("Trích Phần 3 — Luận đoán vận hạn (Tân Biên):", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                                        Text(vh, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
         }
