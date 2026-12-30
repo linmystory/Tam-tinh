@@ -14,6 +14,7 @@ object DiagEventTracker {
     fun error(ctx: Context?, area: String, err: Throwable) {
         val msg = err.message ?: err.javaClass.simpleName
         DiagLogger.logApp(ctx, "[$area][ERR] $msg")
+        DiagLogger.logCaught(area, err)
     }
 
     fun network(ctx: Context?, url: String, status: Int, protocol: String = "", elapsedMs: Long = -1L) {

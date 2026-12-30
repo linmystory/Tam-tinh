@@ -65,15 +65,26 @@ class LocalBookCache(context: Context) {
         activePartIdx: Int = 0
     ): RecentLocalBook {
         val file = File(cacheDir, "$cacheKey.json")
-        val arr = JSONArray()
         var totalChars = 0
-        for (p in parts) {
-            totalChars += p.text.length
-            arr.put(JSONObject().put("t", p.title).put("x", p.text))
-        }
+        for (p in parts) totalChars += p.text.length
         try {
-            file.writeText(arr.toString(), Charsets.UTF_8)
-        } catch (_: Throwable) {}
+            android.util.JsonWriter(java.io.BufferedWriter(java.io.OutputStreamWriter(file.outputStream(), Charsets.UTF_8))).use { jw ->
+                jw.beginArray()
+                for (p in parts) {
+                    jw.beginObject()
+                    jw.name("t").value(p.title)
+                    jw.name("x").value(p.text)
+                    jw.endObject()
+                }
+                jw.endArray()
+            }
+        } catch (oom: OutOfMemoryError) {
+            DiagLogger.logCaught("LocalBookCache", oom, "saveBook OOM $fileName")
+            try { file.delete() } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            DiagLogger.logCaught("LocalBookCache", t, "saveBook failed $fileName")
+            try { file.delete() } catch (_: Throwable) {}
+        }
 
         val entry = RecentLocalBook(
             cacheKey = cacheKey,

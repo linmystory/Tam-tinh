@@ -43,6 +43,7 @@ class PdfOcrEngine(context: Context) {
 
     fun extractUri(
         uri: Uri,
+        includeCombinedText: Boolean = true,
         onProgress: (page: Int, total: Int, isOcr: Boolean) -> Unit = { _, _, _ -> }
     ): PdfExtractResult {
         val tempFile = File(appCtx.cacheDir, "ocr_${UUID.randomUUID()}.pdf")
@@ -63,7 +64,7 @@ class PdfOcrEngine(context: Context) {
                 }
             } ?: throw IllegalStateException("Không mở được tệp PDF")
             DiagLogger.logNative(appCtx, "PdfOcr", "Copied URI to cache: $totalCopied bytes")
-            return extractFile(tempFile, onProgress)
+            return extractFile(tempFile, includeCombinedText, onProgress)
         } finally {
             try { tempFile.delete() } catch (_: Throwable) {}
         }
@@ -71,6 +72,7 @@ class PdfOcrEngine(context: Context) {
 
     fun extractFile(
         file: File,
+        includeCombinedText: Boolean = true,
         onProgress: (page: Int, total: Int, isOcr: Boolean) -> Unit = { _, _, _ -> }
     ): PdfExtractResult {
         if (!file.exists()) throw IllegalArgumentException("Tệp PDF không tồn tại")
@@ -172,19 +174,27 @@ class PdfOcrEngine(context: Context) {
         } catch (sec: SecurityException) {
             DiagLogger.logNative(appCtx, "PdfOcr", "PDF encrypted/password-protected: ${sec.message}")
             throw IllegalStateException("Tệp PDF có mật khẩu bảo vệ nên chưa thể mở đọc trực tiếp.")
+        } finally {
+            if (recognizerLazy.isInitialized()) {
+                try { recognizerLazy.value.close() } catch (_: Throwable) {}
+            }
         }
         if (skippedPages > 0) {
             DiagLogger.logNative(appCtx, "PdfOcr", "Completed with $skippedPages/$totalPages skipped pages")
         }
 
-        val cleanedPages = stripRepeatedHeadersFooters(rawPages)
-        val combined = cleanedPages.filter { it.isNotBlank() }.joinToString("\n\n")
+        stripRepeatedHeadersFootersInPlace(rawPages)
+        val combined = if (includeCombinedText) {
+            rawPages.filter { it.isNotBlank() }.joinToString("\n\n")
+        } else {
+            ""
+        }
         return PdfExtractResult(
             text = combined,
             pages = totalPages,
             textLayerPages = textLayerPages,
             ocrPages = ocrPages,
-            pageTexts = cleanedPages
+            pageTexts = rawPages
         )
     }
 
@@ -208,25 +218,32 @@ class PdfOcrEngine(context: Context) {
     private fun headerFooterKey(line: String): String =
         HEADER_KEY_NUM_RE.replace(line.lowercase(), "#").replace(MULTI_SPACE_RE, " ").trim()
 
-    private fun stripRepeatedHeadersFooters(pages: List<String>): List<String> {
-        if (pages.size < 3) return pages
+    private fun stripRepeatedHeadersFootersInPlace(pages: MutableList<String>) {
+        if (pages.size < 3) return
         val freq = HashMap<String, Int>()
-        pages.forEach { p ->
+        for (p in pages) {
+            if (p.isEmpty()) continue
             val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            val edgeIndices = (0 until lines.size).filter { it < 2 || it >= lines.size - 2 }
-            val keys = edgeIndices
-                .map { lines[it] }
-                .filter { it.length in 1..90 }
-                .map { headerFooterKey(it) }
-                .distinct()
-            keys.forEach { k -> freq[k] = (freq[k] ?: 0) + 1 }
+            val n = lines.size
+            val seen = HashSet<String>(4)
+            for (idx in 0 until n) {
+                if (idx >= 2 && idx < n - 2) continue
+                val line = lines[idx]
+                if (line.length in 1..90) {
+                    seen.add(headerFooterKey(line))
+                }
+            }
+            for (k in seen) freq[k] = (freq[k] ?: 0) + 1
         }
         val threshold = kotlin.math.ceil(pages.size * 0.25).toInt().coerceAtLeast(3)
         val noise = freq.filterValues { it >= threshold }.keys
-        return pages.map { p ->
+        for (pIdx in pages.indices) {
+            val p = pages[pIdx]
+            if (p.isEmpty()) continue
             val lines = p.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            lines.filterIndexed { idx, line ->
-                val isEdge = idx < 2 || idx >= lines.size - 2
+            val n = lines.size
+            pages[pIdx] = lines.filterIndexed { idx, line ->
+                val isEdge = idx < 2 || idx >= n - 2
                 if (!isEdge) {
                     true
                 } else if (DocumentReader.isChapterHeading(line)) {

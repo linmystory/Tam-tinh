@@ -27,3 +27,7 @@
 
 # Preserve app data models & reflection-free asset loaders
 -keep class com.docdoc.app.** { <fields>; <init>(...); }
+
+# Preserve Jsoup HTML5 DOM parser
+-dontwarn org.jsoup.**
+-dontwarn org.jspecify.**

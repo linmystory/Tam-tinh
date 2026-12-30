@@ -3,235 +3,1003 @@
     "title": "Khâm định Hiệp kỷ biện phương thư",
     "editors": "Mai Cốc Thành chủ biên; Vũ Hoàng, Lân Bình dịch",
     "publisher": "NXB Mũi Cà Mau (1998), dịch từ bản NXB Cổ tịch Thượng Hải (1995)",
-    "note": "Dữ liệu trích lập và đối chiếu trực tiếp từ Tập 1 (Quyển 1–13) và Tập 2 (Quyển 14–36). Các ngày kỵ dân gian (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ) được tách nhãn riêng theo tinh thần Quyển 36 (Biện ngụy)."
+    "note": "Dữ liệu trích lập và đối chiếu trực tiếp từ và. Các ngày kỵ dân gian (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ) được tách nhãn riêng theo tinh thần (Biện ngụy)."
   },
   "hy_than_by_can": {
-    "Giáp": { "direction": "Đông Bắc (Cấn)", "hour": "Dần (3h–5h)", "source": "Quyển 7, Hỷ thần" },
-    "Kỷ": { "direction": "Đông Bắc (Cấn)", "hour": "Dần (3h–5h)", "source": "Quyển 7, Hỷ thần" },
-    "Ất": { "direction": "Tây Bắc (Càn)", "hour": "Tuất (19h–21h)", "source": "Quyển 7, Hỷ thần" },
-    "Canh": { "direction": "Tây Bắc (Càn)", "hour": "Tuất (19h–21h)", "source": "Quyển 7, Hỷ thần" },
-    "Bính": { "direction": "Tây Nam (Khôn)", "hour": "Thân (15h–17h)", "source": "Quyển 7, Hỷ thần" },
-    "Tân": { "direction": "Tây Nam (Khôn)", "hour": "Thân (15h–17h)", "source": "Quyển 7, Hỷ thần" },
-    "Đinh": { "direction": "Chính Nam (Ly)", "hour": "Ngọ (11h–13h)", "source": "Quyển 7, Hỷ thần" },
-    "Nhâm": { "direction": "Chính Nam (Ly)", "hour": "Ngọ (11h–13h)", "source": "Quyển 7, Hỷ thần" },
-    "Mậu": { "direction": "Đông Nam (Tốn)", "hour": "Thìn (7h–9h)", "source": "Quyển 7, Hỷ thần" },
-    "Quý": { "direction": "Đông Nam (Tốn)", "hour": "Thìn (7h–9h)", "source": "Quyển 7, Hỷ thần" }
+    "Giáp": {
+      "direction": "Đông Bắc (Cấn)",
+      "hour": "Dần (3h–5h)",
+      "source": "Hỷ thần"
+    },
+    "Kỷ": {
+      "direction": "Đông Bắc (Cấn)",
+      "hour": "Dần (3h–5h)",
+      "source": "Hỷ thần"
+    },
+    "Ất": {
+      "direction": "Tây Bắc (Càn)",
+      "hour": "Tuất (19h–21h)",
+      "source": "Hỷ thần"
+    },
+    "Canh": {
+      "direction": "Tây Bắc (Càn)",
+      "hour": "Tuất (19h–21h)",
+      "source": "Hỷ thần"
+    },
+    "Bính": {
+      "direction": "Tây Nam (Khôn)",
+      "hour": "Thân (15h–17h)",
+      "source": "Hỷ thần"
+    },
+    "Tân": {
+      "direction": "Tây Nam (Khôn)",
+      "hour": "Thân (15h–17h)",
+      "source": "Hỷ thần"
+    },
+    "Đinh": {
+      "direction": "Chính Nam (Ly)",
+      "hour": "Ngọ (11h–13h)",
+      "source": "Hỷ thần"
+    },
+    "Nhâm": {
+      "direction": "Chính Nam (Ly)",
+      "hour": "Ngọ (11h–13h)",
+      "source": "Hỷ thần"
+    },
+    "Mậu": {
+      "direction": "Đông Nam (Tốn)",
+      "hour": "Thìn (7h–9h)",
+      "source": "Hỷ thần"
+    },
+    "Quý": {
+      "direction": "Đông Nam (Tốn)",
+      "hour": "Thìn (7h–9h)",
+      "source": "Hỷ thần"
+    }
   },
   "che_sat_rules": [
-    "Thiên Đức, Nguyệt Đức, Thiên Đức Hợp, Nguyệt Đức Hợp và Thiên Xá là các cát thần lớn nhất; theo Quyển 34 (Yếu pháp chế sát), khi hội đủ cát thần lớn có thể chế giảm hung lực của các hung thần thứ yếu trong tháng.",
+    "Thiên Đức, Nguyệt Đức, Thiên Đức Hợp, Nguyệt Đức Hợp và Thiên Xá là các cát thần lớn nhất; theo (Yếu pháp chế sát), khi hội đủ cát thần lớn có thể chế giảm hung lực của các hung thần thứ yếu trong tháng.",
     "Tuy nhiên các đại kỵ trực tiếp như Nguyệt Phá, Thổ Phủ (khi động thổ), Vãng Vong (khi xuất hành/nhậm chức), Huyết Kỵ (khi châm cứu) vẫn cần tránh dù có cát thần.",
-    "Theo Quyển 36 (Biện ngụy), các ngày kỵ dân gian như Dương Công Kỵ không thuộc hệ thống chính thống của Hiệp kỷ; ứng dụng vẫn hiển thị nhưng tách nhãn rõ ràng để người dùng tự cân nhắc."
+    "Theo (Biện ngụy), các ngày kỵ dân gian như Dương Công Kỵ không thuộc hệ thống chính thống của Hiệp kỷ; ứng dụng vẫn hiển thị nhưng tách nhãn rõ ràng để người dùng tự cân nhắc."
   ],
   "bien_nguy_notes": {
-    "Dương Công Kỵ": "Quyển 36 (Biện ngụy, tr. 975–977) chỉ rõ Dương Công Kỵ khởi từ phép đếm 28 tú bắt đầu bằng Giác vào mồng 1 Tết rồi gán ngày tú Thất (Thất Hỏa Trư) làm ngày kỵ; do tháng đủ/thiếu khác nhau nên cách tính này thiếu nhất quán. Hiệp kỷ không coi đây là hung thần chính thống, song lịch dân gian Việt Nam và Ngọc Hạp Ký vẫn lưu truyền."
+    "Dương Công Kỵ": "(Biện ngụy, ) chỉ rõ Dương Công Kỵ khởi từ phép đếm 28 tú bắt đầu bằng Giác vào mồng 1 Tết rồi gán ngày tú Thất (Thất Hỏa Trư) làm ngày kỵ; do tháng đủ/thiếu khác nhau nên cách tính này thiếu nhất quán. Hiệp kỷ không coi đây là hung thần chính thống, song lịch dân gian Việt Nam và Ngọc Hạp Ký vẫn lưu truyền."
   },
   "than_sat_meta": {
-    "Thiên Đức": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Đại cát thần đứng đầu tháng, hóa giải nhiều hung sát nhỏ; tốt cho hầu hết việc lớn." },
-    "Thiên Đức Hợp": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần hợp với Thiên Đức, lực cát gần tương đương Thiên Đức." },
-    "Nguyệt Đức": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Đức thần của tam hợp nguyệt lệnh, chủ nhân từ, hòa thuận, giải ách." },
-    "Nguyệt Đức Hợp": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần hợp với Nguyệt Đức, lợi cầu phúc, cưới hỏi, giao dịch, xây dựng." },
-    "Nguyệt Không": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Xung thần của Nguyệt Đức; theo Hiệp kỷ không phải hung mà lợi trù mưu, trình tấu, dâng sớ." },
-    "Thiên Ân": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "15 ngày ân huệ trời đất (Giáp Tý–Mậu Thìn, Kỷ Mão–Quý Mùi, Kỷ Dậu–Quý Sửu); lợi thi ân, ban thưởng, cưới hỏi, xây dựng." },
-    "Thiên Xá": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Ngày trời xá lỗi (Xuân Mậu Dần, Hạ Giáp Ngọ, Thu Mậu Thân, Đông Giáp Tý); rất tốt cho tế lễ, cầu phúc, giải trừ, cưới hỏi." },
-    "Thiên Nguyện": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần cát của tháng, chủ nguyện vọng hanh thông; tốt cho cầu phúc, cưới hỏi, khai trương, giao dịch, trồng trọt." },
-    "Mẫu Thương": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Kho mẹ sinh dưỡng ngũ hành mùa; rất lợi cho trồng trọt, chăn nuôi, nạp tài." },
-    "Nguyệt Ân": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Ân thần theo tháng; lợi ban ân, cầu phúc, cưới hỏi, di chuyển, tu tạo." },
-    "Tứ Tương": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Bốn ngày tướng sinh theo mùa; hỗ trợ tốt các việc khởi sự, cưới hỏi, xây dựng, khai trương." },
-    "Thời Đức": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Đức thần của bốn mùa; lợi tế tự, cầu phúc, giao dịch, làm việc thiện." },
-    "Tam Hợp": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Chi ngày tam hợp chi tháng; khí thuận hòa, tốt cho họp mặt, ký kết, cưới hỏi, xây dựng." },
-    "Lục Hợp": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Chi ngày lục hợp chi tháng; lợi hợp tác, cưới hỏi, giao dịch, an táng." },
-    "Phúc Đức": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Cát thần chủ phúc lành; lợi cầu phúc, dâng sớ, sửa sang nhà cửa." },
-    "Thiên Hỷ": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Cát thần chủ hỷ sự; tốt cho cưới hỏi, dạm hỏi, nhậm chức, xuất hành." },
-    "Thiên Y": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Cát thần y dược; đặc biệt tốt cho cầu thầy, chữa bệnh." },
-    "Sinh Khí": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Khí sinh trưởng của tháng; lợi khởi tạo, nhưng kỵ chặt cây, săn bắt, đánh bắt." },
-    "Dịch Mã": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần di chuyển; rất lợi xuất hành, dời nhà, công tác, nhậm chức." },
-    "Cát Kỳ": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Cát thần hỗ trợ gặp việc lành, thuận lợi cho xuất hành, nhậm chức." },
-    "Ngũ Phú": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Cát thần tài lộc; tốt cho khai trương, giao dịch, nạp tài, trồng trọt, chăn nuôi." },
-    "Giải Thần": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần hóa giải; lợi giải trừ, tắm gội, cắt tóc, chữa bệnh, dâng biểu." },
-    "Trừ Thần": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Thần tẩy trừ uế khí; lợi quét dọn, giải trừ, tắm gội, chữa bệnh." },
-    "Ngũ Hợp": { "type": "cat", "source": "Hiệp kỷ chính thống", "desc": "Chủ hòa hợp; tốt cho kết mối hôn nhân, lập khế ước, giao dịch." },
-    "Nguyệt Kiến": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Ngày trùng chi tháng (trực Kiến); lợi xuất hành/nhậm chức, nhưng kỵ động thổ, cưới hỏi, an táng." },
-    "Nguyệt Phá": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Chi ngày xung chi tháng (trực Phá); đại kỵ mọi việc lớn, chỉ lợi phá nhà hủy tường hoặc chữa bệnh." },
-    "Đại Hao": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần hao tổn lớn; kỵ khai trương, giao dịch, nạp tài, sửa kho." },
-    "Tiểu Hao": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần hao tốn nhỏ; kỵ khai trương, giao dịch, nạp tiền của." },
-    "Kiếp Sát": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần gây trở ngại, cướp đoạt; kỵ cưới hỏi, xuất hành, động thổ, giao dịch." },
-    "Tai Sát": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần tai ương; kỵ xây dựng, cưới hỏi, xuất hành, an táng." },
-    "Nguyệt Sát": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Sát khí tháng; kỵ cưới hỏi, động thổ, xuất hành, khai trương." },
-    "Nguyệt Hư": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hao hư, rỗng không; kỵ sửa kho, xuất hàng, giao dịch." },
-    "Nguyệt Hình": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hình phạt, trắc trở; kỵ cưới hỏi, động thổ, kiện tụng, an táng." },
-    "Nguyệt Hại": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Tương hại trong tháng; kỵ cưới hỏi, giao dịch, an táng, chữa bệnh." },
-    "Nguyệt Yếm": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần tháng (còn gọi Địa Hỏa); kỵ cưới hỏi, xuất hành, động thổ, đi xa về." },
-    "Vãng Vong": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Ngày đi mà không về thuận lợi; kỵ xuất hành, nhậm chức, dời nhà, cưới hỏi." },
-    "Quy Kỵ": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Kỵ trở về nhà, dời nhà (từ xa về, di chuyển)." },
-    "Huyết Kỵ": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Chủ huyết quang; đặc biệt kỵ châm cứu, phẫu thuật." },
-    "Huyết Chi": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Kỵ châm cứu, các việc liên quan máu huyết." },
-    "Thổ Phủ": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần thổ khí; đại kỵ khởi tạo động thổ, xây dựng, đào giếng, trồng trọt." },
-    "Địa Nang": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Kỵ động thổ, đào mương, xây dựng, tu bổ đất đai." },
-    "Thiên Hỏa": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Kỵ lợp mái nhà, sửa bếp, phòng hỏa hoạn." },
-    "Địa Hỏa": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Kỵ trồng trọt, động thổ." },
-    "Thiên Lại": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần sai trái, kiện tụng; kỵ cưới hỏi, khai trương, xuất hành, động thổ." },
-    "Trí Tử": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Hung thần gây hại sinh mạng; kỵ chữa bệnh, động thổ." },
-    "Tứ Phế": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Bốn ngày phế khí theo mùa; kỵ hầu hết việc lớn." },
-    "Ngũ Mộ": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Khí ẩn mộ theo mùa; kỵ cưới hỏi, động thổ, khai trương, an táng." },
-    "Bát Chuyên": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "5 ngày Đinh Mùi, Kỷ Mùi, Canh Thân, Giáp Dần, Quý Sửu; kỵ cưới hỏi, xuất quân." },
-    "Trùng Nhật": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Ngày trùng lặp (Tỵ, Hợi); kỵ an táng, cải táng, phá vỡ đất." },
-    "Phục Nhật": { "type": "hung", "source": "Hiệp kỷ chính thống", "desc": "Ngày ẩn phục; kỵ an táng, cải táng, phá vỡ đất." },
-    "Dương Công Kỵ": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "13 ngày kỵ dân gian (tính từ Thất Hỏa Trư); Quyển 36 Hiệp kỷ xếp vào Biện ngụy (không dùng trong phép chính thống)." },
-    "Tam Nương": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Các ngày mồng 3, 7, 13, 18, 22, 27 âm lịch theo quan niệm dân gian." },
-    "Nguyệt Kỵ": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Các ngày mồng 5, 14, 23 âm lịch (\"mồng năm, mười bốn, hai ba\")." },
-    "Sát Chủ Âm": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Ngày kỵ dân gian đối với tang lễ, an táng, cải táng." },
-    "Sát Chủ Dương": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Ngày kỵ dân gian đối với xây dựng, cưới hỏi, khai trương." },
-    "Thụ Tử": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Ngày kỵ dân gian, tránh khởi sự việc lớn." },
-    "Lỗ Ban Sát": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Ngày kỵ dân gian trong nghề mộc, dựng nhà, tu tạo." },
-    "Tội Chỉ": { "type": "hung", "source": "Dân gian / Ngọc Hạp Ký", "desc": "Ngày kỵ dân gian, tránh việc kiện tụng, trọng sự." }
+    "Thiên Đức": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Đại cát thần đứng đầu tháng, hóa giải nhiều hung sát nhỏ; tốt cho hầu hết việc lớn."
+    },
+    "Thiên Đức Hợp": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần hợp với Thiên Đức, lực cát gần tương đương Thiên Đức."
+    },
+    "Nguyệt Đức": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Đức thần của tam hợp nguyệt lệnh, chủ nhân từ, hòa thuận, giải ách."
+    },
+    "Nguyệt Đức Hợp": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần hợp với Nguyệt Đức, lợi cầu phúc, cưới hỏi, giao dịch, xây dựng."
+    },
+    "Nguyệt Không": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Xung thần của Nguyệt Đức; theo Hiệp kỷ không phải hung mà lợi trù mưu, trình tấu, dâng sớ."
+    },
+    "Thiên Ân": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "15 ngày ân huệ trời đất (Giáp Tý–Mậu Thìn, Kỷ Mão–Quý Mùi, Kỷ Dậu–Quý Sửu); lợi thi ân, ban thưởng, cưới hỏi, xây dựng."
+    },
+    "Thiên Xá": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ngày trời xá lỗi (Xuân Mậu Dần, Hạ Giáp Ngọ, Thu Mậu Thân, Đông Giáp Tý); rất tốt cho tế lễ, cầu phúc, giải trừ, cưới hỏi."
+    },
+    "Thiên Nguyện": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần cát của tháng, chủ nguyện vọng hanh thông; tốt cho cầu phúc, cưới hỏi, khai trương, giao dịch, trồng trọt."
+    },
+    "Mẫu Thương": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kho mẹ sinh dưỡng ngũ hành mùa; rất lợi cho trồng trọt, chăn nuôi, nạp tài."
+    },
+    "Nguyệt Ân": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ân thần theo tháng; lợi ban ân, cầu phúc, cưới hỏi, di chuyển, tu tạo."
+    },
+    "Tứ Tương": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Bốn ngày tướng sinh theo mùa; hỗ trợ tốt các việc khởi sự, cưới hỏi, xây dựng, khai trương."
+    },
+    "Thời Đức": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Đức thần của bốn mùa; lợi tế tự, cầu phúc, giao dịch, làm việc thiện."
+    },
+    "Tam Hợp": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Chi ngày tam hợp chi tháng; khí thuận hòa, tốt cho họp mặt, ký kết, cưới hỏi, xây dựng."
+    },
+    "Lục Hợp": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Chi ngày lục hợp chi tháng; lợi hợp tác, cưới hỏi, giao dịch, an táng."
+    },
+    "Phúc Đức": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Cát thần chủ phúc lành; lợi cầu phúc, dâng sớ, sửa sang nhà cửa."
+    },
+    "Thiên Hỷ": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Cát thần chủ hỷ sự; tốt cho cưới hỏi, dạm hỏi, nhậm chức, xuất hành."
+    },
+    "Thiên Y": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Cát thần y dược; đặc biệt tốt cho cầu thầy, chữa bệnh."
+    },
+    "Sinh Khí": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Khí sinh trưởng của tháng; lợi khởi tạo, nhưng kỵ chặt cây, săn bắt, đánh bắt."
+    },
+    "Dịch Mã": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần di chuyển; rất lợi xuất hành, dời nhà, công tác, nhậm chức."
+    },
+    "Cát Kỳ": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Cát thần hỗ trợ gặp việc lành, thuận lợi cho xuất hành, nhậm chức."
+    },
+    "Ngũ Phú": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Cát thần tài lộc; tốt cho khai trương, giao dịch, nạp tài, trồng trọt, chăn nuôi."
+    },
+    "Giải Thần": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần hóa giải; lợi giải trừ, tắm gội, cắt tóc, chữa bệnh, dâng biểu."
+    },
+    "Trừ Thần": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Thần tẩy trừ uế khí; lợi quét dọn, giải trừ, tắm gội, chữa bệnh."
+    },
+    "Ngũ Hợp": {
+      "type": "cat",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Chủ hòa hợp; tốt cho kết mối hôn nhân, lập khế ước, giao dịch."
+    },
+    "Nguyệt Kiến": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ngày trùng chi tháng (trực Kiến); lợi xuất hành/nhậm chức, nhưng kỵ động thổ, cưới hỏi, an táng."
+    },
+    "Nguyệt Phá": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Chi ngày xung chi tháng (trực Phá); đại kỵ mọi việc lớn, chỉ lợi phá nhà hủy tường hoặc chữa bệnh."
+    },
+    "Đại Hao": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần hao tổn lớn; kỵ khai trương, giao dịch, nạp tài, sửa kho."
+    },
+    "Tiểu Hao": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần hao tốn nhỏ; kỵ khai trương, giao dịch, nạp tiền của."
+    },
+    "Kiếp Sát": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần gây trở ngại, cướp đoạt; kỵ cưới hỏi, xuất hành, động thổ, giao dịch."
+    },
+    "Tai Sát": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần tai ương; kỵ xây dựng, cưới hỏi, xuất hành, an táng."
+    },
+    "Nguyệt Sát": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Sát khí tháng; kỵ cưới hỏi, động thổ, xuất hành, khai trương."
+    },
+    "Nguyệt Hư": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hao hư, rỗng không; kỵ sửa kho, xuất hàng, giao dịch."
+    },
+    "Nguyệt Hình": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hình phạt, trắc trở; kỵ cưới hỏi, động thổ, kiện tụng, an táng."
+    },
+    "Nguyệt Hại": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Tương hại trong tháng; kỵ cưới hỏi, giao dịch, an táng, chữa bệnh."
+    },
+    "Nguyệt Yếm": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần tháng (còn gọi Địa Hỏa); kỵ cưới hỏi, xuất hành, động thổ, đi xa về."
+    },
+    "Vãng Vong": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ngày đi mà không về thuận lợi; kỵ xuất hành, nhậm chức, dời nhà, cưới hỏi."
+    },
+    "Quy Kỵ": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kỵ trở về nhà, dời nhà (từ xa về, di chuyển)."
+    },
+    "Huyết Kỵ": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Chủ huyết quang; đặc biệt kỵ châm cứu, phẫu thuật."
+    },
+    "Huyết Chi": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kỵ châm cứu, các việc liên quan máu huyết."
+    },
+    "Thổ Phủ": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần thổ khí; đại kỵ khởi tạo động thổ, xây dựng, đào giếng, trồng trọt."
+    },
+    "Địa Nang": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kỵ động thổ, đào mương, xây dựng, tu bổ đất đai."
+    },
+    "Thiên Hỏa": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kỵ lợp mái nhà, sửa bếp, phòng hỏa hoạn."
+    },
+    "Địa Hỏa": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Kỵ trồng trọt, động thổ."
+    },
+    "Thiên Lại": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần sai trái, kiện tụng; kỵ cưới hỏi, khai trương, xuất hành, động thổ."
+    },
+    "Trí Tử": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Hung thần gây hại sinh mạng; kỵ chữa bệnh, động thổ."
+    },
+    "Tứ Phế": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Bốn ngày phế khí theo mùa; kỵ hầu hết việc lớn."
+    },
+    "Ngũ Mộ": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Khí ẩn mộ theo mùa; kỵ cưới hỏi, động thổ, khai trương, an táng."
+    },
+    "Bát Chuyên": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "5 ngày Đinh Mùi, Kỷ Mùi, Canh Thân, Giáp Dần, Quý Sửu; kỵ cưới hỏi, xuất quân."
+    },
+    "Trùng Nhật": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ngày trùng lặp (Tỵ, Hợi); kỵ an táng, cải táng, phá vỡ đất."
+    },
+    "Phục Nhật": {
+      "type": "hung",
+      "source": "Hiệp kỷ chính thống",
+      "desc": "Ngày ẩn phục; kỵ an táng, cải táng, phá vỡ đất."
+    },
+    "Dương Công Kỵ": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "13 ngày kỵ dân gian (tính từ Thất Hỏa Trư); Hiệp kỷ xếp vào Biện ngụy (không dùng trong phép chính thống)."
+    },
+    "Tam Nương": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Các ngày mồng 3, 7, 13, 18, 22, 27 âm lịch theo quan niệm dân gian."
+    },
+    "Nguyệt Kỵ": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Các ngày mồng 5, 14, 23 âm lịch (\"mồng năm, mười bốn, hai ba\")."
+    },
+    "Sát Chủ Âm": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Ngày kỵ dân gian đối với tang lễ, an táng, cải táng."
+    },
+    "Sát Chủ Dương": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Ngày kỵ dân gian đối với xây dựng, cưới hỏi, khai trương."
+    },
+    "Thụ Tử": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Ngày kỵ dân gian, tránh khởi sự việc lớn."
+    },
+    "Lỗ Ban Sát": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Ngày kỵ dân gian trong nghề mộc, dựng nhà, tu tạo."
+    },
+    "Tội Chỉ": {
+      "type": "hung",
+      "source": "Dân gian / Ngọc Hạp Ký",
+      "desc": "Ngày kỵ dân gian, tránh việc kiện tụng, trọng sự."
+    }
   },
   "dung_su": [
     {
       "id": "cuoi_hoi",
       "label": "Lễ cưới / Đón dâu",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Tam Hợp", "Thiên Hỷ", "Lục Hợp"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Vãng Vong", "Bát Chuyên", "Chi:Hợi"],
-      "note": "Trích Quyển 11 (Lễ cưới, đón dâu, tr. 851)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Tam Hợp",
+        "Thiên Hỷ",
+        "Lục Hợp"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Vãng Vong",
+        "Bát Chuyên",
+        "Chi:Hợi"
+      ],
+      "note": "Trích (Lễ cưới, đón dâu, )."
     },
     {
       "id": "ket_moi",
       "label": "Kết mối / Dạm hỏi",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Tam Hợp", "Thiên Hỷ", "Lục Hợp", "Ngũ Hợp"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Mãn", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Bát Chuyên"],
-      "note": "Trích Quyển 11 (Kết mối hôn nhân / Đem đồ lễ dạm hỏi, tr. 850–851)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Tam Hợp",
+        "Thiên Hỷ",
+        "Lục Hợp",
+        "Ngũ Hợp"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Mãn",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Bát Chuyên"
+      ],
+      "note": "Trích (Kết mối hôn nhân / Đem đồ lễ dạm hỏi, )."
     },
     {
       "id": "dong_tho",
       "label": "Động thổ / Tu tạo",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Tam Hợp", "Trực:Khai"],
-      "ki": ["Nguyệt Kiến", "Thổ Phủ", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Địa Nang"],
-      "note": "Trích Quyển 11 (Khởi tạo động thổ – tu tạo, tr. 855)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Tam Hợp",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Thổ Phủ",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Địa Nang"
+      ],
+      "note": "Trích (Khởi tạo động thổ – tu tạo, )."
     },
     {
       "id": "cat_xa",
       "label": "Dựng cột / Cất xà",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Tam Hợp", "Trực:Khai"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ"],
-      "note": "Trích Quyển 11 (Dựng cột, cất xà, tr. 855–856)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Tam Hợp",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ"
+      ],
+      "note": "Trích (Dựng cột, cất xà, )."
     },
     {
       "id": "khai_truong",
       "label": "Khai trương",
-      "nghi": ["Thiên Nguyện", "Trực:Mãn", "Trực:Thành", "Trực:Khai", "Ngũ Phú"],
-      "ki": ["Nguyệt Phá", "Đại Hao", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tiểu Hao", "Tứ Phế", "Ngũ Mộ"],
-      "note": "Trích Quyển 11 (Khai trương, tr. 857)."
+      "nghi": [
+        "Thiên Nguyện",
+        "Trực:Mãn",
+        "Trực:Thành",
+        "Trực:Khai",
+        "Ngũ Phú"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Đại Hao",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tiểu Hao",
+        "Tứ Phế",
+        "Ngũ Mộ"
+      ],
+      "note": "Trích (Khai trương, )."
     },
     {
       "id": "giao_dich",
       "label": "Giao dịch / Ký hợp đồng",
-      "nghi": ["Thiên Nguyện", "Tam Hợp", "Trực:Mãn", "Lục Hợp", "Ngũ Phú", "Ngũ Hợp"],
-      "ki": ["Nguyệt Phá", "Đại Hao", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tiểu Hao", "Tứ Phế", "Ngũ Mộ"],
-      "note": "Trích Quyển 11 (Lập khế ước, hợp đồng, giao dịch, tr. 857)."
+      "nghi": [
+        "Thiên Nguyện",
+        "Tam Hợp",
+        "Trực:Mãn",
+        "Lục Hợp",
+        "Ngũ Phú",
+        "Ngũ Hợp"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Đại Hao",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tiểu Hao",
+        "Tứ Phế",
+        "Ngũ Mộ"
+      ],
+      "note": "Trích (Lập khế ước, hợp đồng, giao dịch, )."
     },
     {
       "id": "nhap_trach",
       "label": "Di chuyển / Nhập trạch",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Dịch Mã", "Trực:Thành", "Trực:Khai"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Quy Kỵ", "Vãng Vong"],
-      "note": "Trích Quyển 11 (Di chuyển, dời bếp, tr. 852)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Dịch Mã",
+        "Trực:Thành",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Quy Kỵ",
+        "Vãng Vong"
+      ],
+      "note": "Trích (Di chuyển, dời bếp, )."
     },
     {
       "id": "xuat_hanh",
       "label": "Xuất hành",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Dịch Mã", "Trực:Kiến", "Cát Kỳ", "Thiên Hỷ", "Trực:Khai"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Vãng Vong", "Chi:Tỵ"],
-      "note": "Trích Quyển 11 (Xuất hành, tr. 849)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Dịch Mã",
+        "Trực:Kiến",
+        "Cát Kỳ",
+        "Thiên Hỷ",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Vãng Vong",
+        "Chi:Tỵ"
+      ],
+      "note": "Trích (Xuất hành, )."
     },
     {
       "id": "nham_chuc",
       "label": "Lên quan / Nhậm chức",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Kiến", "Cát Kỳ", "Thiên Hỷ", "Trực:Khai"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Mãn", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Vãng Vong"],
-      "note": "Trích Quyển 11 (Lên quan, nhậm chức, tr. 850)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Kiến",
+        "Cát Kỳ",
+        "Thiên Hỷ",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Mãn",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Vãng Vong"
+      ],
+      "note": "Trích (Lên quan, nhậm chức, )."
     },
     {
       "id": "cung_te",
       "label": "Cúng tế",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Khai"],
-      "ki": ["Chi:Dần"],
-      "note": "Trích Quyển 11 (Cúng tế, tr. 844)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Chi:Dần"
+      ],
+      "note": "Trích (Cúng tế, )."
     },
     {
       "id": "cau_phuc",
       "label": "Cầu phúc",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Khai"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế"],
-      "note": "Trích Quyển 11 (Cầu phúc, tr. 844)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế"
+      ],
+      "note": "Trích (Cầu phúc, )."
     },
     {
       "id": "chua_benh",
       "label": "Cầu thầy / Chữa bệnh",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Trừ", "Trực:Phá", "Thiên Y", "Trực:Khai", "Giải Thần", "Trừ Thần"],
-      "ki": ["Nguyệt Kiến", "Trực:Bình", "Trực:Thu", "Trực:Mãn", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Trí Tử", "Tứ Phế", "Ngũ Mộ", "Vãng Vong", "Chi:Mùi"],
-      "note": "Trích Quyển 11 (Cầu thầy, chữa bệnh, tr. 853)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Trừ",
+        "Trực:Phá",
+        "Thiên Y",
+        "Trực:Khai",
+        "Giải Thần",
+        "Trừ Thần"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Mãn",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Trí Tử",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Vãng Vong",
+        "Chi:Mùi"
+      ],
+      "note": "Trích (Cầu thầy, chữa bệnh, )."
     },
     {
       "id": "ke_giuong",
       "label": "Kê giường",
-      "nghi": ["Trực:Nguy"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Trực:Bế", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Chi:Thân"],
-      "note": "Trích Quyển 11 (Kê giường, tr. 852)."
+      "nghi": [
+        "Trực:Nguy"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Trực:Bế",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Chi:Thân"
+      ],
+      "note": "Trích (Kê giường, )."
     },
     {
       "id": "giai_tru",
       "label": "Giải trừ / Quét dọn",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Trừ", "Trực:Khai", "Giải Thần", "Trừ Thần"],
-      "ki": ["Nguyệt Kiến", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Thiên Lại", "Tứ Phế", "Ngũ Mộ"],
-      "note": "Trích Quyển 11 (Giải trừ, tr. 852–853)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Trừ",
+        "Trực:Khai",
+        "Giải Thần",
+        "Trừ Thần"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ"
+      ],
+      "note": "Trích (Giải trừ, )."
     },
     {
       "id": "cat_toc",
       "label": "Cắt tóc / Cạo đầu",
-      "nghi": ["Trực:Trừ", "Giải Thần", "Trừ Thần"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Can:Đinh"],
-      "note": "Trích Quyển 11 (Trang điểm dung nhan, cạo đầu cắt tóc, tr. 853; kỵ thêm ngày 12 và 15 âm lịch)."
+      "nghi": [
+        "Trực:Trừ",
+        "Giải Thần",
+        "Trừ Thần"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Can:Đinh"
+      ],
+      "note": "Trích (Trang điểm dung nhan, cạo đầu cắt tóc,; kỵ thêm ngày 12 và 15 âm lịch)."
     },
     {
       "id": "may_do",
       "label": "May đo quần áo",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Tam Hợp", "Trực:Mãn", "Trực:Khai"],
-      "ki": ["Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Tứ Phế"],
-      "note": "Trích Quyển 11 (May đo – cắt may quần áo, tr. 854)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Tam Hợp",
+        "Trực:Mãn",
+        "Trực:Khai"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Tứ Phế"
+      ],
+      "note": "Trích (May đo – cắt may quần áo, )."
     },
     {
       "id": "nap_tai",
       "label": "Nạp tiền của",
-      "nghi": ["Mẫu Thương", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Tam Hợp", "Trực:Mãn", "Trực:Thu", "Lục Hợp", "Ngũ Phú"],
-      "ki": ["Nguyệt Phá", "Đại Hao", "Trực:Bình", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Thiên Lại", "Tiểu Hao", "Tứ Phế"],
-      "note": "Trích Quyển 11 (Nạp tiền của, tr. 857–858)."
+      "nghi": [
+        "Mẫu Thương",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Tam Hợp",
+        "Trực:Mãn",
+        "Trực:Thu",
+        "Lục Hợp",
+        "Ngũ Phú"
+      ],
+      "ki": [
+        "Nguyệt Phá",
+        "Đại Hao",
+        "Trực:Bình",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Thiên Lại",
+        "Tiểu Hao",
+        "Tứ Phế"
+      ],
+      "note": "Trích (Nạp tiền của, )."
     },
     {
       "id": "trong_trot",
       "label": "Trồng trọt",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Mẫu Thương", "Thiên Nguyện", "Nguyệt Ân", "Tứ Tương", "Thời Đức", "Trực:Khai", "Ngũ Phú"],
-      "ki": ["Nguyệt Kiến", "Thổ Phủ", "Nguyệt Phá", "Trực:Bình", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Địa Hỏa", "Thiên Lại", "Tứ Phế", "Ngũ Mộ", "Địa Nang", "Can:Ất"],
-      "note": "Trích Quyển 11 (Trồng trọt, tr. 861)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Mẫu Thương",
+        "Thiên Nguyện",
+        "Nguyệt Ân",
+        "Tứ Tương",
+        "Thời Đức",
+        "Trực:Khai",
+        "Ngũ Phú"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Thổ Phủ",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Địa Hỏa",
+        "Thiên Lại",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Địa Nang",
+        "Can:Ất"
+      ],
+      "note": "Trích (Trồng trọt, )."
     },
     {
       "id": "pha_do",
       "label": "Phá nhà / Hủy tường",
-      "nghi": ["Nguyệt Phá"],
-      "ki": ["Nguyệt Kiến", "Thổ Phủ", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Yếm", "Địa Nang"],
-      "note": "Trích Quyển 11 (Phá nhà, hủy tường, tr. 860)."
+      "nghi": [
+        "Nguyệt Phá"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Thổ Phủ",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Yếm",
+        "Địa Nang"
+      ],
+      "note": "Trích (Phá nhà, hủy tường, )."
     },
     {
       "id": "an_tang",
       "label": "An táng",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Thiên Đức Hợp", "Nguyệt Đức Hợp", "Thiên Xá", "Thiên Nguyện", "Lục Hợp"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Tứ Phế", "Ngũ Mộ", "Phục Nhật", "Trùng Nhật"],
-      "note": "Trích Quyển 11 (An táng, tr. 862)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Thiên Đức Hợp",
+        "Nguyệt Đức Hợp",
+        "Thiên Xá",
+        "Thiên Nguyện",
+        "Lục Hợp"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Phục Nhật",
+        "Trùng Nhật"
+      ],
+      "note": "Trích (An táng, )."
     },
     {
       "id": "cai_tang",
       "label": "Cải táng",
-      "nghi": ["Thiên Đức", "Nguyệt Đức", "Lục Hợp"],
-      "ki": ["Nguyệt Kiến", "Nguyệt Phá", "Trực:Bình", "Trực:Thu", "Kiếp Sát", "Tai Sát", "Nguyệt Sát", "Nguyệt Hình", "Nguyệt Hại", "Nguyệt Yếm", "Tứ Phế", "Ngũ Mộ", "Phục Nhật", "Trùng Nhật"],
-      "note": "Trích Quyển 11 (Cải táng, tr. 862)."
+      "nghi": [
+        "Thiên Đức",
+        "Nguyệt Đức",
+        "Lục Hợp"
+      ],
+      "ki": [
+        "Nguyệt Kiến",
+        "Nguyệt Phá",
+        "Trực:Bình",
+        "Trực:Thu",
+        "Kiếp Sát",
+        "Tai Sát",
+        "Nguyệt Sát",
+        "Nguyệt Hình",
+        "Nguyệt Hại",
+        "Nguyệt Yếm",
+        "Tứ Phế",
+        "Ngũ Mộ",
+        "Phục Nhật",
+        "Trùng Nhật"
+      ],
+      "note": "Trích (Cải táng, )."
     }
   ]
 }

@@ -72,6 +72,7 @@ class TtsEngineManager(
     @Volatile private var activeBatchId: Int = 0
     @Volatile private var activeQueuedUpTo: Int = -1
     private val queueLock = Any()
+    private var stopServiceRunnable: Runnable? = null
     @Volatile private var pausedByCall: Boolean = false
     @Volatile var onlineConfigProvider: (() -> OnlineTts.Config?)? = null
     private val onlineGen = AtomicInteger(0)
@@ -147,11 +148,18 @@ class TtsEngineManager(
                     }
                 }
             }
+            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                if (interrupted && !pausedByCall && !utteranceId.isNullOrEmpty()) {
+                    DiagLogger.logNative(appCtx, TAG, "Utterance externally interrupted: $utteranceId")
+                }
+            }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                DiagLogger.logNative(appCtx, TAG, "Utterance error: ${utteranceId.orEmpty()}")
                 handleUtteranceError(utteranceId)
             }
             override fun onError(utteranceId: String?, errorCode: Int) {
+                DiagLogger.logNative(appCtx, TAG, "Utterance error: ${utteranceId.orEmpty()} code=$errorCode")
                 handleUtteranceError(utteranceId)
             }
         })
@@ -170,6 +178,12 @@ class TtsEngineManager(
     private fun handleUtteranceError(utteranceId: String?) {
         if (pausedByCall) return
         val id = utteranceId.orEmpty()
+        val engine = tts
+        val parsed = parseUtteranceBatchAndIndex(id)
+        if (parsed != null && parsed.first == activeBatchId && id != activeFinalUtteranceId && engine != null) {
+            enqueueWindowAhead(engine, parsed.first, parsed.second + 1)
+            return
+        }
         if (id.isNotEmpty() && id == activeFinalUtteranceId) {
             clearActivePlaybackState()
             mainHandler.post {
@@ -220,24 +234,11 @@ class TtsEngineManager(
                         .setWillPauseWhenDucked(false)
                         .setAcceptsDelayedFocusGain(true)
                         .setOnAudioFocusChangeListener { change ->
-                            when (change) {
-                                AudioManager.AUDIOFOCUS_LOSS -> {
-                                    // Không tự ngắt đọc sách/báo khi người dùng chạm màn hình lúc TalkBack đang bật
-                                    val am11y = appCtx.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-                                    val touchExplorationActive = try {
-                                        am11y?.isTouchExplorationEnabled == true
-                                    } catch (_: Throwable) {
-                                        false
-                                    }
-                                    if (!touchExplorationActive) {
-                                        stop()
-                                    }
-                                }
-                                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-                                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                                    // Giữ luồng đọc báo/sách hoạt động bình thường khi TalkBack hoặc thông báo ngắn chen vào
-                                }
-                                else -> {}
+                            // KHÔNG bao giờ tự gọi stop() ở đây: khi chạm màn hình có trình đọc màn hình
+                            // (TalkBack, Jieshuo/Talkman, MultiTTS...), Android có thể phát AUDIOFOCUS_LOSS
+                            // khiến ứng dụng bị ngắt đọc đột ngột. Cuộc gọi thật đã do OnModeChangedListener xử lý.
+                            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                                DiagLogger.event("tts_focus", "Ignored audioFocus=$change to keep reading alive")
                             }
                         }
                         .build()
@@ -264,6 +265,8 @@ class TtsEngineManager(
                 }
             }
         } catch (_: Throwable) {}
+        stopServiceRunnable?.let { mainHandler.removeCallbacks(it) }
+        stopServiceRunnable = null
         try {
             TtsKeepAliveService.start(appCtx)
         } catch (_: Throwable) {}
@@ -282,9 +285,14 @@ class TtsEngineManager(
             val wl = wakeLock
             if (wl != null && wl.isHeld) wl.release()
         } catch (_: Throwable) {}
-        try {
-            TtsKeepAliveService.stop()
-        } catch (_: Throwable) {}
+        stopServiceRunnable?.let { mainHandler.removeCallbacks(it) }
+        val r = Runnable {
+            if (activeFinalUtteranceId == null && !pausedByCall) {
+                try { TtsKeepAliveService.stop() } catch (_: Throwable) {}
+            }
+        }
+        stopServiceRunnable = r
+        mainHandler.postDelayed(r, 650L)
     }
 
     private fun clearActivePlaybackState() {

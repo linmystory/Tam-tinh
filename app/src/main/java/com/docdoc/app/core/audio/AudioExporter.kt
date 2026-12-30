@@ -84,6 +84,7 @@ object AudioExporter {
                 } ?: throw IllegalStateException("Không mở được luồng ghi âm thanh.")
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             } catch (t: Throwable) {
+                DiagLogger.logCaught("AudioExporter", t, "saveWav failed")
                 try { resolver.delete(uri, null, null) } catch (_: Throwable) {}
                 throw t
             }

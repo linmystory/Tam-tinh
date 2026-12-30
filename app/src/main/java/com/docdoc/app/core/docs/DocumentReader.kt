@@ -314,9 +314,69 @@ object DocumentReader {
         val coord = OcrCoordinator(context)
         try {
             val res = coord.runUri(uri, onProgress)
-            val rawFixed = if (res.pageTexts.isNotEmpty()) {
+            val cleanBase = displayName.substringBeforeLast('.').trim()
+            val title = cleanBase.ifBlank {
+                when {
+                    res.ocrPages == 0 -> "Tài liệu PDF"
+                    res.textLayerPages == 0 -> "Tài liệu PDF (OCR)"
+                    else -> "Tài liệu PDF (văn bản + OCR)"
+                }
+            }
+            // Với PDF lớn (>= 40 trang, ví dụ sách cổ 500–1000 trang): xử lý trực tiếp theo từng cụm 10 trang
+            // để tránh nhân bản chuỗi nhiều lần gây tràn RAM (OutOfMemoryError) ở cuối quá trình nhận diện.
+            if (res.pageTexts.size >= 40) {
+                val sampleText = res.pageTexts.asSequence()
+                    .filter { it.isNotBlank() }
+                    .take(15)
+                    .joinToString("\n\n")
+                    .take(16_000)
                 val wholeDetected = if (encodingMode == TextEncodingMode.AUTO) {
-                    VietnameseEncodingDecoder.detectEncoding(res.text)
+                    VietnameseEncodingDecoder.detectEncoding(sampleText)
+                } else {
+                    encodingMode
+                }
+                val pagesPerChunk = 10
+                val grouped = mutableListOf<DocPart>()
+                var pIdx = 0
+                var partNum = 1
+                val totalP = res.pageTexts.size
+                while (pIdx < totalP) {
+                    val end = (pIdx + pagesPerChunk).coerceAtMost(totalP)
+                    val sbChunk = StringBuilder()
+                    for (k in pIdx until end) {
+                        val p = res.pageTexts[k]
+                        if (p.isBlank()) continue
+                        val pageMode = if (encodingMode != TextEncodingMode.AUTO) {
+                            encodingMode
+                        } else if (wholeDetected != TextEncodingMode.UNICODE) {
+                            wholeDetected
+                        } else {
+                            VietnameseEncodingDecoder.detectEncoding(p)
+                        }
+                        val dec = VietnameseEncodingDecoder.decode(p, pageMode)
+                        if (dec.isNotBlank()) {
+                            if (sbChunk.isNotEmpty()) sbChunk.append("\n\n")
+                            sbChunk.append(dec)
+                        }
+                    }
+                    val chunkText = reflowPdfParagraphs(sbChunk.toString())
+                    if (chunkText.isNotBlank()) {
+                        grouped.add(DocPart(title = "Phần $partNum (trang ${pIdx + 1}–$end)", text = chunkText))
+                        partNum++
+                    }
+                    pIdx = end
+                }
+                if (grouped.isNotEmpty()) {
+                    DiagLogger.logNative(context, "Docs", "Chunked large PDF (${totalP} pages) into ${grouped.size} parts cleanly")
+                    return grouped
+                }
+            }
+            val rawFixed = if (res.pageTexts.isNotEmpty()) {
+                val sampleText = res.text.ifBlank {
+                    res.pageTexts.asSequence().filter { it.isNotBlank() }.take(10).joinToString("\n\n").take(16_000)
+                }
+                val wholeDetected = if (encodingMode == TextEncodingMode.AUTO) {
+                    VietnameseEncodingDecoder.detectEncoding(sampleText)
                 } else {
                     encodingMode
                 }
@@ -337,14 +397,6 @@ object DocumentReader {
                 VietnameseEncodingDecoder.decode(res.text, encodingMode)
             }
             val reflowed = reflowPdfParagraphs(rawFixed)
-            val cleanBase = displayName.substringBeforeLast('.').trim()
-            val title = cleanBase.ifBlank {
-                when {
-                    res.ocrPages == 0 -> "Tài liệu PDF"
-                    res.textLayerPages == 0 -> "Tài liệu PDF (OCR)"
-                    else -> "Tài liệu PDF (văn bản + OCR)"
-                }
-            }
             val byHeadings = splitByHeadings(title, reflowed)
             // Nếu PDF nhiều trang không có từ khóa Chương/Phần rõ ràng, chia gọn theo cụm ~10 trang để dễ chọn nghe
             if (byHeadings.size == 1 && res.pageTexts.size >= 12) {

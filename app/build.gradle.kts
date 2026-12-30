@@ -15,8 +15,8 @@ android {
         applicationId = "com.docdoc.app"
         minSdk = 35
         targetSdk = 37
-        versionCode = 106
-        versionName = "5.2.65"
+        versionCode = 126
+        versionName = "5.2.85"
     }
 
     buildTypes {
@@ -60,6 +60,9 @@ dependencies {
 
     // Nhận diện bảng mã ngoại ngữ cho tệp .txt (nhẹ, không đụng tới VNI/TCVN3/VISCII)
     implementation("com.github.albfernandez:juniversalchardet:2.5.0")
+
+    // Jsoup HTML5 DOM parser for Readability-grade news/web extraction
+    implementation("org.jsoup:jsoup:1.24.1")
 
     // Kiểm thử tự động (chạy trên GitHub Actions)
     testImplementation("junit:junit:4.13.2")

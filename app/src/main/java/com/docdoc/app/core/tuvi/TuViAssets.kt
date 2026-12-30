@@ -192,9 +192,52 @@ object TuViAssets {
         }
     }
 
+    private val PAGE_REF_CLEAN_RE = Regex("""\s*\((?:PDF\s+)?tr\.\s*\d+[^)]*\)""", RegexOption.IGNORE_CASE)
+    private val INLINE_SOURCE_NOTE_RE = Regex("""\s*\[(?:Nguồn|Toàn Thư|Tân Biên)[^\]]*\]""", RegexOption.IGNORE_CASE)
+
+    fun stripPageAndInlineNotes(text: String): String {
+        return text
+            .replace(PAGE_REF_CLEAN_RE, "")
+            .replace(INLINE_SOURCE_NOTE_RE, "")
+            .trim()
+    }
+
     fun tanBienPalace(context: Context, palaceName: String): Pair<String, String> {
         val p = loadTanBien(context)?.optJSONObject("palaces")?.optJSONObject(palaceName) ?: return "" to ""
-        return p.optString("heading", "") to p.optString("excerpt", "")
+        return stripPageAndInlineNotes(p.optString("heading", "")) to p.optString("excerpt", "")
+    }
+
+    /**
+     * Trả về đúng các đoạn nguyên văn của chính tinh đang đóng tại cung này trong Tân Biên.
+     * Nếu cung Vô chính diệu sẽ ưu tiên mục "Vô chính diệu". Nếu sách không tách riêng theo
+     * từng chính tinh (ví dụ cung Nô Bộc) sẽ trả về danh sách rỗng để hiển thị trọn chương.
+     */
+    fun tanBienPalaceStars(
+        context: Context,
+        palaceName: String,
+        mainStarsDisplay: List<String>
+    ): List<String> {
+        val starsObj = loadTanBien(context)
+            ?.optJSONObject("palaces")
+            ?.optJSONObject(palaceName)
+            ?.optJSONObject("stars") ?: return emptyList()
+        if (mainStarsDisplay.isEmpty()) {
+            val vcd = starsObj.optString("Vô chính diệu", "").trim()
+            return if (vcd.isNotEmpty()) listOf(vcd) else emptyList()
+        }
+        val out = mutableListOf<String>()
+        for (raw in mainStarsDisplay) {
+            val cleanStar = raw.substringBefore(" (").trim()
+            val sec = starsObj.optString(cleanStar, "").trim()
+            if (sec.isNotEmpty() && sec !in out) {
+                out.add(sec)
+            }
+        }
+        return out
+    }
+
+    fun toanThuPalaceDescription(context: Context, palaceName: String): String {
+        return loadToanThu(context)?.optJSONObject("palaceDescriptions")?.optString(palaceName, "").orEmpty().trim()
     }
 
     fun toanThuStarVanDap(context: Context, starName: String): String {

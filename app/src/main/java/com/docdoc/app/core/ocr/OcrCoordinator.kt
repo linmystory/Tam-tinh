@@ -28,7 +28,7 @@ class OcrCoordinator(context: Context) {
     ): OcrResult = withContext(Dispatchers.IO) {
         var donePages = 0
         var lastReportMs = 0L
-        val res = engine.extractUri(uri) { page, total, isOcr ->
+        val res = engine.extractUri(uri, includeCombinedText = false) { page, total, isOcr ->
             if (shouldStop()) throw InterruptedException("Đã dừng đọc PDF theo yêu cầu.")
             donePages = page
             val now = System.currentTimeMillis()

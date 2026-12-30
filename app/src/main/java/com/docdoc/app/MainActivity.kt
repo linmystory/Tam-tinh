@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
@@ -113,9 +114,16 @@ class MainActivity : ComponentActivity() {
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        DiagLogger.logMemoryTrim(this, level)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagLogger.installCrashHandler(this)
+        DiagLogger.recordExitReasonsAsync(this)
+        DiagLogger.installStrictModeLogger(this)
         val appVer = try { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } catch (_: Throwable) { "?" }
         DiagEventTracker.event(this, "app", "Tam Tinh v$appVer started")
 
@@ -363,6 +371,9 @@ private fun TamTinhNativeApp(
         }
     }
 
+    LaunchedEffect(currentScreen) {
+        DiagLogger.logBreadcrumb(currentScreen.name, currentScreen.title)
+    }
     BackHandler(enabled = menuExpanded || showSaveDialog || currentScreen != AppScreen.NEWS) {
         when {
             menuExpanded -> menuExpanded = false
@@ -546,15 +557,15 @@ private fun TamTinhNativeApp(
         bottomBar = {
             Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 if (currentScreen in primaryTabs) {
-                    val hasPrevNext = currentScreen == AppScreen.NEWS || currentScreen == AppScreen.BOOKS
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                    ) {
-                        if (hasPrevNext) {
+                    val hasTransportBar = currentScreen == AppScreen.NEWS || currentScreen == AppScreen.BOOKS
+                    if (hasTransportBar) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
                             androidx.compose.material3.OutlinedButton(
                                 onClick = {
                                     clickSound()
@@ -565,16 +576,20 @@ private fun TamTinhNativeApp(
                                 Text("‹ Trước")
                             }
                             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
-                        }
-                        androidx.compose.material3.ElevatedButton(
-                            onClick = {
-                                clickSound()
-                                ttsManager.stop()
+                            androidx.compose.material3.ElevatedButton(
+                                onClick = {
+                                    clickSound()
+                                    ttsManager.stop()
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.StopSquare,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text("Dừng đọc")
                             }
-                        ) {
-                            Text("⏹ Dừng đọc")
-                        }
-                        if (hasPrevNext) {
                             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
                             androidx.compose.material3.OutlinedButton(
                                 onClick = {

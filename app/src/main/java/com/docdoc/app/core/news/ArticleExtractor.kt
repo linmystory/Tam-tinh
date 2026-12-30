@@ -1,5 +1,8 @@
 package com.docdoc.app
 
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import java.text.Normalizer
 
 data class ExtractedArticle(
@@ -11,51 +14,75 @@ data class ExtractedArticle(
 )
 
 /**
- * Bộ bóc tách nội dung bài báo/trang web thuần Android theo nguyên tắc Readability.
- * Đọc trọn vẹn: Tiêu đề + Sapo (đoạn dẫn) + tiêu đề phụ (h2/h3) + toàn bộ đoạn thân bài + Tác giả,
- * đồng thời lọc sạch quảng cáo, tin liên quan, chia sẻ, bình luận, menu, chân trang trước khi đọc TTS.
+ * Bộ bóc tách nội dung bài báo / trang web thuần Android dùng Jsoup (HTML5 DOM thật)
+ * kết hợp thuật toán chấm điểm kiểu Mozilla Readability (tương đương bản v5.4.18)
+ * và tối ưu riêng cho báo điện tử Việt Nam:
+ *  - Xóa sạch quảng cáo, tin liên quan, bình luận, menu, chân trang, figure/figcaption/table
+ *    theo đúng cây DOM (không bị lỗi lồng thẻ div hoặc cắt cụt nội dung như regex).
+ *  - Giữ đầy đủ: Tiêu đề + Sapo + tiêu đề phụ (h2/h3) + toàn bộ đoạn văn (p) + danh sách (li) + Tác giả.
+ *  - Tự chuẩn hóa dấu câu kết đoạn (.) để TTS nghỉ hơi tự nhiên.
  */
 class ArticleExtractor(private val http: CronetHttpClient) {
-    private val NOISE_BLOCK_REGEX = Regex(
-        """(?is)<(script|style|noscript|svg|nav|header|footer|aside|form|iframe|button|select|option|canvas)[^>]*>.*?</\1>"""
+
+    private val NOISE_TAG_SELECTOR =
+        "script, style, noscript, svg, nav, footer, aside, form, iframe, button, select, option, canvas, figure, figcaption, table, template, dialog"
+
+    private val VN_CONTAINER_SELECTOR = listOf(
+        "article.fck_detail",
+        "article.detail-content",
+        "article.singular-content",
+        "article.article-content",
+        "article.content-detail",
+        "div.fck_detail",
+        "div.singular-content",
+        "div.detail-content",
+        "div.detail__content",
+        "div.article__body",
+        "div.article-content",
+        "div.content-detail",
+        "div.maincontent",
+        "div.entry-content",
+        "div.post-content",
+        "div.cms-body",
+        "div.wysiwyg-detail",
+        "div.nd-content",
+        "div.body-content",
+        "div.text-conent",
+        "div#main-detail-body",
+        "div[itemprop=articleBody]"
+    ).joinToString(", ")
+
+    private val SAPO_SELECTOR =
+        "p.detail-sapo, h2.detail-sapo, div.detail-sapo, p.singular-sapo, h2.singular-sapo, div.singular-sapo, p.article-sapo, h2.article-sapo, p.cms-desc, h2.cms-desc, p.description, h2.description, p.sapo, h2.sapo, p.lead, div.sapo, div.article-lead"
+
+    private val AUTHOR_SELECTOR =
+        "p.author_mail, div.author_mail, span.author_mail, .author-name, .detail-author, .cms-author, .byline, .article-author, .author-info, a[rel=author]"
+
+    // Word-boundary regex giống nguyên tắc UNLIKELY_CANDIDATES của Mozilla Readability
+    // (tránh khớp nhầm chuỗi con như lead-, read-, head-, article-header)
+    private val UNLIKELY_CANDIDATES_RE = Regex(
+        """(?i)(?:^|[\s_-])(?:banner|advert|advertisement|ads|adbox|adsense|adzone|sponsor|sponsored|promo|promotion|related|tin-lien-quan|tinlienquan|box-tin|more-news|comment|comments|binh-luan|binhluan|share|social|toolbar|breadcrumb|breadcrumbs|tag-box|taglist|tags|copyright|popup|modal|newsletter|subscribe|subscription|cookie|cookies|menu|navbar|navigation|sidebar|footer|widget|tab-content|recommended|recommend|suggest|suggestion|most-read|xem-nhieu|read-more|also-read|author-box|bottom-detail|box-category|box-related|box-comment)(?:$|[\s_-])"""
     )
-    private val NOISE_COMMENT_REGEX = Regex("(?s)<!--.*?-->")
-    private val NOISE_CLASS_DIV_REGEX = Regex(
-        """(?is)<(div|section|ul|ol)[^>]+(?:class|id)=["'][^"']*(?:banner|advert|ads-|ad-|adbox|sponsor|promo|related|tin-lien-quan|tinlienquan|box-tin|more-news|comment|binh-luan|share|social|toolbar|breadcrumb|tag-box|tags|copyright|popup|modal|newsletter|subscribe|cookie|menu|sidebar|footer|header|navigation|widget|tab-content|recommended|suggest|most-read|xem-nhieu)[^"']*["'][^>]*>(?:(?!</?\1\b).)*?</\1>"""
+
+    private val OK_MAYBE_CANDIDATE_RE = Regex(
+        """(?i)(?:and|article|body|column|content|main|shadow|fck_detail|detail|singular|sapo|lead|cms-body|wysiwyg|entry|post|story)"""
     )
-    private val VN_CONTENT_CONTAINER_PATTERNS = listOf(
-        Regex("""(?is)<article[^>]*class=["'][^"']*(?:fck_detail|detail-content|singular-content|article-content|content-detail)[^"']*["'][^>]*>(.*?)</article>"""),
-        Regex("""(?is)<div[^>]*class=["'][^"']*(?:fck_detail|singular-content|detail-content|detail__content|article__body|article-content|content-detail|maincontent|entry-content|post-content|cms-body|wysiwyg-detail|nd-content|body-content|text-conent)[^"']*["'][^>]*>(.*?)</div>"""),
-        Regex("""(?is)<article[^>]*>(.*?)</article>"""),
-        Regex("""(?is)<main[^>]*>(.*?)</main>""")
-    )
-    private val BLOCK_REGEX = Regex("""(?is)<(p|h2|h3)(?:\s[^>]*)?>(.*?)</\1>""")
-    private val A_REGEX = Regex("(?is)<a[^>]*>.*?</a>")
-    private val TITLE_REGEX = Regex("(?is)<h1[^>]*>(.*?)</h1>|<title[^>]*>(.*?)</title>")
+
     private val TAIL_NOISE_REGEX = Regex(
-        """(?i)^(?:xem thêm|đọc thêm|tin liên quan|bài liên quan|tin cùng chuyên mục|ảnh:|video:|từ khóa:|chia sẻ|theo dõi|đăng ký|bản quyền|mọi ý kiến|gửi bình luận|bình luận|>>|>>>).*"""
+        """(?i)^(?:xem thêm|đọc thêm|tin liên quan|bài liên quan|tin cùng chuyên mục|mời bạn đọc|xem video|ảnh:|ảnh minh họa|video:|từ khóa:|tags?:|chia sẻ|theo dõi|đăng ký|bản quyền|mọi ý kiến|gửi bình luận|bình luận|liên hệ tòa soạn|nguồn:|>>|>>>).*"""
     )
+
+    private val SHORT_AGENCY_NOISE_RE = Regex(
+        """(?i)^(?:pv|ttxvn|ctv|theo\s+[^\n]{2,50}|nguồn\s*:\s*[^\n]{2,60})\.?$"""
+    )
+
+    private val ENDS_WITH_PUNCT_RE = Regex("""[.!?…:]$""")
 
     private val JSON_LD_AUTHOR_OBJ_RE = Regex(
         "(?is)\"author\"\\s*:\\s*(?:\\[\\s*)?\\{\\s*[^{}]*?\"name\"\\s*:\\s*\"([^\"]{2,80})\""
     )
     private val JSON_LD_AUTHOR_STR_RE = Regex(
         "(?is)\"author\"\\s*:\\s*\"([^\"]{2,80})\""
-    )
-    private val META_AUTHOR_RE = Regex(
-        """(?is)<meta[^>]+(?:name=["']author["']|property=["']article:author["'])[^>]+content=["']([^"']{2,80})["']"""
-    )
-    private val META_AUTHOR_REV_RE = Regex(
-        """(?is)<meta[^>]+content=["']([^"']{2,80})["'][^>]+(?:name=["']author["']|property=["']article:author["'])"""
-    )
-    private val HTML_AUTHOR_BLOCK_RE = Regex(
-        """(?is)<(?:p|div|span|a)[^>]+class=["'][^"']*(?:author_mail|author-name|detail-author|cms-author|byline|article-author|author-info)[^"']*["'][^>]*>(.*?)</(?:p|div|span|a)>"""
-    )
-    private val RIGHT_ALIGN_STRONG_RE = Regex(
-        """(?is)<p[^>]+(?:style=["'][^"']*text-align\s*:\s*right[^"']*["']|align=["']right["'])[^>]*>\s*(?:<strong[^>]*>|<b[^>]*>)(.*?)(?:</strong>|</b>)\s*</p>"""
-    )
-    private val SAPO_BLOCK_RE = Regex(
-        """(?is)<(?:p|h2|div)[^>]+class=["'][^"']*(?:detail-sapo|singular-sapo|article-sapo|cms-desc|article-lead|description|sapo|lead)[^"']*["'][^>]*>(.*?)</(?:p|h2|div)>"""
     )
 
     suspend fun fetchAndExtract(url: String, fallbackTitle: String = ""): ExtractedArticle {
@@ -64,12 +91,16 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             DiagLogger.event("news", "Extract HTTP ${res.status} url=$url")
             throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         }
-        val title = extractTitle(res.data).ifBlank { fallbackTitle.trim() }
-        val author = extractAuthor(res.data)
-        val text = extractBody(res.data, title, author)
-        DiagLogger.event("news", "Extracted len=${text.length} author=${author.isNotBlank()} (${res.protocol}) url=$url")
+        val doc = Jsoup.parse(res.data, res.url)
+        val title = extractTitleFromDoc(doc).ifBlank { fallbackTitle.trim() }
+        val author = extractAuthorFromDoc(doc, res.data)
+        val text = extractBodyFromDoc(doc, title, author)
+        DiagLogger.event(
+            "news",
+            "Extracted len=${text.length} author=${author.isNotBlank()} (${res.protocol}) url=$url"
+        )
         return ExtractedArticle(
-            title = title,
+            title = Normalizer.normalize(title, Normalizer.Form.NFC),
             text = Normalizer.normalize(text, Normalizer.Form.NFC),
             url = res.url,
             protocol = res.protocol,
@@ -77,16 +108,23 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         )
     }
 
-    fun extractTitle(html: String): String {
-        val m = TITLE_REGEX.find(html) ?: return ""
-        val raw = m.groupValues[1].ifBlank { m.groupValues[2] }
-        return DocumentReader.stripHtml(raw).lineSequence().firstOrNull()?.trim().orEmpty()
+    fun extractTitle(html: String): String = extractTitleFromDoc(Jsoup.parse(html))
+
+    private fun extractTitleFromDoc(doc: Document): String {
+        val h1 = doc.selectFirst("article h1, main h1, h1.detail-title, h1.title-detail, h1.singular-title, h1")
+            ?.text()?.trim().orEmpty()
+        if (h1.isNotBlank()) return h1.lineSequence().firstOrNull()?.trim().orEmpty()
+        val ogTitle = doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim().orEmpty()
+        if (ogTitle.isNotBlank()) return ogTitle
+        return doc.title().trim().lineSequence().firstOrNull()?.trim().orEmpty()
     }
 
-    /** Bóc tách tên tác giả từ JSON-LD, thẻ meta, khối tác giả chuẩn báo Việt, hoặc dòng tác giả in đậm căn phải. */
-    fun extractAuthor(html: String): String {
+    fun extractAuthor(html: String): String = extractAuthorFromDoc(Jsoup.parse(html), html)
+
+    /** Bóc tách tên tác giả từ JSON-LD, thẻ meta, khối tác giả chuẩn báo Việt, hoặc dòng chữ đậm căn phải. */
+    private fun extractAuthorFromDoc(doc: Document, rawHtml: String): String {
         fun cleanCandidate(raw: String): String {
-            val txt = DocumentReader.stripHtml(raw)
+            val txt = raw
                 .replace(Regex("""\s+"""), " ")
                 .replace(Regex("""^(?:tác giả|bài|thực hiện)\s*:\s*""", RegexOption.IGNORE_CASE), "")
                 .trim()
@@ -98,138 +136,221 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         }
 
         // 1. JSON-LD (chính xác nhất trên VnExpress, Tuổi Trẻ, Thanh Niên, Dân Trí, VietNamNet...)
-        JSON_LD_AUTHOR_OBJ_RE.find(html)?.groupValues?.get(1)?.let {
+        doc.select("script[type=application/ld+json]").forEach { script ->
+            val json = script.data()
+            JSON_LD_AUTHOR_OBJ_RE.find(json)?.groupValues?.get(1)?.let {
+                val c = cleanCandidate(it)
+                if (c.isNotEmpty()) return c
+            }
+            JSON_LD_AUTHOR_STR_RE.find(json)?.groupValues?.get(1)?.let {
+                val c = cleanCandidate(it)
+                if (c.isNotEmpty()) return c
+            }
+        }
+        JSON_LD_AUTHOR_OBJ_RE.find(rawHtml)?.groupValues?.get(1)?.let {
             val c = cleanCandidate(it)
             if (c.isNotEmpty()) return c
         }
-        JSON_LD_AUTHOR_STR_RE.find(html)?.groupValues?.get(1)?.let {
-            val c = cleanCandidate(it)
-            if (c.isNotEmpty()) return c
-        }
+
         // 2. Meta author
-        (META_AUTHOR_RE.find(html)?.groupValues?.get(1) ?: META_AUTHOR_REV_RE.find(html)?.groupValues?.get(1))?.let {
+        doc.selectFirst("meta[name=author], meta[property=article:author]")?.attr("content")?.let {
             val c = cleanCandidate(it)
             if (c.isNotEmpty()) return c
         }
+
         // 3. Khối tác giả HTML
-        for (m in HTML_AUTHOR_BLOCK_RE.findAll(html)) {
-            val c = cleanCandidate(m.groupValues[1])
+        for (el in doc.select(AUTHOR_SELECTOR)) {
+            val c = cleanCandidate(el.text())
             if (c.isNotEmpty()) return c
         }
-        // 4. Dòng chữ đậm căn phải cuối bài (phổ biến ở báo Việt như VnExpress/CafeF)
-        RIGHT_ALIGN_STRONG_RE.findAll(html).lastOrNull()?.let { m ->
-            val c = cleanCandidate(m.groupValues[1])
+
+        // 4. Dòng chữ đậm căn phải cuối bài (phổ biến trên báo Việt như VnExpress/CafeF)
+        val rightAligned = doc.select("p[style*=right] strong, p[style*=right] b, p[align=right] strong, p[align=right] b")
+        rightAligned.lastOrNull()?.text()?.let {
+            val c = cleanCandidate(it)
             if (c.isNotEmpty() && c.length <= 45) return c
         }
         return ""
     }
 
-    /** Bóc đoạn dẫn (sapo) đầu bài nếu nằm ngoài thẻ nội dung chính. */
-    private fun extractSapo(cleanedHtml: String, title: String): String {
-        val m = SAPO_BLOCK_RE.find(cleanedHtml) ?: return ""
-        val txt = DocumentReader.stripHtml(m.groupValues[1]).replace(Regex("""\s+"""), " ").trim()
+    fun extractBody(html: String, title: String = "", author: String = ""): String =
+        extractBodyFromDoc(Jsoup.parse(html), title, author)
+
+    private fun extractBodyFromDoc(doc: Document, title: String, author: String): String {
+        val sapo = extractSapo(doc, title)
+
+        // Xóa thẻ rác trước khi chấm điểm DOM (giống v5.4.18)
+        doc.select(NOISE_TAG_SELECTOR).remove()
+
+        // Xóa các khối rác lồng nhau theo ranh giới từ (an toàn tuyệt đối, không xóa nhầm nội dung chính)
+        pruneNoiseNodes(doc.body())
+
+        // 1. Ưu tiên vùng nội dung chuẩn của báo Việt
+        var bestContainer: Element? = null
+        var bestBlocks: List<String> = emptyList()
+        var bestLen = 0
+        for (el in doc.select(VN_CONTAINER_SELECTOR)) {
+            val blocks = extractCleanBlocks(el, title, minParaLen = 12)
+            val len = blocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestLen = len
+                bestContainer = el
+                bestBlocks = blocks
+            }
+        }
+
+        // 2. Fallback: <article> hoặc <main>
+        if (bestLen < 250) {
+            for (el in doc.select("article, main, [role=main]")) {
+                val blocks = extractCleanBlocks(el, title, minParaLen = 12)
+                val len = blocks.sumOf { it.length }
+                if (len > bestLen) {
+                    bestLen = len
+                    bestContainer = el
+                    bestBlocks = blocks
+                }
+            }
+        }
+
+        // 3. Fallback Readability-style DOM scoring: chấm điểm mọi phần tử cha có nhiều đoạn văn dài, ít liên kết
+        if (bestLen < 250) {
+            val scored = scoreReadabilityContainer(doc.body())
+            if (scored != null) {
+                val blocks = extractCleanBlocks(scored, title, minParaLen = 20)
+                if (blocks.sumOf { it.length } > bestLen) {
+                    bestContainer = scored
+                    bestBlocks = blocks
+                    bestLen = blocks.sumOf { it.length }
+                }
+            }
+        }
+
+        // 4. Fallback cuối cùng: lấy toàn bộ các khối sạch trên body
+        if (bestBlocks.isEmpty()) {
+            bestBlocks = extractCleanBlocks(doc.body(), title, minParaLen = 28)
+        }
+
+        val merged = buildList {
+            if (sapo.isNotBlank() && bestBlocks.none { it.contains(sapo.take(40), ignoreCase = true) }) {
+                add(ensureEndPunctuation(sapo))
+            }
+            addAll(bestBlocks)
+        }
+
+        val normTitle = normalizeForCompare(title)
+        val normAuthor = normalizeForCompare(author)
+
+        val cleaned = merged
+            .dropWhile { normTitle.isNotEmpty() && normalizeForCompare(it) == normTitle }
+            .let { list ->
+                if (normAuthor.isNotEmpty() && list.isNotEmpty() && normalizeForCompare(list.last()) == normAuthor) {
+                    list.dropLast(1)
+                } else {
+                    list
+                }
+            }
+            .distinct()
+
+        return cleaned.joinToString("\n\n").trim()
+    }
+
+    private fun extractSapo(doc: Document, title: String): String {
+        val el = doc.selectFirst(SAPO_SELECTOR) ?: return ""
+        val txt = el.text().replace(Regex("""\s+"""), " ").trim()
         if (txt.length < 20 || txt.length > 500) return ""
-        if (title.isNotBlank() && txt.equals(title, ignoreCase = true)) return ""
+        if (title.isNotBlank() && normalizeForCompare(txt) == normalizeForCompare(title)) return ""
         if (TAIL_NOISE_REGEX.matches(txt)) return ""
         return txt
     }
 
-    private fun linkDensity(fragment: String): Double {
-        val totalText = DocumentReader.stripHtml(fragment).trim()
-        if (totalText.isEmpty()) return 1.0
-        val linkChars = A_REGEX.findAll(fragment).sumOf { DocumentReader.stripHtml(it.value).trim().length }
-        return linkChars.toDouble() / totalText.length.toDouble()
-    }
-
-    private fun extractCleanBlocks(scope: String, title: String, minParaLen: Int): List<String> {
-        return BLOCK_REGEX.findAll(scope)
-            .map { m -> m.groupValues[1].lowercase() to m.groupValues[2] }
-            .filter { (_, raw) -> linkDensity(raw) < 0.45 }
-            .map { (tag, raw) -> tag to DocumentReader.stripHtml(raw).replace(Regex("""\s+"""), " ").trim() }
-            .filter { (tag, p) ->
-                val minLen = if (tag == "h2" || tag == "h3") 6 else minParaLen
-                p.length >= minLen
+    private fun pruneNoiseNodes(root: Element) {
+        val toRemove = ArrayList<Element>()
+        for (el in root.allElements) {
+            if (el === root || el.tagName() == "body" || el.tagName() == "html") continue
+            val role = el.attr("role").lowercase()
+            val ariaHidden = el.attr("aria-hidden").equals("true", ignoreCase = true)
+            if (ariaHidden || role == "navigation" || role == "banner" || role == "contentinfo" || role == "complementary") {
+                toRemove.add(el)
+                continue
             }
-            .filter { (_, p) -> !TAIL_NOISE_REGEX.matches(p) }
-            .filter { (_, p) -> !p.contains("http://", ignoreCase = true) && !p.contains("https://", ignoreCase = true) }
-            .filter { (_, p) -> title.isBlank() || !p.equals(title, ignoreCase = true) }
-            .map { (_, p) -> p }
-            .distinct()
-            .toList()
-    }
-
-    fun extractBody(html: String, title: String = "", author: String = ""): String {
-        var cleaned = NOISE_COMMENT_REGEX.replace(html, "")
-        cleaned = NOISE_BLOCK_REGEX.replace(cleaned, "")
-        // Loại bỏ dần các khối chứa quảng cáo / tin liên quan / mạng xã hội lồng nhau (tối đa 4 lượt)
-        repeat(4) {
-            val next = NOISE_CLASS_DIV_REGEX.replace(cleaned, "")
-            if (next == cleaned) return@repeat
-            cleaned = next
-        }
-
-        val sapo = extractSapo(cleaned, title)
-
-        // Thử vùng div nội dung chuẩn báo Việt bằng bộ đếm thẻ <div> cân bằng (không bị cắt cụt khi có div con)
-        val vnDivOpenRegex = Regex(
-            """(?is)<div[^>]*class=["'][^"']*(?:fck_detail|singular-content|detail-content|detail__content|article__body|article-content|content-detail|maincontent|entry-content|post-content|cms-body|wysiwyg-detail|nd-content|body-content|text-conent)[^"']*["'][^>]*>"""
-        )
-        var bestParas: List<String> = emptyList()
-        for (m in vnDivOpenRegex.findAll(cleaned)) {
-            val cand = extractBalancedDivFrom(cleaned, m.range.last + 1)
-            val paras = extractCleanBlocks(cand, title, minParaLen = 12)
-            if (paras.sumOf { it.length } > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
-                bestParas = paras
+            val matchStr = "${el.className()} ${el.id()}".trim()
+            if (matchStr.isNotEmpty() &&
+                UNLIKELY_CANDIDATES_RE.containsMatchIn(matchStr) &&
+                !OK_MAYBE_CANDIDATE_RE.containsMatchIn(matchStr)
+            ) {
+                toRemove.add(el)
             }
         }
+        for (el in toRemove) {
+            if (el.parent() != null) el.remove()
+        }
+    }
 
-        if (bestParas.sumOf { it.length } < 400) {
-            for (pat in VN_CONTENT_CONTAINER_PATTERNS) {
-                for (m in pat.findAll(cleaned)) {
-                    val cand = m.groupValues[1]
-                    val paras = extractCleanBlocks(cand, title, minParaLen = 12)
-                    if (paras.sumOf { it.length } > bestParas.sumOf { it.length } && paras.isNotEmpty()) {
-                        bestParas = paras
-                    }
+    private fun scoreReadabilityContainer(root: Element): Element? {
+        val scores = HashMap<Element, Double>()
+        for (p in root.select("p, li, pre")) {
+            val txt = p.text().replace(Regex("""\s+"""), " ").trim()
+            if (txt.length < 25) continue
+            if (linkDensity(p) >= 0.45) continue
+            val commas = txt.count { it == ',' || it == ';' }
+            val pts = 1.0 + commas + (txt.length / 100.0).coerceAtMost(3.0)
+            p.parent()?.let { parent ->
+                scores[parent] = (scores[parent] ?: 0.0) + pts
+                parent.parent()?.let { grand ->
+                    scores[grand] = (scores[grand] ?: 0.0) + pts * 0.5
                 }
-                if (bestParas.sumOf { it.length } >= 400) break
             }
         }
-
-        if (bestParas.isEmpty()) {
-            bestParas = extractCleanBlocks(cleaned, title, minParaLen = 28)
-        }
-
-        val merged = buildList {
-            if (sapo.isNotBlank() && bestParas.none { it.contains(sapo.take(40), ignoreCase = true) }) {
-                add(sapo)
+        return scores.entries
+            .map { (el, rawScore) ->
+                val adjusted = rawScore * (1.0 - linkDensity(el).coerceIn(0.0, 0.9))
+                el to adjusted
             }
-            addAll(bestParas)
-        }
-
-        // Bỏ dòng cuối nếu trùng hệt tên tác giả (tránh đọc lặp 2 lần khi TTS đọc "Tác giả: ...")
-        val finalParas = if (author.isNotBlank() && merged.isNotEmpty() && merged.last().equals(author, ignoreCase = true)) {
-            merged.dropLast(1)
-        } else {
-            merged
-        }
-        return finalParas.joinToString("\n\n").trim()
+            .maxByOrNull { it.second }
+            ?.first
     }
 
-    private fun extractBalancedDivFrom(html: String, contentStart: Int): String {
-        var depth = 1
-        var pos = contentStart
-        val tagRe = Regex("""(?i)<(/?)div\b[^>]*>""")
-        while (depth > 0) {
-            val m = tagRe.find(html, pos) ?: return html.substring(contentStart)
-            if (m.groupValues[1] == "/") {
-                depth--
-                if (depth == 0) return html.substring(contentStart, m.range.first)
-            } else {
-                depth++
+    private fun linkDensity(el: Element): Double {
+        val totalLen = el.text().replace(Regex("""\s+"""), " ").trim().length
+        if (totalLen == 0) return 1.0
+        val linkLen = el.select("a").sumOf { it.text().replace(Regex("""\s+"""), " ").trim().length }
+        return linkLen.toDouble() / totalLen.toDouble()
+    }
+
+    private fun extractCleanBlocks(scope: Element, title: String, minParaLen: Int): List<String> {
+        val normTitle = normalizeForCompare(title)
+        val out = ArrayList<String>()
+        for (el in scope.select("h2, h3, p, li")) {
+            // Bỏ thẻ cha nếu chứa phần tử con p/li (giống v5.4.18)
+            if (el.selectFirst("p, li") != null) continue
+            if (linkDensity(el) >= 0.45) continue
+            val rawText = el.text().replace(Regex("""\s+"""), " ").trim()
+            val tag = el.tagName().lowercase()
+            val minLen = when (tag) {
+                "h2", "h3" -> 6
+                "li" -> 10
+                else -> minParaLen
             }
-            pos = m.range.last + 1
+            if (rawText.length < minLen) continue
+            if (TAIL_NOISE_REGEX.matches(rawText)) continue
+            if (SHORT_AGENCY_NOISE_RE.matches(rawText)) continue
+            if (rawText.contains("http://", ignoreCase = true) || rawText.contains("https://", ignoreCase = true)) continue
+            if (normTitle.isNotEmpty() && normalizeForCompare(rawText) == normTitle) continue
+            out.add(ensureEndPunctuation(rawText))
         }
-        return html.substring(contentStart)
+        return out.distinct()
+    }
+
+    private fun ensureEndPunctuation(text: String): String {
+        val t = text.trim()
+        if (t.isEmpty()) return ""
+        return if (ENDS_WITH_PUNCT_RE.containsMatchIn(t)) t else "$t."
+    }
+
+    private fun normalizeForCompare(s: String): String {
+        return s.replace(Regex("""\s+"""), " ")
+            .trim()
+            .trimEnd('.', '!', '?', '…', ':', ';')
+            .lowercase()
     }
 }

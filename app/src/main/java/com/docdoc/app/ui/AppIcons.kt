@@ -250,6 +250,18 @@ object AppIcons {
         }
     }
 
+    val PlayArrow: ImageVector by lazy {
+        fillVector("PlayArrow") {
+            moveTo(8f, 5.5f); lineTo(19f, 12f); lineTo(8f, 18.5f); close()
+        }
+    }
+
+    val StopSquare: ImageVector by lazy {
+        fillVector("StopSquare") {
+            moveTo(6.5f, 6.5f); lineTo(17.5f, 6.5f); lineTo(17.5f, 17.5f); lineTo(6.5f, 17.5f); close()
+        }
+    }
+
     fun forTab(tab: AppScreen, selected: Boolean): ImageVector = when (tab) {
         AppScreen.NEWS -> if (selected) NewsFilled else NewsOutlined
         AppScreen.BOOKS -> if (selected) BooksFilled else BooksOutlined
