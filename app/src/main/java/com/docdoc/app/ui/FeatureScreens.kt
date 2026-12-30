@@ -3256,7 +3256,8 @@ fun TuViScreen(
     val dayAlmanac = remember(safeViewDay, viewMonth, viewYear, viewHourIdx) {
         LunarCalendar.evaluateDay(safeViewDay, viewMonth, viewYear, viewHourIdx.coerceAtLeast(0))
     }
-    val isLateTyNextDay = birthHourIdx == 12
+    var isLateTy by remember { mutableStateOf(false) }
+    val isLateTyNextDay = birthHourIdx == 12 || (birthHourIdx == 0 && isLateTy)
     val effectiveBirthSolar = remember(safeBirthDay, birthMonth, birthYear, isLateTyNextDay) {
         if (!isLateTyNextDay) Triple(safeBirthDay, birthMonth, birthYear)
         else {
@@ -3589,8 +3590,7 @@ fun TuViScreen(
                         btKuaObj?.optString("taiHoa", "")?.takeIf { it.isNotBlank() }?.let { add("Tai họa: $it") }
                     }
                     btMcRoot?.optString("thoKietHung", "")?.takeIf { it.isNotBlank() }?.let {
-                        add("Sự kiết-hung của tám cung:
-$it")
+                        add("Sự kiết-hung của tám cung:\n$it")
                     }
                 }
 
@@ -3645,8 +3645,7 @@ $it")
 
                     // Hạn Tam-Tai (nguyên bản Ngọc Hạp Chánh Tông)
                     tamTaiObj?.optString("fullText", "")?.takeIf { it.isNotBlank() }?.let {
-                        add("Hạn Tam-Tai (trạng thái năm $targetLunarYear ÂL: $tamTaiLabel):
-$it")
+                        add("Hạn Tam-Tai (trạng thái năm $targetLunarYear ÂL: $tamTaiLabel):\n$it")
                     }
 
                     // Kim Lâu (nguyên bản Ngọc Hạp Chánh Tông & Huỳnh Liên)
@@ -3668,15 +3667,13 @@ $it")
                         add("Phép tính Bàn tay Hoang ốc (nguyên văn): $it")
                     }
                     hoangOcObj?.optString("verse", "")?.takeIf { it.isNotBlank() }?.let {
-                        add("Thơ Hoang ốc:
-$it")
+                        add("Thơ Hoang ốc:\n$it")
                     }
                     val bmTitle = hoangOcObj?.optString("bonMuaTitle", "").orEmpty()
                     val bmVerse = hoangOcObj?.optString("bonMuaVerse", "").orEmpty()
                     val bmText = hoangOcObj?.optString("bonMuaText", "").orEmpty()
                     if (bmTitle.isNotBlank() || bmVerse.isNotBlank() || bmText.isNotBlank()) {
-                        add(listOf(bmTitle, bmVerse, bmText).filter { it.isNotBlank() }.joinToString("
-"))
+                        add(listOf(bmTitle, bmVerse, bmText).filter { it.isNotBlank() }.joinToString("\n"))
                     }
 
                     // Năm Vận-niên (nguyên bản Ngọc Hạp Chánh Tông)
@@ -3827,8 +3824,7 @@ $it")
                     }
                     if (duTinhGuide.isNotBlank()) add("Luận ứng dụng ($duTinhStar): $duTinhGuide")
                     btMcCompat?.optString("thoKietHung", "")?.takeIf { it.isNotBlank() }?.let {
-                        add("Sự kiết-hung của tám cung:
-$it")
+                        add("Sự kiết-hung của tám cung:\n$it")
                     }
                     // Bát San Giao Hợp nguyên bản (Sách Số Coi Tuổi Làm Nhà — Huỳnh Liên)
                     val isOppositePair = compatMaleA != compatMaleB
@@ -3841,8 +3837,7 @@ $it")
                         } else {
                             "Bát San Giao Hợp (tham khảo theo cặp cung $nameKuaA × $nameKuaB):"
                         }
-                        add("$bsTitle
-$bsVerse")
+                        add("$bsTitle\n$bsVerse")
                     }
                     val bsSummary = TuViAssets.batSanSummaryPoems(context)
                     if (bsSummary.isNotEmpty()) {
@@ -3891,7 +3886,7 @@ $bsVerse")
                     val grp = ncObj.optString("group", "").takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
                     listOf(
                         "Tra theo Nam Can $namCanName ($namYear ÂL) × Nữ Chi $nuChiName ($nuYear ÂL)$grp",
-                        "Câu phê gốc: "${ncObj.optString("quote", "")}""
+                        "Câu phê gốc: \"${ncObj.optString("quote", "")}\""
                     )
                 } else {
                     listOf(
