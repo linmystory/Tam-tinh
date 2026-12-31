@@ -1,11 +1,11 @@
-# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.3.1)
+# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.3.2)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không phụ thuộc Capacitor).
 
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.3.1` (`versionCode = 142`)
+- **Phiên bản:** `5.3.2` (`versionCode = 143`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
@@ -40,7 +40,7 @@ Kho mã nguồn có 3 workflow tại `.github/workflows/`:
 - `kiem-tra-bao.yml` — kiểm tra định kỳ các nguồn RSS báo chí (`scripts/check_feeds.py`).
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ `tam-tinh-native-v5_3_1.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
+1. Giải nén toàn bộ `tam-tinh-native-v5_3_2.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK & chạy Unit Test (không cần chữ ký)

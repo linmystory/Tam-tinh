@@ -16,7 +16,7 @@ from urllib.parse import urljoin, urlparse
 
 PATH, MAX_AGE_DAYS = "app/src/main/assets/papers.json", 7
 LIVE, FIXES = "trang-thai/papers.json", "trang-thai/fixes.json"
-USER_AGENT = "DocBao-FeedCheck/1.1 (+https://github.com)"
+USER_AGENT = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
 # Các dạng RSS/Atom hợp lệ khi tự dò link thay thế
 FEED_HREF_RE = re.compile(

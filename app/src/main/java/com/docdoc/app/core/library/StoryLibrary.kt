@@ -262,7 +262,7 @@ class StoryLibrary(
             "tf" to StorySource(
                 id = "tf",
                 name = "Truyện Full",
-                bases = listOf("https://truyenfull.live", "https://truyenfull.li", "https://truyenfull.com.co")
+                bases = listOf("https://truyenfull.live", "https://truyenfull.tax", "https://truyenfull.li")
             ),
             "mtc" to StorySource(
                 id = "mtc",
