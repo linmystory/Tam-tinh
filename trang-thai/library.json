@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-31T13:08:40Z",
+ "updatedAt": "2026-12-31T14:30:06Z",
  "tf": {
   "bases": [
    "https://truyenfull.live",
@@ -128,18 +128,21 @@
   "bases": [
    "https://tangthuvien.org"
   ],
-  "alive": [],
+  "alive": [
+   "https://tangthuvien.org"
+  ],
   "categoryCheck": {
-   "ok": false,
-   "reason": "no-alive-base"
+   "ok": true,
+   "finalBase": "https://tangthuvien.org",
+   "status": 200
   },
   "status": [
    {
-    "ok": false,
-    "finalBase": "",
-    "reason": "The read operation timed out",
+    "ok": true,
+    "finalBase": "https://tangthuvien.org",
+    "status": 200,
     "base": "https://tangthuvien.org",
-    "path": "/tim-kiem?keyword=tien"
+    "path": "/truyen?q=tien"
    }
   ]
  },
