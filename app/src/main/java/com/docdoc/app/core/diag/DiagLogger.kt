@@ -283,7 +283,7 @@ object DiagLogger {
      */
     fun recordUiSnapshot(screen: String, ttsState: String, visibleText: String = "") {
         val now = LocalDateTime.now().format(LOG_TS_FMT)
-        val cleanText = sanitize(visibleText.trim().replace(Regex("\s+"), " "))
+        val cleanText = sanitize(visibleText.trim().replace(Regex("\\s+"), " "))
             .take(MAX_UI_TEXT_CHARS)
         val entry = buildString {
             appendLine("[$now] Màn hình: $screen | TTS: $ttsState")
@@ -398,10 +398,8 @@ object DiagLogger {
             val nativeContent = readAll(nativeLogFile(ctx)).ifBlank { "(Chưa ghi nhận lỗi crash, ngoại lệ hoặc cảnh báo StrictMode nào.)\n" }
             val appContent = readAll(appLogFile(ctx)).ifBlank { "(Chưa ghi nhận sự kiện ứng dụng nào.)\n" }
             val uiContent = synchronized(FILE_LOCK) {
-                if (uiHistory.isEmpty()) "(Chưa có bản chụp giao diện nào trong phiên này.)
-"
-                else uiHistory.joinToString("
-")
+                if (uiHistory.isEmpty()) "(Chưa có bản chụp giao diện nào trong phiên này.)\n"
+                else uiHistory.joinToString("\n")
             }
             writeZipEntry(zos, "exit_reasons.txt", exitContent)
             writeZipEntry(zos, "crash_native.txt", nativeContent)

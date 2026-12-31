@@ -4327,7 +4327,7 @@ fun TuViScreen(
                     val grp = ncObj.optString("group", "").takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
                     listOf(
                         "Nam Can $namCanName × Nữ Chi $nuChiName$grp",
-                        "Câu phê gốc: "${ncObj.optString("quote", "")}""
+                        "Câu phê gốc: \"${ncObj.optString("quote", "")}\""
                     )
                 } else {
                     listOf(
