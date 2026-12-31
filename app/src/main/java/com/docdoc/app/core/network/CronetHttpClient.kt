@@ -102,7 +102,8 @@ class CronetHttpClient(context: Context) {
         headers: Map<String, String> = defaultHeadersFor(url),
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
         quicHints: List<String> = emptyList(),
-        enableFallback: Boolean = true
+        enableFallback: Boolean = true,
+        bypassCache: Boolean = false
     ): HttpFetchResult {
         val cleanUrl = url.trim()
         if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
@@ -114,7 +115,7 @@ class CronetHttpClient(context: Context) {
         var lastResult: HttpFetchResult? = null
         var lastError: Throwable? = null
         try {
-            val res = fetchCronetOnly(cleanUrl, headers, cappedTimeout, quicHints)
+            val res = fetchCronetOnly(cleanUrl, headers, cappedTimeout, quicHints, bypassCache)
             if (!enableFallback) return res
             if (!shouldCascadeToNextTier(res)) return res
             if (isNonRetryableClientError(res.status)) return res
@@ -128,7 +129,7 @@ class CronetHttpClient(context: Context) {
 
         // Tầng 2: HttpsURLConnection
         try {
-            val res = fetchWithHttpUrlConnection(cleanUrl, headers, cappedTimeout)
+            val res = fetchWithHttpUrlConnection(cleanUrl, headers, cappedTimeout, bypassCache)
             if (!shouldCascadeToNextTier(res)) return res
             if (isNonRetryableClientError(res.status)) return res
             lastResult = res
@@ -156,7 +157,8 @@ class CronetHttpClient(context: Context) {
         cleanUrl: String,
         headers: Map<String, String>,
         cappedTimeout: Long,
-        quicHints: List<String>
+        quicHints: List<String>,
+        bypassCache: Boolean = false
     ): HttpFetchResult = suspendCancellableCoroutine { cont ->
         val host = try { Uri.parse(cleanUrl).host?.trim()?.lowercase(Locale.ROOT).orEmpty() } catch (_: Throwable) { "" }
         if (host.isEmpty()) {
@@ -291,6 +293,7 @@ class CronetHttpClient(context: Context) {
 
                 val reqBuilder = engine.newUrlRequestBuilder(cleanUrl, callback, executor)
                     .setHttpMethod("GET")
+                if (bypassCache) reqBuilder.disableCache()
                 headers.forEach { (k, v) ->
                     if (k.equals("Connection", ignoreCase = true) ||
                         k.equals("Host", ignoreCase = true) ||
@@ -311,7 +314,8 @@ class CronetHttpClient(context: Context) {
     private suspend fun fetchWithHttpUrlConnection(
         startUrl: String,
         headers: Map<String, String>,
-        timeoutMs: Long
+        timeoutMs: Long,
+        bypassCache: Boolean = false
     ): HttpFetchResult = withContext(Dispatchers.IO) {
         var currentUrl = startUrl
         var redirects = 0
@@ -322,6 +326,7 @@ class CronetHttpClient(context: Context) {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 instanceFollowRedirects = false
+                if (bypassCache) useCaches = false
                 connectTimeout = timeoutMs.toInt()
                 readTimeout = timeoutMs.toInt()
                 headers.forEach { (k, v) ->

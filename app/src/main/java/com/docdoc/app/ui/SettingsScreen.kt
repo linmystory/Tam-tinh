@@ -523,24 +523,10 @@ fun SettingsScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Bộ đọc trên thiết bị (${engines.size})",
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            TextButton(onClick = {
-                                clickSound()
-                                engines = ttsManager.listEngines(logDiagnostics = true)
-                                voices = ttsManager.listVoices(vietnameseFirst = true)
-                                deviceTtsNote = "Đã quét lại: tìm thấy ${engines.size} bộ đọc trên thiết bị."
-                            }) {
-                                Text("Quét lại")
-                            }
-                        }
+                        Text(
+                            "Bộ đọc trên thiết bị",
+                            fontWeight = FontWeight.SemiBold
+                        )
                         if (engines.isEmpty()) {
                             Text(
                                 "Đang khởi tạo hoặc không lấy được danh sách bộ đọc.",
@@ -556,13 +542,13 @@ fun SettingsScreen(
                                     activeMode = "offline"
                                     selectedEnginePkg = pkg
                                     selectedVoiceName = ""
-                                    deviceTtsNote = "Đã chuyển sang bộ đọc trên máy. Đang nạp $pkg..."
+                                    deviceTtsNote = "Đang chuyển bộ đọc..."
                                     ttsManager.switchEngine(pkg)
                                     scope.launch {
                                         delay(700)
                                         voices = ttsManager.listVoices(vietnameseFirst = true)
                                         selectedVoiceName = ttsManager.currentVoiceName
-                                        deviceTtsNote = "Đã chuyển bộ đọc (${voices.size} giọng khả dụng)."
+                                        deviceTtsNote = "Đã chuyển bộ đọc."
                                     }
                                 }
                             )
@@ -582,7 +568,7 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "Giọng nói trong bộ đọc (${voices.size})",
+                            "Giọng nói trong bộ đọc",
                             fontWeight = FontWeight.SemiBold
                         )
                         if (voices.isEmpty()) {
@@ -614,20 +600,13 @@ fun SettingsScreen(
                                 }
                             )
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ClickOutlinedButton(text = "Nghe thử giọng", onClick = {
-                                ttsManager.speak(
-                                    "Xin chào, đây là giọng đọc thử của ứng dụng Tam Tinh.",
-                                    rate = speechRate,
-                                    pitch = speechPitch
-                                )
-                            })
-                            ClickOutlinedButton(text = "Làm mới", onClick = {
-                                engines = ttsManager.listEngines()
-                                voices = ttsManager.listVoices(vietnameseFirst = true)
-                                deviceTtsNote = "Đã làm mới: ${engines.size} bộ đọc, ${voices.size} giọng."
-                            })
-                        }
+                        ClickOutlinedButton(text = "Nghe thử giọng", onClick = {
+                            ttsManager.speak(
+                                "Xin chào, đây là giọng đọc thử của ứng dụng Tam Tinh.",
+                                rate = speechRate,
+                                pitch = speechPitch
+                            )
+                        })
                         if (deviceTtsNote.isNotBlank()) {
                             Text(deviceTtsNote, style = MaterialTheme.typography.bodySmall)
                         }
@@ -744,7 +723,7 @@ fun SettingsScreen(
                                 .firstOrNull { it.id == selectedOnlineVoiceId }?.label
                                 ?: selectedOnlineVoiceId.ifBlank { onlineVoices.first().label }
                             SettingsDropdownButton(
-                                label = "Giọng Online (${onlineVoices.size})",
+                                label = "Giọng Online",
                                 selectedText = activeLabel,
                                 options = onlineVoices.map { it.id to it.label },
                                 onSelect = { id ->

@@ -290,9 +290,9 @@ fun HiepKyAlmanacData.evaluateDungSu(
             val kl = LunarCalendar.checkKimLau(tm) ?: "Không phạm"
             val ho = LunarCalendar.checkHoangOc(tm)
             val tt = if (LunarCalendar.isTamTai(by, day.lunar.year)) "Phạm Tam Tai" else "Không phạm"
-            " · Năm ${day.lunar.year} ÂL (tuổi mụ $tm): Kim Lâu: $kl, Hoang Ốc: $ho, Tam Tai: $tt"
+            " · Năm ${LunarCalendar.canChiYear(day.lunar.year)} (tuổi mụ $tm): Kim Lâu: $kl, Hoang Ốc: $ho, Tam Tai: $tt"
         } else ""
-        "Đối chiếu tuổi gia chủ ($by ÂL): $relation$extra"
+        "Đối chiếu tuổi gia chủ: $relation$extra"
     }
 
     val hyThan = hyThanByCan[LunarCalendar.CAN[day.dayCanIdx]]

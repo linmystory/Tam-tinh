@@ -1,5 +1,6 @@
 package com.docdoc.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +33,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -98,6 +101,8 @@ class MainActivity : ComponentActivity() {
     private var compassInterference by mutableStateOf(false)
     private var compassRunning by mutableStateOf(false)
     private var speakFinishedSeq by mutableIntStateOf(0)
+    private var pendingSharedUrl by mutableStateOf("")
+    private var sharedUrlSeq by mutableIntStateOf(0)
 
     private var speechRate by mutableFloatStateOf(1.0f)
     private var speechPitch by mutableFloatStateOf(1.0f)
@@ -156,6 +161,10 @@ class MainActivity : ComponentActivity() {
         )
         ttsManager.onlineConfigProvider = { onlineConfig.buildConfig() }
         ttsManager.init()
+        val launchedFromShare = handleIncomingIntent(intent)
+        if (launchedFromShare) {
+            startupGreetingSpoken = true
+        }
         if (!startupGreetingSpoken) {
             lifecycleScope.launch {
                 delay(900L)
@@ -199,6 +208,8 @@ class MainActivity : ComponentActivity() {
                     compassInterference = compassInterference,
                     compassRunning = compassRunning,
                     speakFinishedSeq = speakFinishedSeq,
+                    sharedUrl = pendingSharedUrl,
+                    sharedUrlSeq = sharedUrlSeq,
                     speechRate = speechRate,
                     onRateChange = {
                         speechRate = it
@@ -234,6 +245,29 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?): Boolean {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return false
+        val raw = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        if (raw.isBlank()) return false
+        val url = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+            .find(raw)
+            ?.value
+            ?.trimEnd('.', ',', ';', ')', ']', '"', '\'')
+            ?.let { if (it.startsWith("http://", ignoreCase = true)) "https://" + it.substring(7) else it }
+            .orEmpty()
+        if (url.isBlank()) return false
+        pendingSharedUrl = url
+        sharedUrlSeq++
+        DiagEventTracker.event(this, "share", "Received shared URL: $url")
+        return true
     }
 
     override fun onPause() {
@@ -274,6 +308,8 @@ private fun TamTinhNativeApp(
     compassInterference: Boolean,
     compassRunning: Boolean,
     speakFinishedSeq: Int,
+    sharedUrl: String = "",
+    sharedUrlSeq: Int = 0,
     speechRate: Float,
     onRateChange: (Float) -> Unit,
     speechPitch: Float,
@@ -287,7 +323,13 @@ private fun TamTinhNativeApp(
     var lastPrimaryTab by remember { mutableStateOf(AppScreen.NEWS) }
     val primaryTabs = listOf(AppScreen.NEWS, AppScreen.BOOKS, AppScreen.TEXT, AppScreen.WEB)
     var lastContentScreen by remember { mutableStateOf(AppScreen.NEWS) }
+    LaunchedEffect(sharedUrlSeq) {
+        if (sharedUrlSeq > 0 && sharedUrl.isNotBlank()) {
+            currentScreen = AppScreen.WEB
+        }
+    }
     LaunchedEffect(currentScreen) {
+        DiagLogger.logBreadcrumb(currentScreen.title)
         if (currentScreen in primaryTabs) {
             lastPrimaryTab = currentScreen
         }
@@ -306,7 +348,9 @@ private fun TamTinhNativeApp(
     var shareBody by remember { mutableStateOf("") }
     var saveItems by remember { mutableStateOf<List<ChapterSaveItem>>(emptyList()) }
     var topBarSpeechText by remember { mutableStateOf("") }
-    var topBarIsSpeaking by remember { mutableStateOf(false) }
+    val ttsState by ttsManager.playbackState.collectAsState()
+    val isTtsPlaying = ttsState == TtsPlaybackState.PLAYING
+    val isTtsPaused = ttsState == TtsPlaybackState.PAUSED
     var showSaveDialog by remember { mutableStateOf(false) }
     val selectedSaveIdx = remember { mutableStateListOf<Int>() }
     var isExporting by remember { mutableStateOf(false) }
@@ -383,8 +427,12 @@ private fun TamTinhNativeApp(
         }
     }
 
-    LaunchedEffect(speakFinishedSeq) {
-        if (topBarIsSpeaking) topBarIsSpeaking = false
+    LaunchedEffect(currentScreen, ttsState, topBarSpeechText, shareTitle) {
+        val snapText = when (currentScreen) {
+            AppScreen.NEWS -> if (shareTitle.isNotBlank()) "Bài: $shareTitle" else ""
+            else -> topBarSpeechText
+        }
+        DiagLogger.recordUiSnapshot(currentScreen.title, ttsState.name, snapText)
     }
 
     LaunchedEffect(currentScreen) {
@@ -396,13 +444,12 @@ private fun TamTinhNativeApp(
             saveItems = emptyList()
             showSaveDialog = false
         }
-        val listenAllowed = currentScreen == AppScreen.COMPASS ||
+        val listenAllowed =
             currentScreen == AppScreen.ICHING ||
             currentScreen == AppScreen.TUVI ||
             currentScreen == AppScreen.RITUALS
-        if (topBarIsSpeaking) {
+        if (isTtsPlaying) {
             ttsManager.stop()
-            topBarIsSpeaking = false
         }
         if (!listenAllowed) {
             topBarSpeechText = ""
@@ -434,7 +481,7 @@ private fun TamTinhNativeApp(
                         currentScreen == AppScreen.BOOKS ||
                         currentScreen == AppScreen.TEXT ||
                         currentScreen == AppScreen.WEB
-                    val listenAllowed = currentScreen == AppScreen.COMPASS ||
+                    val listenAllowed =
                         currentScreen == AppScreen.ICHING ||
                         currentScreen == AppScreen.TUVI ||
                         currentScreen == AppScreen.RITUALS
@@ -463,28 +510,64 @@ private fun TamTinhNativeApp(
                         ) {
                             Text(if (isExporting) "Đang lưu..." else "Lưu âm thanh")
                         }
-                    } else if (listenAllowed) {
+                    } else if (currentScreen == AppScreen.COMPASS) {
                         TextButton(
                             onClick = {
                                 clickSound()
-                                if (topBarIsSpeaking) {
-                                    ttsManager.stop()
-                                    topBarIsSpeaking = false
-                                } else {
-                                    val textToRead = topBarSpeechText.trim()
-                                    if (textToRead.isNotEmpty()) {
-                                        topBarIsSpeaking = true
-                                        ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
-                                    } else {
-                                        Toast.makeText(context, "Chưa có nội dung để nghe. Hãy tra cứu hoặc gieo quẻ trước.", Toast.LENGTH_SHORT).show()
+                                onToggleCompass()
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = if (compassRunning) "Tạm dừng la bàn" else "Bật lại la bàn"
+                                stateDescription = if (compassRunning) "Đang bật" else "Đang tắt"
+                            }
+                        ) {
+                            Text(if (compassRunning) "Tắt" else "Bật")
+                        }
+                    } else if (listenAllowed) {
+                        val topLabel = when (ttsState) {
+                            TtsPlaybackState.PLAYING -> "Tạm dừng"
+                            TtsPlaybackState.PAUSED -> "Phát"
+                            TtsPlaybackState.IDLE -> "Nghe"
+                        }
+                        val topDesc = when (ttsState) {
+                            TtsPlaybackState.PLAYING -> "Tạm dừng đọc"
+                            TtsPlaybackState.PAUSED -> "Phát tiếp từ chỗ tạm dừng"
+                            TtsPlaybackState.IDLE -> "Nghe toàn bộ nội dung"
+                        }
+                        val topStateDesc = when (ttsState) {
+                            TtsPlaybackState.PLAYING -> "Đang phát"
+                            TtsPlaybackState.PAUSED -> "Đang tạm dừng"
+                            TtsPlaybackState.IDLE -> "Chưa phát"
+                        }
+                        TextButton(
+                            onClick = {
+                                clickSound()
+                                when (ttsState) {
+                                    TtsPlaybackState.PLAYING -> ttsManager.stop()
+                                    TtsPlaybackState.PAUSED -> {
+                                        if (!ttsManager.resumeOrReplayLast()) {
+                                            val textToRead = topBarSpeechText.trim()
+                                            if (textToRead.isNotEmpty()) {
+                                                ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
+                                            }
+                                        }
+                                    }
+                                    TtsPlaybackState.IDLE -> {
+                                        val textToRead = topBarSpeechText.trim()
+                                        if (textToRead.isNotEmpty()) {
+                                            ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
+                                        } else {
+                                            Toast.makeText(context, "Chưa có nội dung để nghe. Hãy tra cứu hoặc gieo quẻ trước.", Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                             },
                             modifier = Modifier.semantics {
-                                contentDescription = if (topBarIsSpeaking) "Dừng đọc" else "Nghe toàn bộ nội dung"
+                                contentDescription = topDesc
+                                stateDescription = topStateDesc
                             }
                         ) {
-                            Text(if (topBarIsSpeaking) "Dừng" else "Nghe")
+                            Text(topLabel)
                         }
                     }
                     Box {
@@ -576,19 +659,38 @@ private fun TamTinhNativeApp(
                                 Text("‹ Trước")
                             }
                             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                            val transportLabel = if (isTtsPlaying) "Tạm dừng" else "Phát"
+                            val transportDesc = when {
+                                isTtsPlaying -> "Tạm dừng đọc"
+                                isTtsPaused -> "Phát tiếp từ chỗ tạm dừng"
+                                else -> "Phát lại bài"
+                            }
+                            val transportStateDesc = when (ttsState) {
+                                TtsPlaybackState.PLAYING -> "Đang phát"
+                                TtsPlaybackState.PAUSED -> "Đang tạm dừng"
+                                TtsPlaybackState.IDLE -> "Chưa phát"
+                            }
                             androidx.compose.material3.ElevatedButton(
                                 onClick = {
                                     clickSound()
-                                    ttsManager.stop()
+                                    if (isTtsPlaying) {
+                                        ttsManager.stop()
+                                    } else {
+                                        ttsManager.resumeOrReplayLast()
+                                    }
+                                },
+                                modifier = Modifier.semantics {
+                                    contentDescription = transportDesc
+                                    stateDescription = transportStateDesc
                                 }
                             ) {
                                 Icon(
-                                    imageVector = AppIcons.StopSquare,
+                                    imageVector = if (isTtsPlaying) AppIcons.PauseBars else AppIcons.PlayArrow,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.size(6.dp))
-                                Text("Dừng đọc")
+                                Text(transportLabel)
                             }
                             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
                             androidx.compose.material3.OutlinedButton(
@@ -647,6 +749,8 @@ private fun TamTinhNativeApp(
                 AppScreen.WEB -> WebScreen(
                     articleExtractor, ttsManager, speechRate, speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
+                    sharedUrl = sharedUrl,
+                    sharedUrlSeq = sharedUrlSeq,
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.COMPASS -> CompassScreen(

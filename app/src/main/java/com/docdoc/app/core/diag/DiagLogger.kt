@@ -66,6 +66,9 @@ object DiagLogger {
     private const val KEY_LAST_EXIT_TS = "last_exit_timestamp"
 
     private val FILE_LOCK = Any()
+    private val LOG_EXECUTOR = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "DiagLogger-IO").apply { isDaemon = true }
+    }
     private val LOG_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
     private val ZIP_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US)
     private val INFO_TS_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z", Locale.US)
@@ -82,6 +85,13 @@ object DiagLogger {
 
     @Volatile
     private var cachedAppCtx: Context? = null
+
+    @Volatile
+    private var lastUiSnapshot: String = ""
+
+    private val uiHistory = java.util.ArrayDeque<String>()
+    private const val MAX_UI_HISTORY = 25
+    private const val MAX_UI_TEXT_CHARS = 1800
 
     private val SECRET_REGEX = Regex(
         "(?i)(key|api[_-]?key|x-goog-api-key|ocp-apim-subscription-key|authorization|bearer)\\s*[:=]\\s*[^\\s,&\"']+"
@@ -267,6 +277,29 @@ object DiagLogger {
         logApp(cachedAppCtx, "[nav] -> $screen$extra")
     }
 
+    /**
+     * Ghi nhận bản chụp giao diện (màn hình, trạng thái phát và nội dung chữ đang hiển thị)
+     * trong bộ nhớ đệm vòng (tối đa 25 mục) để đính kèm vào ui_snapshot.txt khi xuất nhật ký.
+     */
+    fun recordUiSnapshot(screen: String, ttsState: String, visibleText: String = "") {
+        val now = LocalDateTime.now().format(LOG_TS_FMT)
+        val cleanText = sanitize(visibleText.trim().replace(Regex("\s+"), " "))
+            .take(MAX_UI_TEXT_CHARS)
+        val entry = buildString {
+            appendLine("[$now] Màn hình: $screen | TTS: $ttsState")
+            if (cleanText.isNotBlank()) {
+                appendLine("Nội dung: $cleanText")
+            }
+        }
+        synchronized(FILE_LOCK) {
+            lastUiSnapshot = entry
+            uiHistory.addLast(entry)
+            while (uiHistory.size > MAX_UI_HISTORY) {
+                uiHistory.removeFirst()
+            }
+        }
+    }
+
     fun logCaught(area: String, err: Throwable, detail: String = "") {
         val prefix = if (detail.isNotBlank()) "$detail | " else ""
         val topFrames = err.stackTrace
@@ -284,7 +317,10 @@ object DiagLogger {
         val target = ctx?.applicationContext?.also { cachedAppCtx = it } ?: cachedAppCtx ?: return
         try {
             val now = LocalDateTime.now().format(LOG_TS_FMT)
-            appendToFile(nativeLogFile(target), "[$now] [$tag] ${sanitize(message)}\n")
+            val line = "[$now] [$tag] ${sanitize(message)}\n"
+            LOG_EXECUTOR.execute {
+                try { appendToFile(nativeLogFile(target), line) } catch (_: Throwable) {}
+            }
         } catch (_: Throwable) {
         }
     }
@@ -293,7 +329,10 @@ object DiagLogger {
         val target = ctx?.applicationContext?.also { cachedAppCtx = it } ?: cachedAppCtx ?: return
         if (message.isEmpty()) return
         val now = LocalDateTime.now().format(LOG_TS_FMT)
-        appendToFile(appLogFile(target), "[$now] ${sanitize(message)}\n")
+        val line = "[$now] ${sanitize(message)}\n"
+        LOG_EXECUTOR.execute {
+            try { appendToFile(appLogFile(target), line) } catch (_: Throwable) {}
+        }
     }
 
     fun getSummary(ctx: Context): DiagSummary {
@@ -346,6 +385,8 @@ object DiagLogger {
             try { nativeLogFile(ctx).delete() } catch (_: Throwable) {}
             try { appLogFile(ctx).delete() } catch (_: Throwable) {}
             try { exitLogFile(ctx).delete() } catch (_: Throwable) {}
+            lastUiSnapshot = ""
+            uiHistory.clear()
         }
     }
 
@@ -356,9 +397,16 @@ object DiagLogger {
             val exitContent = readAll(exitLogFile(ctx)).ifBlank { "(Chưa ghi nhận sự kiện thoát bất thường / ANR / OOM từ hệ điều hành.)\n" }
             val nativeContent = readAll(nativeLogFile(ctx)).ifBlank { "(Chưa ghi nhận lỗi crash, ngoại lệ hoặc cảnh báo StrictMode nào.)\n" }
             val appContent = readAll(appLogFile(ctx)).ifBlank { "(Chưa ghi nhận sự kiện ứng dụng nào.)\n" }
+            val uiContent = synchronized(FILE_LOCK) {
+                if (uiHistory.isEmpty()) "(Chưa có bản chụp giao diện nào trong phiên này.)
+"
+                else uiHistory.joinToString("
+")
+            }
             writeZipEntry(zos, "exit_reasons.txt", exitContent)
             writeZipEntry(zos, "crash_native.txt", nativeContent)
             writeZipEntry(zos, "app_events.txt", appContent)
+            writeZipEntry(zos, "ui_snapshot.txt", uiContent)
         }
         return baos.toByteArray()
     }
@@ -381,7 +429,7 @@ object DiagLogger {
         val now = ZonedDateTime.now().format(INFO_TS_FMT)
         val pkgInfo = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0) } catch (_: Throwable) { null }
         val verCode = pkgInfo?.longVersionCode ?: -1L
-        sb.appendLine("Tam Tinh Native — Báo cáo chẩn đoán (Giai đoạn 2)")
+        sb.appendLine("Tam Tinh Native — Báo cáo chẩn đoán")
         sb.appendLine("Thời điểm xuất: $now")
         sb.appendLine("App versionName: ${pkgInfo?.versionName ?: "unknown"} (versionCode=$verCode)")
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")

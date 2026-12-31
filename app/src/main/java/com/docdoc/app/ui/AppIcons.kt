@@ -256,6 +256,13 @@ object AppIcons {
         }
     }
 
+    val PauseBars: ImageVector by lazy {
+        fillVector("PauseBars") {
+            moveTo(6.5f, 5.5f); lineTo(10.5f, 5.5f); lineTo(10.5f, 18.5f); lineTo(6.5f, 18.5f); close()
+            moveTo(13.5f, 5.5f); lineTo(17.5f, 5.5f); lineTo(17.5f, 18.5f); lineTo(13.5f, 18.5f); close()
+        }
+    }
+
     val StopSquare: ImageVector by lazy {
         fillVector("StopSquare") {
             moveTo(6.5f, 6.5f); lineTo(17.5f, 6.5f); lineTo(17.5f, 17.5f); lineTo(6.5f, 17.5f); close()

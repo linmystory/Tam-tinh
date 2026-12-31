@@ -61,7 +61,7 @@ class NewsCatalog(
     suspend fun refreshFromRemote(remoteJsonUrl: String): Boolean = withContext(Dispatchers.IO) {
         if (!remoteJsonUrl.startsWith("https://", ignoreCase = true)) return@withContext false
         val res = try {
-            http.fetch(remoteJsonUrl)
+            http.fetch(remoteJsonUrl, bypassCache = true)
         } catch (t: Throwable) {
             DiagEventTracker.error(appCtx, "papers_sync", t)
             return@withContext false
@@ -104,25 +104,29 @@ class NewsCatalog(
                     .thenBy { it.index }
             )
             .map { it.value }
+            .take(MAX_MERGED_ITEMS)
     }
 
     private suspend fun fetchSingleFeed(name: String, url: String): List<NewsItem> {
         val rssHeaders = mapOf(
             "Accept" to "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-            "Cache-Control" to "no-cache, no-store, max-age=0",
+            "Cache-Control" to "no-cache, no-store, must-revalidate, max-age=0",
             "Pragma" to "no-cache",
+            "Expires" to "0",
             "User-Agent" to "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         )
         var body = ""
         var status = 0
         try {
-            val res = http.fetch(url, headers = rssHeaders, timeoutMs = 12_000L)
+            val res = http.fetch(url, headers = rssHeaders, timeoutMs = 12_000L, bypassCache = true)
             status = res.status
             body = res.data
             if (status == 200 && body.isNotBlank()) {
                 val parsed = parseRss(body, name, url)
                 if (parsed.isNotEmpty()) {
-                    DiagEventTracker.event(appCtx, "news", "$name HTTP 200 (${parsed.size} items, ${res.protocol})")
+                    val newestMs = parsed.maxOfOrNull { parsePubDateEpochMs(it.pubDate) } ?: 0L
+                    val ageMin = if (newestMs > 0L) ((System.currentTimeMillis() - newestMs) / 60_000L).coerceAtLeast(0L) else -1L
+                    DiagEventTracker.event(appCtx, "news", "$name HTTP 200 (${parsed.size} items, age=${ageMin}m, ${res.protocol})")
                     return parsed
                 }
             }
@@ -215,7 +219,7 @@ class NewsCatalog(
                             val cleanTitle = rawCleanTitle.ifEmpty { cleanDesc.take(240) }
                             val finalSummary = if (rawCleanTitle.isEmpty()) "" else cleanDesc.take(320)
                             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
-                                if (out.size >= 80) break
+                                if (out.size >= MAX_PARSE_ITEMS_PER_FEED) break
                                 out.add(
                                     NewsItem(
                                         title = cleanTitle,
@@ -290,7 +294,7 @@ class NewsCatalog(
                         source = sourceName
                     )
                 )
-                if (out.size >= 80) break
+                if (out.size >= MAX_PARSE_ITEMS_PER_FEED) break
             }
         }
         return out
@@ -384,6 +388,9 @@ class NewsCatalog(
         }
         s = s.replace(Regex("\\s([+-]\\d{2})$")) { m -> " ${m.groupValues[1]}00" }
         s = s.replace(Regex("\\s([+-]\\d{2}):(\\d{2})$")) { m -> " ${m.groupValues[1]}${m.groupValues[2]}" }
+        s = s.replace(Regex("([+-]\\d{2}):(\\d{2})$")) { m -> "${m.groupValues[1]}${m.groupValues[2]}" }
+        s = s.replace(Regex("Z$", RegexOption.IGNORE_CASE), "+0000")
+        s = s.replace(Regex("\\s+(?:UTC|GMT)$", RegexOption.IGNORE_CASE), " +0000")
 
         val patterns = listOf(
             "EEE, dd MMM yyyy HH:mm:ss Z",
@@ -423,6 +430,8 @@ class NewsCatalog(
 
     companion object {
         private const val KEY_PAPERS_JSON = "cached_papers_json"
+        private const val MAX_PARSE_ITEMS_PER_FEED = 300
+        private const val MAX_MERGED_ITEMS = 150
         val CATEGORY_NAMES = listOf(
             "Trang chủ", "Thời sự", "Thế giới", "Kinh tế", "Pháp luật",
             "Giáo dục", "Sức khỏe", "Tình yêu, Hôn nhân & Gia đình",

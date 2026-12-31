@@ -1,37 +1,46 @@
-# Tam Tinh Native — Hướng dẫn cài đặt & Tài liệu kỹ thuật (v5.2.51)
+# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.3.0)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không phụ thuộc Capacitor).
 
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.2.51` (`versionCode = 92`)
+- **Phiên bản:** `5.3.0` (`versionCode = 141`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
-- **Tổng số tệp trong gói:** **`104` tệp** (`48` `.kt`, `15` `.png`, `11` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
+- **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
 
-## 1. Cấu hình công cụ & thư viện
+> **Lưu ý quy chuẩn hiển thị trong ứng dụng:** Dù tài liệu `README.md` này ghi rõ tên sách, tác giả, số trang và phần trích dẫn để tiện bảo trì/tra cứu mã nguồn, **giao diện người dùng bên trong ứng dụng** tuyệt đối tuân thủ: không hiển thị số trang/tập/chương hay ghi chú biên tập nội bộ (`tr.`, `PDF`, `OCR`), mỗi thẻ/mục chỉ đặt dòng `Nguồn:` **một lần ở cuối cùng**, và các thẻ tra cứu lịch pháp/tuổi/Tử Vi/La Bàn **chỉ dùng năm Can Chi**.
+
+## 1. Cấu hình công cụ, SDK & Toàn bộ thư viện
 
 - **Gradle:** `9.9.4` (đọc động từ `gradle/wrapper/gradle-wrapper.properties`)
 - **Android Gradle Plugin (AGP):** `9.5.3`
 - **Kotlin Compose Plugin:** `2.5.0`
 - **Java:** `17` (`sourceCompatibility` & `targetCompatibility = JavaVersion.VERSION_17`)
 - **SDK:** `compileSdk = 37` (`minorApiLevel = 2`), `targetSdk = 37`, `minSdk = 35`
-- **Thư viện chính:**
+- **Build Release:** `isMinifyEnabled = true`, `isShrinkResources = true` (kèm `proguard-rules.pro`)
+- **Toàn bộ thư viện (`app/build.gradle.kts`):**
   - `androidx.core:core-ktx:1.20.0`
   - `androidx.activity:activity-compose:1.13.1`
-  - `androidx.lifecycle:lifecycle-runtime-ktx:2.11.1`
+  - `androidx.lifecycle:lifecycle-runtime-ktx:2.11.1` *(Lưu ý: **không** khai báo `lifecycle-runtime-compose`, vì vậy toàn bộ code Compose dùng `collectAsState()` từ `androidx.compose.runtime`)*
   - `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0`
   - `androidx.compose:compose-bom:2026.12.00` (`ui`, `ui-tooling-preview`, `material3`)
-  - `com.google.android.gms:play-services-cronet:18.1.1` + `org.chromium.net:cronet-api:143.7445.0`
-  - `com.google.android.gms:play-services-mlkit-text-recognition:19.0.2`
+  - `com.google.android.gms:play-services-cronet:18.1.1` + `org.chromium.net:cronet-api:143.7445.0` (lõi mạng HTTP/2 & HTTP/3 QUIC, tránh trùng namespace `org.chromium.net` trên AGP 9)
+  - `com.google.android.gms:play-services-mlkit-text-recognition:19.0.2` (nhận diện chữ OCR cho PDF scan)
+  - `com.github.albfernandez:juniversalchardet:2.5.0` (nhận diện bảng mã ngoại ngữ cho tệp `.txt`, tách biệt với bộ giải mã VNI/TCVN3/VISCII tiếng Việt)
+  - `org.jsoup:jsoup:1.24.1` (phân tích HTML5 DOM để bóc tách nội dung báo/web chuẩn xác)
+  - `junit:junit:4.13.2` (kiểm thử đơn vị `testImplementation`)
 
 ## 2. Hướng dẫn Build APK/AAB bằng GitHub Actions (khuyên dùng)
 
-Quy trình tự động nằm tại `.github/workflows/build.yml`, tự động chạy khi `push` lên nhánh `main` hoặc chạy thủ công qua `workflow_dispatch`.
+Kho mã nguồn có 3 workflow tại `.github/workflows/`:
+- `build.yml` — tự động build Debug APK, chạy toàn bộ Unit Test, và build Release APK/AAB đã ký (khi đủ Secrets).
+- `giai-nen-zip.yml` — hỗ trợ giải nén gói mã nguồn `.zip` trên GitHub.
+- `kiem-tra-bao.yml` — kiểm tra định kỳ các nguồn RSS báo chí (`scripts/check_feeds.py`).
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ tệp `tam-tinh-native-v5_2_51.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`).
+1. Giải nén toàn bộ `tam-tinh-native-v5_3_0.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK & chạy Unit Test (không cần chữ ký)
@@ -39,18 +48,18 @@ Quy trình tự động nằm tại `.github/workflows/build.yml`, tự động 
 2. Workflow tự động:
    - Cài **Java 17 (Temurin)**.
    - Đọc động phiên bản Gradle (`9.9.4`) từ `gradle/wrapper/gradle-wrapper.properties`.
-   - Chạy biên dịch `gradle :app:assembleDebug --no-daemon --stacktrace`.
-   - Chạy toàn bộ **`19` unit test** bằng lệnh `gradle :app:testDebugUnitTest --no-daemon --stacktrace`.
+   - Chạy `gradle :app:assembleDebug --no-daemon --stacktrace`.
+   - Chạy **`19` unit test** bằng `gradle :app:testDebugUnitTest --no-daemon --stacktrace`.
 3. Tải tệp cài đặt tại mục **Artifacts** → **`tam-tinh-native-debug`**.
 
 ### Bước 3: Build Release APK & AAB đã ký (tùy chọn)
 Vào **Settings → Secrets and variables → Actions** và tạo đủ **4 Secrets**:
-- `KEYSTORE_BASE64` (nội dung tệp `.keystore`/`.jks` mã hóa Base64)
+- `KEYSTORE_BASE64` (nội dung tệp `.keystore` / `.jks` mã hóa Base64)
 - `KEYSTORE_PASSWORD`
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-Khi đủ 4 Secrets, workflow tự động chạy `gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace`, xuất artifact **`tam-tinh-native-release`** (gồm cả `.apk` và `.aab`) và xóa sạch keystore tạm sau khi build.
+Khi đủ 4 Secrets, workflow tự động chạy `gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace`, xuất artifact **`tam-tinh-native-release`** (gồm `.apk` và `.aab`) và xóa sạch keystore tạm sau khi build.
 
 ### Bước 4: Cài đặt lên điện thoại Android
 1. Tải tệp `.apk` về máy và giải nén (nếu tải dạng `.zip` từ GitHub Artifacts).
@@ -67,57 +76,98 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
 Đầu ra APK Debug nằm tại: `app/build/outputs/apk/debug/`.
 
-## 4. Quyền ứng dụng & cấu trúc giao diện
+## 4. Quyền ứng dụng, kiến trúc mã nguồn & công nghệ
 
-- **`app/src/main/AndroidManifest.xml`:**
-  - Quyền: `INTERNET`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`.
-  - `<queries>` chuẩn `TextToSpeech.Engine`: `TTS_SERVICE`, `CHECK_TTS_DATA`, `INSTALL_TTS_DATA`, `GET_SAMPLE_TEXT` (không dùng `QUERY_ALL_PACKAGES`).
-  - `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`.
-- **4 tab chính ở thanh điều hướng đáy:** **Báo**, **Sách**, **Văn bản**, **Web** (hỗ trợ **Lưu âm thanh** trên thanh tiêu đề).
+### 4.1. `app/src/main/AndroidManifest.xml`
+- **Quyền:** `INTERNET`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`.
+- **Truy vấn TTS (`<queries>`):** `TTS_SERVICE`, `CHECK_TTS_DATA`, `INSTALL_TTS_DATA`, `GET_SAMPLE_TEXT` (không dùng `QUERY_ALL_PACKAGES`).
+- **Bảo mật:** `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`.
+- **Activity chính (`.MainActivity`):** `launchMode="singleTask"`, nhận intent chia sẻ văn bản/URL (`ACTION_SEND`, `text/plain`) từ trình duyệt để tự động mở tab **Web**, trích xuất URL sạch và đọc luôn (tắt lời chào khởi động).
+- **Dịch vụ nền (`.TtsKeepAliveService`):** `foregroundServiceType="mediaPlayback"`, `exported="false"` (giữ tiến trình không bị hệ thống đóng băng khi khóa màn hình hoặc chạy nền).
+
+### 4.2. Sơ đồ mô-đun Kotlin (`43` tệp chính trong `app/src/main/java/com/docdoc/app/`)
+- **Giao diện (`ui/` + `MainActivity.kt`):**
+  - `MainActivity.kt` — điều phối màn hình, thanh trên/dưới, nhận `ACTION_SEND`, tích hợp `DiagLogger.logBreadcrumb` & `DiagLogger.recordUiSnapshot`.
+  - `FeatureScreens.kt` — các màn hình Báo, Sách, Văn bản, Web, Văn khấn, Tử Vi & Xem tuổi (4 tab: Ngày tốt, Xem tuổi, Hợp tuổi, Lá số), Kinh Dịch, La Bàn & Phong thủy.
+  - `SettingsScreen.kt` — Công cụ TTS (Offline thiết bị / Online Google Cloud & Azure), không hiện số đếm bộ đọc/giọng đọc, không có nút Quét lại/Làm mới dư thừa; giữ màn hình sáng; sách đã nghe; Giới thiệu (`Phát triển bởi: LinMy`).
+  - `AlmanacSheets.kt`, `SelectorBottomSheet.kt`, `AppIcons.kt`, `AppUiComponents.kt` — thành phần UI Material 3, biểu tượng vector (gồm `AppIcons.PauseBars`), hộp thoại chọn ngày/giờ/công việc và hỗ trợ TalkBack (`contentDescription` + `stateDescription`).
+- **Âm thanh & TTS (`core/tts/`, `core/audio/`):**
+  - `TtsEngineManager.kt` — quản lý trạng thái phát thống nhất **`TtsPlaybackState`** (`IDLE`, `PLAYING`, `PAUSED`) qua `StateFlow<TtsPlaybackState>` làm nguồn sự thật duy nhất cho nút `Phát ↔ Tạm dừng` trên toàn bộ ứng dụng.
+  - `TtsKeepAliveService.kt` (`package com.docdoc.app`) — giữ sống dịch vụ phát âm thanh nền.
+  - `OnlineTts.kt`, `OnlineTtsConfig.kt` — hỗ trợ giọng đọc Online Google Cloud & Azure (`vi-VN`, `en-US`, `en-GB`), tự động dự phòng về Offline khi mất mạng/lỗi.
+  - `VietnameseDateTimeSpeech.kt` — chuẩn hóa cách đọc ngày/giờ/tháng/năm tiếng Việt theo múi giờ **`GMT+07:00`**.
+  - `AudioExporter.kt`, `SynthSfx.kt` — xuất file âm thanh và phát hiệu ứng âm thanh tổng hợp.
+- **Mạng, Báo chí & Trích xuất Web (`core/network/`, `core/news/`):**
+  - `CronetHttpClient.kt` + `WebViewFetcher.kt` — tải nội dung qua Cronet HTTP/2–3 (hỗ trợ `bypassCache = true` gọi `UrlRequest.Builder.disableCache()` & `useCaches = false` cho RSS/cập nhật báo để không dính cache đĩa 10 MB), tự động chuyển sang tầng dự phòng `WebViewFetcher` (Layer 3) khi gặp Cloudflare/JS challenge.
+  - `ArticleExtractor.kt` — dùng `Jsoup` + JSON-LD `articleBody` (chỉ ưu tiên khi dài hơn `domBody * 1.4` và `domBody + 200`), giữ lại đoạn văn bản có URL nội tuyến (chỉ xóa phần URL), bóc tách tiêu đề/tác giả/thân bài.
+  - `NewsCatalog.kt` — đọc `papers.json` (`22` đầu báo, `111` URL RSS HTTPS duy nhất, `16` chuyên mục).
+- **Tài liệu, OCR & Thư viện sách (`core/docs/`, `core/ocr/`, `core/library/`):**
+  - `DocumentReader.kt`, `LocalBookCache.kt` — đọc PDF, DOCX, TXT, ePub, HTML (giới hạn `TextScreen` nâng lên **`200.000` ký tự**), chia phần tự động với tài liệu dài.
+  - `VietnameseEncodingDecoder.kt` — giải mã bảng mã tiếng Việt cổ VNI / TCVN3 / VISCII kết hợp `juniversalchardet` cho ngoại ngữ.
+  - `OcrCoordinator.kt`, `PdfOcr.kt` — OCR PDF bằng ML Kit (kiểm tra dung lượng tối đa 60 MB, chữ ký `%PDF-`, phát hiện PDF đặt mật khẩu).
+  - `StoryLibrary.kt`, `BookCategories.kt`, `WikisourceClient.kt`, `GutenbergClient.kt`, `ForeignBooksClient.kt`, `ListenedBooksStore.kt` — kho sách/truyện và lịch sử nghe.
+- **Chẩn đoán & Nhật ký (`core/diag/`):**
+  - `DiagLogger.kt`, `DiagEventTracker.kt` — ghi nhật ký bất đồng bộ, ẩn dữ liệu nhạy cảm, xuất file `.zip` gồm **5 tệp**:
+    1. `device_info.txt` — thông tin máy, Android, RAM, cảm biến.
+    2. `exit_reasons.txt` — lý do thoát tiến trình từ hệ điều hành (ANR, Native Crash, OOM, LMK, Freezer).
+    3. `crash_native.txt` — crash JVM, ngoại lệ đã bắt, cảnh báo StrictMode.
+    4. `app_events.txt` — sự kiện ứng dụng, mốc chuyển màn hình `[nav]`, cảnh báo `onTrimMemory`.
+    5. `ui_snapshot.txt` — vòng đệm **25 ảnh chụp giao diện gần nhất** (tên màn hình, trạng thái TTS và tối đa 1.800 ký tự văn bản thực tế đang hiển thị).
+- **Lưu trữ (`core/storage/`):** `AppStore.kt`, `SecureStore.kt`.
+- **Lịch pháp, Tử Vi, Kinh Dịch & La Bàn (`core/tuvi/`, `core/iching/`, `core/compass/`):**
+  - `LunarCalendar.kt` — thuật toán Âm lịch Việt Nam (**Hồ Ngọc Đức**, UTC+7), chuẩn chính tả `Tỵ` / `Càn`.
+  - `HiepKyAssets.kt`, `RitualCatalog.kt`, `TuViAssets.kt`, `IChingAssets.kt`, `IChingEngine.kt`, `CompassAssets.kt`, `CompassDirections.kt`, `CompassEngine.kt`, `FlyingStarEngine.kt`.
+
+## 5. Cấu trúc chức năng & màn hình chính
+
+- **4 tab chính ở thanh điều hướng đáy:** **Báo**, **Sách**, **Văn bản**, **Web** (nút **Lưu âm thanh** trên thanh tiêu đề, thanh điều khiển `Phát ↔ Tạm dừng / Trước / Sau` đồng bộ `TtsPlaybackState`).
 - **6 màn hình phụ từ menu `⋮` (ẩn thanh điều hướng đáy, có nút quay lại):**
-  - **Văn khấn:** `16` bài văn khấn thuần tiếng Việt; nút **Nghe / Dừng** trên thanh tiêu đề.
-  - **Tử Vi:** 4 tab (**Ngày tốt**, **Xem tuổi**, **Hợp tuổi**, **Lá số**), bộ chọn ngày/giờ bằng `ModalBottomSheet`, danh sách chọn **Giờ** theo đúng đồng hồ 24h (**`Tý sớm (0h–1h)`** đầu ngày và **`Tý muộn (23h–24h) · +1 ngày`** cuối ngày, tự động cộng +1 ngày theo phép cổ *Tân Biên / Toàn Thư* khi lập lá số), 21 việc dụng sự *Khâm Định Hiệp Kỷ Biện Phương Thư*; nút **Nghe / Dừng** trên thanh tiêu đề.
-  - **Kinh Dịch:** gieo 3 đồng xu `SecureRandom`, âm thanh 3 lớp `iching_cast.ogg`, toàn văn **64 quẻ Ngô Tất Tố** (chữ Hán riêng phía trên, Dịch âm & Dịch nghĩa phía dưới, mục mở rộng **Giải nghĩa Trình Di – Chu Hy** và **Lời giới thiệu quẻ**); nút **Nghe / Dừng** chỉ đọc tiếng Việt sạch.
-  - **La Bàn:** 2 tab (**La bàn** & **Phong thủy**); thanh 3 nút đáy ghim cố định (**Âm hiệu**, **Khóa hướng / Mở khóa**, **Tự đọc**) + nút **Tai nghe nổi** tự hiện khi kết nối tai nghe; đầy đủ **Tam châm**, **24 sơn**, **120 Phân Kim**, **Không Vong**, **Tứ Tượng Loan Đầu**, **Gia chủ & Bát Trạch**, **Bát Sát & Hoàng Tuyền** (Tầng 3–4 *La Kinh Luận Giải*), **60 Thấu Địa Long**, **72 Xuyên Sơn Long**, **28 Tú**, **36 tầng La Kinh** và **81 cặp Huyền Không Phi Tinh**; nút **Nghe / Dừng** trên thanh tiêu đề.
-  - **Cài đặt:** menu **`Công cụ TTS`** ở trên cùng (**Offline trên thiết bị** / **Online Google Cloud & Azure** hỗ trợ `vi-VN`, `en-US`, `en-GB`, tự động chuyển về offline khi lỗi, **Nghe thử Online**, xem/xóa cache), **`Giữ màn hình luôn sáng`**, **`Sách & truyện đã nghe`**, và **`Giới thiệu ứng dụng`** (*Phát triển bởi: LinMy*).
-  - **Chẩn đoán:** kiểm tra trạng thái cảm biến, âm thanh và TTS trên thiết bị.
+  - **Văn khấn:** `16` bài văn khấn thuần tiếng Việt, gán ngày âm/dương theo `GMT+07:00`, chia sẻ văn bản sạch, nút `Phát ↔ Tạm dừng`.
+  - **Tử Vi & Xem tuổi (4 tab):**
+    - **Ngày tốt:** danh sách **21 việc dụng sự** ghim ngay dưới thanh tab, đối chiếu tuổi Can Chi, thần sát, Hỷ thần, chế sát.
+    - **Xem tuổi:** thẻ thu gọn **Chọn thông tin xem tuổi**, tách **4 thẻ độc lập** (Bản mệnh & Tuổi Âm lịch, Cung Phi & Bát-Trạch, Sao Cửu Diệu chiếu mệnh, Hạn năm & Xây dựng), mỗi thẻ 1 dòng `Nguồn:` ở cuối.
+    - **Hợp tuổi:** thẻ thu gọn **Chọn thông tin hai người** (tự đổi ngày dương sang âm lịch qua `LunarCalendar.evaluateDay` để không sai năm trước Tết), tách **2 thẻ độc lập** (Cung Phi Hôn nhơn & Bát San Giao Hợp) + **Nam can thú Nữ chi**.
+    - **Lá số:** hỗ trợ tách bạch 2 hệ **Tân Biên** và **Toàn Thư**, chọn giờ 24h (**`Tý sớm (0h–1h)`** / **`Tý muộn (23h–24h) · +1 ngày`**), các mốc lưu niên/tiểu vận/tiểu hạn dùng năm Can Chi.
+  - **Kinh Dịch:** gieo 3 đồng xu `SecureRandom`, âm thanh 3 lớp `iching_cast.ogg`, toàn văn **64 quẻ Ngô Tất Tố** (chữ Hán riêng, Dịch âm & Dịch nghĩa, **Giải nghĩa Trình Di – Chu Hy**, **Lời giới thiệu quẻ**).
+  - **La Bàn (2 tab: La bàn & Phong thủy):** thanh 3 nút đáy ghim cố định (**Âm hiệu**, **Khóa hướng / Mở khóa**, **Tự đọc**), nút **Tai nghe nổi** tự hiện khi kết nối tai nghe, **Tam châm**, **24 sơn**, **120 Phân Kim**, **Không Vong**, **Tứ Tượng Loan Đầu**, **Gia chủ & Bát Trạch**, **Bát Sát & Hoàng Tuyền**, **60 Thấu Địa Long**, **72 Xuyên Sơn Long**, **28 Tú**, **36 tầng La Kinh**, **81 cặp Huyền Không Phi Tinh**.
+  - **Cài đặt:** **Công cụ TTS** (Offline / Online), **Giữ màn hình luôn sáng**, **Sách & truyện đã nghe**, **Giới thiệu ứng dụng** (*Phát triển bởi: LinMy*).
+  - **Chẩn đoán:** xem trạng thái cảm biến/TTS/RAM và xuất file log `.zip` gồm đủ 5 tệp (có `ui_snapshot.txt`).
 
-## 5. Tài nguyên dữ liệu & chuẩn hóa lịch pháp
+## 6. Bảng đối chiếu 14 tệp dữ liệu JSON & nguồn sách gốc (tra cứu bảo trì)
 
-Toàn bộ lịch pháp, giờ/ngày/tháng/năm và đọc thời gian tiếng Việt đều đồng nhất múi giờ **`GMT+07:00`** (thuật toán Âm lịch **Hồ Ngọc Đức**, UTC+7) và chuẩn chính tả Chi/Quái (**`Tỵ`**, **`Càn`**).
+| Mục / Tính năng | Tệp JSON (`app/src/main/assets/`) | Mã Kotlin xử lý | Nguồn sách gốc, Tác giả & NXB | Phạm vi trang / Phần dùng trong app & Ghi chú đối chiếu |
+| --- | --- | --- | --- | --- |
+| **Báo chí (RSS)** | `papers.json` | `NewsCatalog.kt` | Tổng hợp nguồn RSS công khai HTTPS | **22** đầu báo, **111** URL RSS duy nhất, **16** chuyên mục. Kiểm tra sống qua `scripts/check_feeds.py` & `kiem-tra-bao.yml`. |
+| **Ngày tốt (21 việc & thần sát)** | `hiep_ky_almanac.json` | `HiepKyAssets.kt`, `LunarCalendar.kt` | *Khâm định Hiệp kỷ biện phương thư* — Mai Cốc Thành chủ biên; Vũ Hoàng, Lân Bình dịch (NXB Mũi Cà Mau 1998, dịch từ bản NXB Cổ tịch Thượng Hải 1995) | Đối chiếu từ bản PDF **Tập 1 (979 trang)** & **Tập 2 (1.001 trang)**; tách **21** dụng sự, **58** thần sát, **10** Thiên Can Hỷ thần, **3** quy tắc chế sát và nhóm *Biện ngụy* (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ). |
+| **Xem tuổi (Cửu Diệu, Hoang Ốc, Kim Lâu, Tam Tai, Vận Niên)** | `xem_tuoi_nguyen_ban.json` | `TuViAssets.kt`, `FeatureScreens.kt` | (1) *Ngọc Hạp Chánh Tông — Lập thành dễ hiểu* (Viên-Tài Hà-Tấn-Phát)<br>(2) *Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng* (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản) | Trích **9/9** sao Cửu Diệu (Huỳnh Liên), **6/6** cung Hoang Ốc, **5/5** trạng thái Kim Lâu (Hà-Tấn-Phát & Huỳnh Liên), Tam Tai & **9/9** năm Vận-niên (Hà-Tấn-Phát). Đã đính chính số ngọn đèn & ngày cúng 5 sao (Thái Dương 12, Vân Hớn 15, Thổ Tú 5, La Hầu 9, Kế Đô 20/ngày 18) theo lệ cổ truyền. |
+| **Hợp tuổi (Bát San Giao Hợp & Nam can thú Nữ chi)** | `hop_tuoi_huynh_lien.json` | `TuViAssets.kt`, `FeatureScreens.kt` | *Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng* (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản); đối chiếu bổ sung tài liệu *Thiên Can Thú Địa Chi* (7 trang) & bản tổng hợp cổ truyền | Đối chiếu PDF gốc **`coi-tuoi-lam-nha_trang-15-47.pdf` (33 trang, tương ứng trang 15–47 của sách)**. Đủ **64/64** cặp Bát San Giao Hợp (đính chính 3 lỗi in tên cung: Cấn × Tốn, Chấn × Khảm, Đoài × Tốn) và **120/120** cặp Nam can thú Nữ chi. |
+| **Cung Phi & Bát-Trạch (Xem tuổi, Hợp tuổi, La bàn)** | `bat_trach_minh_canh.json` | `TuViAssets.kt`, `CompassEngine.kt`, `FeatureScreens.kt` | *Kim-Oanh-Ký: Bát-Trạch Minh-Cảnh* — Thái-Kim-Oanh (Bình-Dương, 1964) | Trích từ bản scan **`BatTrachMinhCanh_059cf60d1f.pdf` (131 trang)**, in lần thứ nhứt năm 1964, **đã áp dụng Bản Đính-Chánh cuối sách (trang 130)**. Đủ 8 cung `kuaInfo` và 8×8 `duNienTable`. |
+| **Lá số Tử Vi — dữ liệu nền & quy tắc an sao** | `tuvi_data.json` | `TuViAssets.kt`, `LunarCalendar.kt` | Tách bạch 2 hệ: (1) *Tử Vi Đẩu Số Tân Biên* (Vân Đằng Thái Thứ Lang, 1956) & *Toàn Tập* (Quách Ngọc Bội dịch); (2) *Tử Vi Đẩu Số Toàn Thư* (Hi Di Trần Đoàn, Vũ Tài Lục dịch, Ngân Hà Thư Xã, 1973) | Gồm `30` Nạp Âm, `12` cung, `10` Tứ Hóa, `8` Bát Trạch, Vòng Thái Tuế/Bác Sĩ, Khôi/Việt, Hóa Linh. Đối chiếu trực tiếp bản PDF Toàn Thư (170 trang): 85 sao gốc La Hồng Tiên + 19 sao Việt truyền thêm (tổng 104 vị). |
+| **Tử Vi — Hệ Tân Biên** | `tuvi_tan_bien.json` | `TuViAssets.kt`, `FeatureScreens.kt` | *Tử Vi Đẩu Số Tân Biên* — Vân Đằng Thái Thứ Lang | Đối chiếu từ **`tu-vi-dau-so-tan-bien-van-dang-thai-thu-lang.pdf` (214 trang)**. Trích 3 phần: **Phần 1** (`lapThanh`, `chuY`), **Phần 2** (`palaces` — 12 cung), **Phần 3** (`vanHan`). |
+| **Tử Vi — Hệ Toàn Thư** | `tuvi_toan_thu.json` | `TuViAssets.kt`, `FeatureScreens.kt` | *Tử Vi Đẩu Số Toàn Thư* — Hi Di Trần Đoàn (bản dịch & bình chú Vũ Tài Lục, Ngân Hà Thư Xã, 1973) | Đối chiếu từ **`TuViDauSoToanThu.pdf` (170 trang)**. Trích: *Thập nhị cung luận* (`thapNhiCungIntro`, `palaceDescriptions` — 12 cung), **14** chính tinh *Chư tinh vấn đáp* (`chuTinhVanDap`), *Đắc địa hợp cách / Thất hãm phá cách quyết* (`hopCachQuyet`, `phaCachQuyet`, `hopCachByChi`, `phaCachByChi` — 12 chi), *Nữ mệnh cốt tủy phú* (`nuMenhCotTuyPhu`). |
+| **Tử Vi — Từ điển tra cứu nhanh** | `tuvi_guide.json` | `TuViAssets.kt` | Tổng hợp đối chiếu *Tân Biên*, *Toàn Thư* và lịch pháp cổ truyền | Gồm `12` Trực, `28` Sao, `6` Lục Diệu, `12` cung, `14` chính tinh, sao phụ, `4` Tứ Hóa, `12` Tràng Sinh, `5` Cục, `9` Cửu Diệu, `5` Kim Lâu, `6` Hoang Ốc, `8` Du Tinh, thần sát & cách cục. |
+| **Kinh Dịch — Cấu trúc 64 quẻ & Nạp Giáp** | `iching_hexagrams.json` | `IChingAssets.kt`, `IChingEngine.kt` | Kinh Dịch cổ truyền (tổng hợp cấu trúc quái/hào) | Tóm tắt **64** quẻ, **8** quái, **6** hào, Nạp Giáp và Bát Cung Thế/Ứng phục vụ gieo quẻ nhanh. |
+| **Kinh Dịch — Toàn văn 64 quẻ Ngô Tất Tố** | `iching_ngo_tat_to.json` | `IChingAssets.kt`, `FeatureScreens.kt` | *Kinh Dịch trọn bộ* — Ngô Tất Tố dịch và chú giải (NXB Văn Học) | Đối chiếu từ **`KinhDichNgoTatTo.pdf` (938 trang)**. Toàn văn **64/64 quẻ** kèm chữ Hán, Dịch âm, Dịch nghĩa, Giải nghĩa Trình Di – Chu Hy. Đã khôi phục 20 hào thiếu do lỗi OCR tiêu đề gốc và sửa sạch ghi chú nội bộ tại **hào Sơ Cửu, Quẻ 43 (Quải)**. |
+| **Văn khấn cổ truyền** | `rituals_verbatim.json` | `RitualCatalog.kt`, `FeatureScreens.kt` | *Văn khấn cổ truyền Việt Nam* & nghi lễ gia truyền (*Thọ Mai Gia Lễ*) | **16** bài văn khấn thuần tiếng Việt kèm hướng dẫn khấn/lạy (`bowNote`), tự điền năm/tháng/ngày Can Chi theo `GMT+07:00`. |
+| **La Bàn Phong Thủy — 36 tầng La Kinh** | `compass_fengshui.json` | `CompassAssets.kt`, `CompassDirections.kt`, `CompassEngine.kt` | (1) *La Kinh Thấu Giải* (羅經透解) — Vương Đạo Hanh (1823), bản dịch TT Nghiên cứu Lý học Đông phương (3/2009)<br>(2) *La Kinh Luận Giải* (`La_kinh_lun_gii.pdf`, **149 trang**)<br>(3) *Dương Trạch Tam Yếu* — Triệu Cửu Phong (1786)<br>(4) *Bát Trạch Chánh Tông* (`bat_trach_chanh_tong.pdf`, **177 trang**) | Gồm **36** tầng La Kinh, **24** sơn, **60** Thấu Địa Long, **72** Xuyên Sơn Long, **28** Tú, **8** quái, **4** Tứ Tượng Loan Đầu, **5** mức Không Vong, **Bát Sát & Hoàng Tuyền**. |
+| **La Bàn — Huyền Không Phi Tinh** | `flying_star_data.json` | `FlyingStarEngine.kt`, `FeatureScreens.kt` | *Huyền Không Phi Tinh* — Bình Nguyên Quân (dẫn *Thẩm Thị Huyền Không Học*) | Đối chiếu từ **`HuyenKhongPhiTinh.pdf` (8 trang)** & **`HuyenKhongPhiTinh1.pdf` (66 trang)**. Gồm **9** sao và trọn bộ **81** cặp Sơn–Hướng (`"11"`–`"99"`). |
 
-**`11` tệp JSON (`app/src/main/assets/`):**
-- `papers.json` — `22` báo / `111` URL RSS HTTPS duy nhất / `16` chuyên mục.
-- `iching_hexagrams.json` — tóm tắt `64` quẻ, `8` quái, vị trí `6` hào, Bát Cung Thế/Ứng.
-- `iching_ngo_tat_to.json` — toàn văn **64 quẻ** *Kinh Dịch trọn bộ* (Ngô Tất Tố; NXB Văn Học), kèm chữ Hán và giải nghĩa Trình Di – Chu Hy.
-- `compass_fengshui.json` — **36 tầng La Kinh**, `24` sơn, `60` Thấu Địa Long, `72` Xuyên Sơn Long, `28` Tú, `8` quái, `4` Tứ Tượng, `5` mức Không Vong.
-- `flying_star_data.json` — `9` sao và **`81` cặp Sơn–Hướng (`"11"`–`"99"`)**.
-- `hiep_ky_almanac.json` — `21` việc dụng sự, `58` mục thần sát, quy tắc chế sát & Hỷ thần theo 10 Thiên Can từ *Hiệp Kỷ Biện Phương Thư*.
-- `rituals_verbatim.json` — `16` bài văn khấn thuần tiếng Việt.
-- `tuvi_data.json` — `30` Nạp Âm, `12` cung, `10` Tứ Hóa, `8` Bát Trạch và dữ liệu bổ sung.
-- `tuvi_tan_bien.json` — trích nguyên bản *Tử Vi Đẩu Số Tân Biên* (Vân Đằng Thái Thứ Lang: Phần 1 Lập thành, Phần 2 12 cung, Phần 3 Vận hạn).
-- `tuvi_toan_thu.json` — trích nguyên bản *Tử Vi Đẩu Số Toàn Thư* (Vũ Tài Lục: *Thập nhị cung luận*, 14 chính tinh *Chư tinh vấn đáp*, *Đắc địa hợp cách / Thất hãm phá cách quyết*, *Nữ mệnh cốt tủy phú*).
-- `tuvi_guide.json` — `12` Trực, `28` Sao, `6` Lục Diệu, `12` cung, `14` chính tinh, sao phụ, `4` Tứ Hóa, `12` Tràng Sinh, `5` Cục, `9` Cửu Diệu, `5` Kim Lâu, `6` Hoang Ốc, `8` Du Tinh.
+## 7. Tài nguyên âm thanh & Bộ kiểm thử tự động
 
-**`7` tệp âm thanh Ogg Vorbis (`app/src/main/res/raw/`):** `iching_cast.ogg`, `kv_tieu.ogg`, `kv_dai.ogg`, `tt_bac_huyen_vu.ogg`, `tt_dong_thanh_long.ogg`, `tt_nam_chu_tuoc.ogg`, `tt_tay_bach_ho.ogg`.
-
-## 6. Bộ kiểm thử tự động (`app/src/test/` — `5` tệp, `19` `@Test`)
-
-- `ArticleExtractorTest.kt` (`1` test)
-- `IChingAndFlyingStarTest.kt` (`5` test)
-- `TuViCanonicalTest.kt` (`5` test)
-- `VietnameseDateTimeSpeechTest.kt` (`3` test)
-- `VietnameseEncodingAndChapterTest.kt` (`5` test)
-
-## 7. Nguồn cổ thư chính thống được đối chiếu
-
-- *Tử Vi Đẩu Số Tân Biên* (Vân Đằng Thái Thứ Lang), *Tử Vi Đẩu Số Toàn Thư* (bản dịch Vũ Tài Lục, Ngân Hà Thư Xã, 1973), *Khâm Định Hiệp Kỷ Biện Phương Thư (Tập 1 & 2)*, *Ngọc Hạp Thông Thư*, *Thọ Mai Gia Lễ*, *Kinh Dịch trọn bộ* (Ngô Tất Tố; NXB Văn Học), *Văn khấn cổ truyền Việt Nam*, và thuật toán Âm lịch Việt Nam (**Hồ Ngọc Đức**, UTC+7).
-- *La Kinh Luận Giải*, *La Kinh Thấu Giải* (Vương Đạo Hanh, 1823), *Dương Trạch Tam Yếu* (Triệu Cửu Phong, 1786), *Bát Trạch Minh Cảnh* (Cố Ngô Tự), *Huyền Không Phi Tinh*.
+- **`7` tệp âm thanh Ogg Vorbis (`app/src/main/res/raw/`):**
+  `iching_cast.ogg`, `kv_tieu.ogg`, `kv_dai.ogg`, `tt_bac_huyen_vu.ogg`, `tt_dong_thanh_long.ogg`, `tt_nam_chu_tuoc.ogg`, `tt_tay_bach_ho.ogg`.
+- **`5` tệp kiểm thử đơn vị (`app/src/test/java/com/docdoc/app/` — tổng `19` `@Test`):**
+  - `ArticleExtractorTest.kt` (`1` test)
+  - `IChingAndFlyingStarTest.kt` (`5` test)
+  - `TuViCanonicalTest.kt` (`5` test)
+  - `VietnameseDateTimeSpeechTest.kt` (`3` test)
+  - `VietnameseEncodingAndChapterTest.kt` (`5` test)
 
 ## 8. Kịch bản kiểm tra nhanh sau khi cài đặt
 
-1. **Cài đặt TTS:** mở **Cài đặt → Công cụ TTS**, thử chuyển đổi **Offline** và **Online** (`vi-VN` / `en-US` / `en-GB`), bấm **Nghe thử Online** và kiểm tra dòng `Phát triển bởi: LinMy` ở mục **Giới thiệu ứng dụng**.
-2. **Đọc báo & nghe trọn bài:** mở **Báo** để xác nhận tin mới nhất lên đầu, ngày giờ hiển thị gọn theo `GMT+07:00`, đọc trọn **Tiêu đề → Sapo + nội dung → Tác giả**.
-3. **Sách, Văn bản & Web:** mở thử 1 chương truyện hoặc PDF có giờ/ngày (`21:30`, `18h45`, `28/12/2026`) để xác nhận đọc tiếng Việt tự nhiên.
-4. **Kinh Dịch:** bấm **Gieo quẻ** để nghe âm thanh 3 lớp khớp khoảnh khắc hiện quẻ; mở rộng **Giải nghĩa Trình Di – Chu Hy** và **Lời giới thiệu quẻ**, thử nút **Nghe / Dừng** trên thanh tiêu đề.
-5. **Tử Vi & La Bàn Phong Thủy:** kiểm tra 4 tab Tử Vi (21 việc dụng sự *Hiệp Kỷ*), mở **La Bàn → Phong thủy** xem **Bát Sát & Hoàng Tuyền**, **60 Thấu Địa Long**, **72 Xuyên Sơn Long**, mở rộng **28 Tú** và **36 tầng La Kinh**, kiểm tra thanh 3 nút đáy ghim cố định và nút **Tai nghe nổi** khi cắm tai nghe.
+1. **Cài đặt TTS:** mở **Cài đặt → Công cụ TTS**, kiểm tra chuyển đổi **Offline** và **Online** (`vi-VN` / `en-US` / `en-GB`), bấm **Nghe thử Online** và xác nhận dòng **`Phát triển bởi: LinMy`** ở mục **Giới thiệu ứng dụng**.
+2. **Đọc báo & chia sẻ Web (`ACTION_SEND`):** mở **Báo** (không còn số đếm tờ báo thừa trên nhãn), nghe trọn **Tiêu đề → Sapo + nội dung → Tác giả**; từ Chrome/trình duyệt chia sẻ một bài viết sang **Tam Tinh** để kiểm tra tự mở **Web** và đọc ngay.
+3. **Sách & Văn bản:** mở một chương truyện hoặc PDF (hỗ trợ tối đa **200.000** ký tự ở tab **Văn bản**) có giờ/ngày (`21:30`, `18h45`, `31/12/2026`) để xác nhận đọc tiếng Việt tự nhiên và nút **`Phát ↔ Tạm dừng`** hoạt động mượt.
+4. **Kinh Dịch:** gieo quẻ để nghe hiệu ứng 3 lớp khớp lúc hiện quẻ, kiểm tra **Quẻ 43 (Quải) hào Sơ Cửu** sạch hoàn toàn ghi chú OCR/PDF, mở rộng **Giải nghĩa Trình Di – Chu Hy**.
+5. **Tử Vi & La Bàn:** kiểm tra 4 tab Tử Vi (**21** việc dụng sự ở **Ngày tốt**, **4** thẻ độc lập ở **Xem tuổi**, **2** thẻ độc lập ở **Hợp tuổi**, **Tân Biên / Toàn Thư** tách bạch, chỉ dùng năm Can Chi); mở **La Bàn → Phong thủy** kiểm tra **36 tầng La Kinh**, **81 cặp Phi Tinh** và thanh 3 nút đáy ghim cố định.
+6. **Chẩn đoán & Nhật ký:** mở **Chẩn đoán**, xuất file `.zip` và kiểm tra đủ **5 tệp** gồm `device_info.txt`, `exit_reasons.txt`, `crash_native.txt`, `app_events.txt` (có mốc `[nav]`) và **`ui_snapshot.txt`** (chụp nội dung màn hình đang hiển thị).

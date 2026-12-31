@@ -18,6 +18,15 @@ import java.util.Locale
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class TtsPlaybackState {
+    IDLE,
+    PLAYING,
+    PAUSED
+}
 
 data class TtsEngineInfo(
     val name: String,
@@ -74,6 +83,38 @@ class TtsEngineManager(
     private val queueLock = Any()
     private var stopServiceRunnable: Runnable? = null
     @Volatile private var pausedByCall: Boolean = false
+    @Volatile private var stoppedByUser: Boolean = false
+    @Volatile private var lastChunks: List<String> = emptyList()
+    @Volatile private var lastChunkIndex: Int = 0
+    @Volatile private var lastRate: Float = 1.0f
+    @Volatile private var lastPitch: Float = 1.0f
+    @Volatile private var extInterruptRetries: Int = 0
+    @Volatile private var lastRetryChunkIdx: Int = -1
+    private val _playbackState = MutableStateFlow(TtsPlaybackState.IDLE)
+    val playbackState: StateFlow<TtsPlaybackState> = _playbackState.asStateFlow()
+
+    @Volatile var isSpeakingNow: Boolean = false
+        private set
+    @Volatile var canResumeLast: Boolean = false
+        private set
+
+    private fun updatePlaybackState(state: TtsPlaybackState) {
+        when (state) {
+            TtsPlaybackState.PLAYING -> {
+                isSpeakingNow = true
+                canResumeLast = false
+            }
+            TtsPlaybackState.PAUSED -> {
+                isSpeakingNow = false
+                canResumeLast = true
+            }
+            TtsPlaybackState.IDLE -> {
+                isSpeakingNow = false
+                canResumeLast = false
+            }
+        }
+        _playbackState.value = state
+    }
     @Volatile var onlineConfigProvider: (() -> OnlineTts.Config?)? = null
     private val onlineGen = AtomicInteger(0)
     private val onlineExecutor = Executors.newSingleThreadExecutor()
@@ -129,6 +170,9 @@ class TtsEngineManager(
                 if (parsed != null && parsed.first == activeBatchId) {
                     val finishedIdx = parsed.second
                     if (id == activeFinalUtteranceId) {
+                        lastChunkIndex = 0
+                        extInterruptRetries = 0
+                        updatePlaybackState(TtsPlaybackState.IDLE)
                         clearActivePlaybackState()
                         mainHandler.post {
                             releaseSessionLocks()
@@ -141,6 +185,9 @@ class TtsEngineManager(
                     return
                 }
                 if (id == activeFinalUtteranceId) {
+                    lastChunkIndex = 0
+                    extInterruptRetries = 0
+                    updatePlaybackState(TtsPlaybackState.IDLE)
                     clearActivePlaybackState()
                     mainHandler.post {
                         releaseSessionLocks()
@@ -149,8 +196,32 @@ class TtsEngineManager(
                 }
             }
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
-                if (interrupted && !pausedByCall && !utteranceId.isNullOrEmpty()) {
+                if (interrupted && !pausedByCall && !stoppedByUser && !utteranceId.isNullOrEmpty()) {
                     DiagLogger.logNative(appCtx, TAG, "Utterance externally interrupted: $utteranceId")
+                    val parsed = parseUtteranceBatchAndIndex(utteranceId)
+                    if (parsed != null && parsed.first == activeBatchId && activeChunks.isNotEmpty()) {
+                        val idx = parsed.second.coerceIn(0, activeChunks.lastIndex)
+                        activeChunkIndex = idx
+                        lastChunks = activeChunks
+                        lastChunkIndex = idx
+                        if (idx != lastRetryChunkIdx) {
+                            lastRetryChunkIdx = idx
+                            extInterruptRetries = 0
+                        }
+                        if (extInterruptRetries < 3) {
+                            extInterruptRetries++
+                            resumeRunnable?.let { mainHandler.removeCallbacks(it) }
+                            val r = Runnable {
+                                if (!pausedByCall && !stoppedByUser && activeChunks.isNotEmpty()) {
+                                    resumeFromPausedState()
+                                }
+                            }
+                            resumeRunnable = r
+                            mainHandler.postDelayed(r, 1200L)
+                        } else {
+                            updatePlaybackState(TtsPlaybackState.PAUSED)
+                        }
+                    }
                 }
             }
             @Deprecated("Deprecated in Java")
@@ -185,6 +256,7 @@ class TtsEngineManager(
             return
         }
         if (id.isNotEmpty() && id == activeFinalUtteranceId) {
+            updatePlaybackState(TtsPlaybackState.IDLE)
             clearActivePlaybackState()
             mainHandler.post {
                 releaseSessionLocks()
@@ -345,6 +417,9 @@ class TtsEngineManager(
         resumeRunnable = null
         if (activeFinalUtteranceId == null || activeChunks.isEmpty() || pausedByCall) return
         pausedByCall = true
+        lastChunks = activeChunks
+        lastChunkIndex = activeChunkIndex.coerceIn(0, activeChunks.lastIndex)
+        updatePlaybackState(TtsPlaybackState.PAUSED)
         try { tts?.stop() } catch (_: Throwable) {}
         releaseSessionLocks()
         DiagLogger.logNative(appCtx, TAG, "Paused TTS for call (mode=$mode, chunk=$activeChunkIndex/${activeChunks.size})")
@@ -380,6 +455,8 @@ class TtsEngineManager(
             return
         }
         pausedByCall = false
+        stoppedByUser = false
+        updatePlaybackState(TtsPlaybackState.PLAYING)
         val batchId = seq.incrementAndGet()
         activeBatchId = batchId
         val finalUid = "tt_${batchId}_${remaining.lastIndex}"
@@ -400,6 +477,7 @@ class TtsEngineManager(
             }
             DiagLogger.logNative(appCtx, TAG, "Resumed TTS after call at chunk=$startIdx/${remaining.size}")
         } catch (t: Throwable) {
+            updatePlaybackState(if (lastChunks.isNotEmpty()) TtsPlaybackState.PAUSED else TtsPlaybackState.IDLE)
             clearActivePlaybackState()
             releaseSessionLocks()
             DiagLogger.logNative(appCtx, TAG, "resumeFromPausedState failed: ${t.message}")
@@ -625,7 +703,15 @@ class TtsEngineManager(
         activeRate = rate
         activePitch = pitch
         activeBatchId = batchId
+        lastChunks = chunks
+        lastChunkIndex = 0
+        lastRate = rate
+        lastPitch = pitch
         pausedByCall = false
+        stoppedByUser = false
+        extInterruptRetries = 0
+        lastRetryChunkIdx = -1
+        updatePlaybackState(TtsPlaybackState.PLAYING)
         activeFinalUtteranceId = finalUid
         acquireSessionLocks(warmup)
 
@@ -647,6 +733,8 @@ class TtsEngineManager(
                 }
                 if (!isCancelled.isCancelled) {
                     speedPlayer.finish(isCancelled)
+                    lastChunkIndex = 0
+                    updatePlaybackState(TtsPlaybackState.IDLE)
                     clearActivePlaybackState()
                     mainHandler.post {
                         releaseSessionLocks()
@@ -738,7 +826,15 @@ class TtsEngineManager(
         activeRate = rate
         activePitch = pitch
         activeBatchId = batchId
+        lastChunks = chunks
+        lastChunkIndex = 0
+        lastRate = rate
+        lastPitch = pitch
         pausedByCall = false
+        stoppedByUser = false
+        extInterruptRetries = 0
+        lastRetryChunkIdx = -1
+        updatePlaybackState(TtsPlaybackState.PLAYING)
         activeFinalUtteranceId = finalUid
 
         return try {
@@ -762,6 +858,7 @@ class TtsEngineManager(
             }
             finalUid
         } catch (t: Throwable) {
+            updatePlaybackState(if (lastChunks.isNotEmpty()) TtsPlaybackState.PAUSED else TtsPlaybackState.IDLE)
             clearActivePlaybackState()
             releaseSessionLocks()
             DiagLogger.logNative(appCtx, TAG, "speak failed: ${t.message}")
@@ -776,13 +873,42 @@ class TtsEngineManager(
         try { speedPlayer.abortAsync() } catch (_: Throwable) {}
         resumeRunnable?.let { mainHandler.removeCallbacks(it) }
         resumeRunnable = null
+        stoppedByUser = true
+        if (activeChunks.isNotEmpty()) {
+            lastChunks = activeChunks
+            lastChunkIndex = activeChunkIndex.coerceIn(0, activeChunks.lastIndex)
+            updatePlaybackState(TtsPlaybackState.PAUSED)
+        } else if (lastChunks.isNotEmpty() && _playbackState.value == TtsPlaybackState.PAUSED) {
+            updatePlaybackState(TtsPlaybackState.PAUSED)
+        } else {
+            updatePlaybackState(TtsPlaybackState.IDLE)
+        }
         clearActivePlaybackState()
         try { tts?.stop() } catch (_: Throwable) {}
         releaseSessionLocks()
     }
 
+    /** Đọc tiếp từ đúng đoạn vừa dừng / bị ngắt (hoặc phát lại từ đầu nếu đã đọc xong). */
+    fun resumeOrReplayLast(): Boolean {
+        val saved = lastChunks
+        if (saved.isEmpty() || !ready || tts == null) return false
+        val startIdx = lastChunkIndex.coerceIn(0, saved.lastIndex)
+        activeChunks = saved
+        activeChunkIndex = startIdx
+        activeRate = lastRate
+        activePitch = lastPitch
+        stoppedByUser = false
+        pausedByCall = false
+        extInterruptRetries = 0
+        lastRetryChunkIdx = -1
+        updatePlaybackState(TtsPlaybackState.PLAYING)
+        resumeFromPausedState()
+        return true
+    }
+
     fun shutdown() {
         ready = false
+        updatePlaybackState(TtsPlaybackState.IDLE)
         unregisterAudioModeListener()
         clearActivePlaybackState()
         activeListenerInstalled = false

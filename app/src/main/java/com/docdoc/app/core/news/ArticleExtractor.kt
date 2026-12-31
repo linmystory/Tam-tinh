@@ -49,6 +49,15 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         "div.body-content",
         "div.text-conent",
         "div#main-detail-body",
+        "div.main-content",
+        "div.article-body",
+        "div.content-body",
+        "div.news-content",
+        "div.detail-cmain",
+        "div.entry-body",
+        "div.knc-content",
+        "div.afcbc-body",
+        "div.sp-detail-maincontent",
         "div[itemprop=articleBody]"
     ).joinToString(", ")
 
@@ -77,6 +86,7 @@ class ArticleExtractor(private val http: CronetHttpClient) {
     )
 
     private val ENDS_WITH_PUNCT_RE = Regex("""[.!?…:]$""")
+    private val INLINE_URL_RE = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 
     private val JSON_LD_AUTHOR_OBJ_RE = Regex(
         "(?is)\"author\"\\s*:\\s*(?:\\[\\s*)?\\{\\s*[^{}]*?\"name\"\\s*:\\s*\"([^\"]{2,80})\""
@@ -94,7 +104,11 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         val doc = Jsoup.parse(res.data, res.url)
         val title = extractTitleFromDoc(doc).ifBlank { fallbackTitle.trim() }
         val author = extractAuthorFromDoc(doc, res.data)
-        val text = extractBodyFromDoc(doc, title, author)
+        val jsonLdBody = extractJsonLdArticleBody(res.data)
+        val domBody = extractBodyFromDoc(doc, title, author)
+        val useJsonLd = (domBody.length < 300 && jsonLdBody.length > domBody.length + 120) ||
+            (jsonLdBody.length > (domBody.length * 1.4).toInt() && jsonLdBody.length > domBody.length + 200)
+        val text = if (useJsonLd) jsonLdBody else domBody
         DiagLogger.event(
             "news",
             "Extracted len=${text.length} author=${author.isNotBlank()} (${res.protocol}) url=$url"
@@ -173,8 +187,34 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         return ""
     }
 
-    fun extractBody(html: String, title: String = "", author: String = ""): String =
-        extractBodyFromDoc(Jsoup.parse(html), title, author)
+    private val JSON_LD_BODY_RE = Regex(
+        "(?is)\"articleBody\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\]){80,})\""
+    )
+
+    private fun extractJsonLdArticleBody(rawHtml: String): String {
+        val m = JSON_LD_BODY_RE.find(rawHtml) ?: return ""
+        val decoded = m.groupValues[1]
+            .replace("\\n", "\n")
+            .replace("\\r", "")
+            .replace("\\t", " ")
+            .replace("\\\"", "\"")
+            .replace("\\/", "/")
+            .replace("\\\\", "\\")
+        return org.jsoup.parser.Parser.unescapeEntities(decoded, false)
+            .split(Regex("\n+"))
+            .map { it.replace(Regex("\\s+"), " ").trim() }
+            .filter { it.length >= 20 && !TAIL_NOISE_REGEX.matches(it) && !SHORT_AGENCY_NOISE_RE.matches(it) }
+            .joinToString("\n\n") { ensureEndPunctuation(it) }
+            .trim()
+    }
+
+    fun extractBody(html: String, title: String = "", author: String = ""): String {
+        val jsonLdBody = extractJsonLdArticleBody(html)
+        val domBody = extractBodyFromDoc(Jsoup.parse(html), title, author)
+        val useJsonLd = (domBody.length < 300 && jsonLdBody.length > domBody.length + 120) ||
+            (jsonLdBody.length > (domBody.length * 1.4).toInt() && jsonLdBody.length > domBody.length + 200)
+        return if (useJsonLd) jsonLdBody else domBody
+    }
 
     private fun extractBodyFromDoc(doc: Document, title: String, author: String): String {
         val sapo = extractSapo(doc, title)
@@ -278,6 +318,9 @@ class ArticleExtractor(private val http: CronetHttpClient) {
                 UNLIKELY_CANDIDATES_RE.containsMatchIn(matchStr) &&
                 !OK_MAYBE_CANDIDATE_RE.containsMatchIn(matchStr)
             ) {
+                // Không xóa nhầm thẻ bao ngoài chứa nội dung bài viết thật (nhiều chữ, ít link)
+                val textLen = el.text().length
+                if (textLen >= 250 && linkDensity(el) < 0.35) continue
                 toRemove.add(el)
             }
         }
@@ -334,9 +377,14 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             if (rawText.length < minLen) continue
             if (TAIL_NOISE_REGEX.matches(rawText)) continue
             if (SHORT_AGENCY_NOISE_RE.matches(rawText)) continue
-            if (rawText.contains("http://", ignoreCase = true) || rawText.contains("https://", ignoreCase = true)) continue
-            if (normTitle.isNotEmpty() && normalizeForCompare(rawText) == normTitle) continue
-            out.add(ensureEndPunctuation(rawText))
+            val cleanedText = if (rawText.contains("http://", ignoreCase = true) || rawText.contains("https://", ignoreCase = true)) {
+                rawText.replace(INLINE_URL_RE, "").replace(Regex("""\s+"""), " ").trim()
+            } else {
+                rawText
+            }
+            if (cleanedText.length < minLen) continue
+            if (normTitle.isNotEmpty() && normalizeForCompare(cleanedText) == normTitle) continue
+            out.add(ensureEndPunctuation(cleanedText))
         }
         return out.distinct()
     }
