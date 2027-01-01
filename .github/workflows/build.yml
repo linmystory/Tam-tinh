@@ -30,7 +30,7 @@ jobs:
           echo "Phiên bản Gradle phát hiện: $ver"
 
       - name: Thiết lập Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: ${{ steps.gradle_ver.outputs.version }}
 
