@@ -59,7 +59,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
 
     // Nhận diện bảng mã ngoại ngữ cho tệp .txt (nhẹ, không đụng tới VNI/TCVN3/VISCII)
-    implementation("com.github.albfernandez:juniversalchardet:2.5.0")
+    implementation("com.github.albfernandez:juniversalchardet:2.5.2")
 
     // Jsoup HTML5 DOM parser for Readability-grade news/web extraction
     implementation("org.jsoup:jsoup:1.24.1")
