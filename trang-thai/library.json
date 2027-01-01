@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T07:50:05Z",
+ "updatedAt": "2027-01-01T14:17:56Z",
  "tf": {
   "bases": [
    "https://truyenfull.live",
@@ -35,8 +35,8 @@
    {
     "ok": false,
     "finalBase": "",
-    "status": 404,
-    "reason": "http-404",
+    "status": 403,
+    "reason": "http-403",
     "base": "https://truyenfull.com.co",
     "path": "/tim-kiem/?tukhoa=tien"
    },
