@@ -82,6 +82,7 @@ class PdfOcrEngine(context: Context) {
             throw IllegalArgumentException("Tệp này không đúng định dạng PDF hoặc đã bị hỏng.")
         }
 
+        val safeCleanupEnabled = AppStore(appCtx).getInt(VietnameseOcrCleaner.PREF_KEY_ENABLED, 1) == 1
         val rawPages = mutableListOf<String>()
         var totalPages = 0
         var textLayerPages = 0
@@ -145,6 +146,9 @@ class PdfOcrEngine(context: Context) {
                                         bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                                         bmp.eraseColor(Color.WHITE)
                                         page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                        if (safeCleanupEnabled) {
+                                            enhanceBitmapForOcr(bmp)
+                                        }
                                         Tasks.await(
                                             recognizer.process(InputImage.fromBitmap(bmp, 0)),
                                             OCR_TIMEOUT_SEC,
@@ -167,7 +171,7 @@ class PdfOcrEngine(context: Context) {
                             DiagLogger.logNative(appCtx, "PdfOcr", "Skipped page ${index + 1}/$count: ${pageErr.javaClass.simpleName}: ${pageErr.message}")
                             ""
                         }
-                        rawPages.add(cleanSinglePage(pageText))
+                        rawPages.add(cleanSinglePage(pageText, safeCleanupEnabled))
                     }
                 }
             }
@@ -198,16 +202,92 @@ class PdfOcrEngine(context: Context) {
         )
     }
 
-    private fun cleanSinglePage(raw: String): String {
+    private fun cleanSinglePage(raw: String, safeCleanupEnabled: Boolean): String {
         if (raw.isBlank()) return ""
         val normalized = raw
             .replace("\r\n", "\n")
             .replace('\r', '\n')
             .replace(HYPHEN_BREAK_RE, "$1$2")
         val kept = normalized.split('\n')
-            .map { it.replace(MULTI_SPACE_RE, " ").trim() }
+            .map { line ->
+                val cleaned = if (safeCleanupEnabled) {
+                    VietnameseOcrCleaner.cleanLine(line)
+                } else {
+                    line.replace(MULTI_SPACE_RE, " ").trim()
+                }
+                cleaned
+            }
             .filter { line -> line.isNotEmpty() && !PAGE_NUMBER_LINE_RE.matches(line) }
         return kept.joinToString("\n").trim()
+    }
+
+    /**
+     * Tiền xử lý ảnh nhẹ trước khi đưa vào ML Kit OCR (chỉ áp dụng khi trang mờ / ngả vàng / tương phản thấp):
+     * - Chuyển độ sáng (luminance) nhanh bằng bảng histogram 256 mức.
+     * - Bỏ qua ngay nếu nền đã trắng sáng và tương phản tốt (tránh làm chậm trang scan sắc nét).
+     * - Kéo giãn tương phản theo phân vị (1% -> 99%) giúp chữ đậm rõ hơn và nền giấy sạch hơn.
+     */
+    private fun enhanceBitmapForOcr(bmp: Bitmap) {
+        try {
+            val w = bmp.width
+            val h = bmp.height
+            val total = w * h
+            if (total <= 0) return
+            val pixels = IntArray(total)
+            bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+
+            val hist = IntArray(256)
+            for (i in 0 until total step 2) {
+                val c = pixels[i]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                val lum = (r * 77 + g * 150 + b * 29) shr 8
+                hist[lum]++
+            }
+            val sampled = (total + 1) / 2
+            val lowTarget = (sampled * 0.01).toInt()
+            val highTarget = (sampled * 0.96).toInt()
+            var acc = 0
+            var low = 0
+            var high = 255
+            var foundLow = false
+            for (v in 0..255) {
+                acc += hist[v]
+                if (!foundLow && acc >= lowTarget) {
+                    low = v
+                    foundLow = true
+                }
+                if (acc >= highTarget) {
+                    high = v
+                    break
+                }
+            }
+            // Nếu trang đã trắng sáng rõ nét (chữ đen <= 45, nền >= 235) -> giữ nguyên cho ML Kit đọc nhanh
+            if (low <= 45 && high >= 235) return
+            val range = (high - low).coerceAtLeast(1)
+            if (range >= 210) return
+
+            val lut = IntArray(256)
+            for (v in 0..255) {
+                val stretched = ((v - low) * 255 / range).coerceIn(0, 255)
+                // Đẩy nền giấy xám nhạt (>220) lên trắng tinh, giữ nét chữ mờ không bị mất
+                val out = if (stretched >= 225) 255 else stretched
+                lut[v] = (0xFF shl 24) or (out shl 16) or (out shl 8) or out
+            }
+            for (i in 0 until total) {
+                val c = pixels[i]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                val lum = (r * 77 + g * 150 + b * 29) shr 8
+                pixels[i] = lut[lum]
+            }
+            bmp.setPixels(pixels, 0, w, 0, 0, w, h)
+        } catch (_: OutOfMemoryError) {
+            // Bỏ qua tiền xử lý nếu máy thiếu RAM, vẫn giữ nguyên bitmap gốc để OCR chạy bình thường
+        } catch (_: Throwable) {
+        }
     }
 
     /**

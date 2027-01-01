@@ -243,6 +243,11 @@ fun SettingsScreen(
     var activeMode by remember { mutableStateOf(onlineConfig.getActiveMode()) }
     var onlineVoices by remember { mutableStateOf<List<OnlineVoiceOption>>(emptyList()) }
     var selectedOnlineVoiceId by remember(provider) { mutableStateOf(onlineConfig.getVoice(provider)) }
+    val settingsCtx = LocalContext.current
+    val settingsStore = remember(settingsCtx) { AppStore(settingsCtx) }
+    var ocrSafeCleanup by remember {
+        mutableStateOf(settingsStore.getInt(VietnameseOcrCleaner.PREF_KEY_ENABLED, 1) == 1)
+    }
     var status by remember { mutableStateOf("Khóa API được mã hóa AES-256-GCM bằng Android Keystore.") }
     var usage by remember { mutableStateOf(onlineConfig.getUsageChars()) }
     var cacheStats by remember { mutableStateOf(OnlineTts.cacheInfo()) }
@@ -343,6 +348,55 @@ fun SettingsScreen(
                             onCheckedChange = {
                                 clickSound()
                                 onKeepAwakeChange(it)
+                            }
+                        )
+                    }
+                }
+
+                // Lọc lỗi OCR bảo thủ (giữ nguyên sách cổ & Hán-Việt)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            clickSound()
+                            val next = !ocrSafeCleanup
+                            ocrSafeCleanup = next
+                            settingsStore.putInt(VietnameseOcrCleaner.PREF_KEY_ENABLED, if (next) 1 else 0)
+                        },
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Lọc lỗi OCR bảo thủ",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Chỉ sửa lỗi kỹ thuật chắc chắn, giữ nguyên từ cổ và Hán-Việt",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = ocrSafeCleanup,
+                            onCheckedChange = { next ->
+                                clickSound()
+                                ocrSafeCleanup = next
+                                settingsStore.putInt(VietnameseOcrCleaner.PREF_KEY_ENABLED, if (next) 1 else 0)
                             }
                         )
                     }

@@ -210,7 +210,8 @@ object DocumentReader {
             listOf(DocPart(fallbackTitle.ifBlank { "Tài liệu" }, normalized.replace(DOCX_HEAD_MARKER, "").trim()))
         }
         val finalParts = splitParts(docParts)
-        if (finalParts.size > 1 && finalParts[0].title.startsWith("Mở đầu") && !isChapterHeading(finalParts[1].title)) {
+        // Chỉ đặt tên "Phần 1, Phần 2..." khi sách thực sự KHÔNG có tiêu đề chương nào (!foundHeading)
+        if (!foundHeading && finalParts.size > 1) {
             return finalParts.mapIndexed { idx, p -> DocPart("Phần ${idx + 1}", p.text) }
         }
         return finalParts

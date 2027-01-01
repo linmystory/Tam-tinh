@@ -753,7 +753,7 @@ object LunarCalendar {
     fun tuoiMu(birthYear: Int, targetYear: Int): Int = (targetYear - birthYear) + 1
 
     /** Kiểm tra Kim Lâu theo dư 9 của tuổi mụ (1: Thân, 3: Thê, 6: Tử, 8: Lục súc). */
-    fun checkKimLau(tuoiMu: Int): String? = when (tuoiMu % 9) {
+    fun checkKimLau(tuoiMu: Int): String? = if (tuoiMu <= 0) null else when (tuoiMu % 9) {
         1 -> "Kim Lâu Thân"
         3 -> "Kim Lâu Thê"
         6 -> "Kim Lâu Tử"
@@ -788,7 +788,7 @@ object LunarCalendar {
     fun isTamTai(birthYear: Int, targetYear: Int): Boolean = tamTaiYearIndex(birthYear, targetYear) > 0
 
     /** Tra khóa Năm Vận-niên (chu kỳ 9 năm) theo Ngọc Hạp Chánh Tông từ tuổi mụ. */
-    fun vanNienKey(tuoiMu: Int): String = when (((tuoiMu % 9) + 9) % 9) {
+    fun vanNienKey(tuoiMu: Int): String = if (tuoiMu <= 0) "" else when (((tuoiMu % 9) + 9) % 9) {
         1 -> "Cẩu cuồng phong"
         2 -> "Trư phùng hỏa"
         3 -> "Thử qui điền"

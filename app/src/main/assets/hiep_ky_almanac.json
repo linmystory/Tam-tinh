@@ -3,7 +3,7 @@
     "title": "Khâm định Hiệp kỷ biện phương thư",
     "editors": "Mai Cốc Thành chủ biên; Vũ Hoàng, Lân Bình dịch",
     "publisher": "NXB Mũi Cà Mau (1998), dịch từ bản NXB Cổ tịch Thượng Hải (1995)",
-    "note": "Dữ liệu trích lập và đối chiếu trực tiếp từ và. Các ngày kỵ dân gian (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ) được tách nhãn riêng theo tinh thần (Biện ngụy)."
+    "note": "Dữ liệu trích lập và đối chiếu trực tiếp từ nguyên bản. Các ngày kỵ dân gian (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ) được tách nhãn riêng theo tinh thần (Biện ngụy)."
   },
   "hy_than_by_can": {
     "Giáp": {
@@ -63,7 +63,7 @@
     "Theo (Biện ngụy), các ngày kỵ dân gian như Dương Công Kỵ không thuộc hệ thống chính thống của Hiệp kỷ; ứng dụng vẫn hiển thị nhưng tách nhãn rõ ràng để người dùng tự cân nhắc."
   ],
   "bien_nguy_notes": {
-    "Dương Công Kỵ": "(Biện ngụy, ) chỉ rõ Dương Công Kỵ khởi từ phép đếm 28 tú bắt đầu bằng Giác vào mồng 1 Tết rồi gán ngày tú Thất (Thất Hỏa Trư) làm ngày kỵ; do tháng đủ/thiếu khác nhau nên cách tính này thiếu nhất quán. Hiệp kỷ không coi đây là hung thần chính thống, song lịch dân gian Việt Nam và Ngọc Hạp Ký vẫn lưu truyền."
+    "Dương Công Kỵ": "Mục Biện ngụy chỉ rõ Dương Công Kỵ khởi từ phép đếm 28 tú bắt đầu bằng Giác vào mồng 1 Tết rồi gán ngày tú Thất (Thất Hỏa Trư) làm ngày kỵ; do tháng đủ/thiếu khác nhau nên cách tính này thiếu nhất quán. Hiệp kỷ không coi đây là hung thần chính thống, song lịch dân gian Việt Nam và Ngọc Hạp Ký vẫn lưu truyền."
   },
   "than_sat_meta": {
     "Thiên Đức": {
@@ -390,7 +390,7 @@
         "Bát Chuyên",
         "Chi:Hợi"
       ],
-      "note": "Trích (Lễ cưới, đón dâu, )."
+      "note": "Lễ cưới, đón dâu."
     },
     {
       "id": "ket_moi",
@@ -428,7 +428,7 @@
         "Ngũ Mộ",
         "Bát Chuyên"
       ],
-      "note": "Trích (Kết mối hôn nhân / Đem đồ lễ dạm hỏi, )."
+      "note": "Kết mối hôn nhân / Đem đồ lễ dạm hỏi."
     },
     {
       "id": "dong_tho",
@@ -463,7 +463,7 @@
         "Ngũ Mộ",
         "Địa Nang"
       ],
-      "note": "Trích (Khởi tạo động thổ – tu tạo, )."
+      "note": "Khởi tạo động thổ – tu tạo."
     },
     {
       "id": "cat_xa",
@@ -496,7 +496,7 @@
         "Tứ Phế",
         "Ngũ Mộ"
       ],
-      "note": "Trích (Dựng cột, cất xà, )."
+      "note": "Dựng cột, cất xà."
     },
     {
       "id": "khai_truong",
@@ -525,7 +525,7 @@
         "Tứ Phế",
         "Ngũ Mộ"
       ],
-      "note": "Trích (Khai trương, )."
+      "note": "Khai trương."
     },
     {
       "id": "giao_dich",
@@ -554,7 +554,7 @@
         "Tứ Phế",
         "Ngũ Mộ"
       ],
-      "note": "Trích (Lập khế ước, hợp đồng, giao dịch, )."
+      "note": "Lập khế ước, hợp đồng, giao dịch."
     },
     {
       "id": "nhap_trach",
@@ -589,7 +589,7 @@
         "Quy Kỵ",
         "Vãng Vong"
       ],
-      "note": "Trích (Di chuyển, dời bếp, )."
+      "note": "Di chuyển, dời bếp."
     },
     {
       "id": "xuat_hanh",
@@ -625,7 +625,7 @@
         "Vãng Vong",
         "Chi:Tỵ"
       ],
-      "note": "Trích (Xuất hành, )."
+      "note": "Xuất hành."
     },
     {
       "id": "nham_chuc",
@@ -661,7 +661,7 @@
         "Ngũ Mộ",
         "Vãng Vong"
       ],
-      "note": "Trích (Lên quan, nhậm chức, )."
+      "note": "Lên quan, nhậm chức."
     },
     {
       "id": "cung_te",
@@ -681,7 +681,7 @@
       "ki": [
         "Chi:Dần"
       ],
-      "note": "Trích (Cúng tế, )."
+      "note": "Cúng tế."
     },
     {
       "id": "cau_phuc",
@@ -712,7 +712,7 @@
         "Thiên Lại",
         "Tứ Phế"
       ],
-      "note": "Trích (Cầu phúc, )."
+      "note": "Cầu phúc."
     },
     {
       "id": "chua_benh",
@@ -752,7 +752,7 @@
         "Vãng Vong",
         "Chi:Mùi"
       ],
-      "note": "Trích (Cầu thầy, chữa bệnh, )."
+      "note": "Cầu thầy, chữa bệnh."
     },
     {
       "id": "ke_giuong",
@@ -775,7 +775,7 @@
         "Ngũ Mộ",
         "Chi:Thân"
       ],
-      "note": "Trích (Kê giường, )."
+      "note": "Kê giường."
     },
     {
       "id": "giai_tru",
@@ -808,7 +808,7 @@
         "Tứ Phế",
         "Ngũ Mộ"
       ],
-      "note": "Trích (Giải trừ, )."
+      "note": "Giải trừ."
     },
     {
       "id": "cat_toc",
@@ -828,7 +828,7 @@
         "Nguyệt Yếm",
         "Can:Đinh"
       ],
-      "note": "Trích (Trang điểm dung nhan, cạo đầu cắt tóc,; kỵ thêm ngày 12 và 15 âm lịch)."
+      "note": "Trang điểm dung nhan, cạo đầu cắt tóc; kỵ thêm ngày 12 và 15 âm lịch."
     },
     {
       "id": "may_do",
@@ -858,7 +858,7 @@
         "Nguyệt Yếm",
         "Tứ Phế"
       ],
-      "note": "Trích (May đo – cắt may quần áo, )."
+      "note": "May đo – cắt may quần áo."
     },
     {
       "id": "nap_tai",
@@ -889,7 +889,7 @@
         "Tiểu Hao",
         "Tứ Phế"
       ],
-      "note": "Trích (Nạp tiền của, )."
+      "note": "Nạp tiền của."
     },
     {
       "id": "trong_trot",
@@ -925,7 +925,7 @@
         "Địa Nang",
         "Can:Ất"
       ],
-      "note": "Trích (Trồng trọt, )."
+      "note": "Trồng trọt."
     },
     {
       "id": "pha_do",
@@ -943,7 +943,7 @@
         "Nguyệt Yếm",
         "Địa Nang"
       ],
-      "note": "Trích (Phá nhà, hủy tường, )."
+      "note": "Phá nhà, hủy tường."
     },
     {
       "id": "an_tang",
@@ -973,7 +973,7 @@
         "Phục Nhật",
         "Trùng Nhật"
       ],
-      "note": "Trích (An táng, )."
+      "note": "An táng."
     },
     {
       "id": "cai_tang",
@@ -999,7 +999,7 @@
         "Phục Nhật",
         "Trùng Nhật"
       ],
-      "note": "Trích (Cải táng, )."
+      "note": "Cải táng."
     }
   ]
 }

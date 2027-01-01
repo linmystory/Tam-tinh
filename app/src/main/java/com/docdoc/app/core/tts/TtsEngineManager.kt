@@ -28,6 +28,13 @@ enum class TtsPlaybackState {
     PAUSED
 }
 
+/** Nguồn sự thật duy nhất (Single Source of Truth) theo mô hình Media3 / YouTube / Spotify. */
+data class TtsPlaybackSession(
+    val state: TtsPlaybackState = TtsPlaybackState.IDLE,
+    val contentId: String = "",
+    val title: String = ""
+)
+
 data class TtsEngineInfo(
     val name: String,
     val label: String,
@@ -84,14 +91,20 @@ class TtsEngineManager(
     private var stopServiceRunnable: Runnable? = null
     @Volatile private var pausedByCall: Boolean = false
     @Volatile private var stoppedByUser: Boolean = false
+    @Volatile private var activeContentId: String = ""
+    @Volatile private var activeTitle: String = ""
     @Volatile private var lastChunks: List<String> = emptyList()
     @Volatile private var lastChunkIndex: Int = 0
     @Volatile private var lastRate: Float = 1.0f
     @Volatile private var lastPitch: Float = 1.0f
+    @Volatile private var lastContentId: String = ""
+    @Volatile private var lastTitle: String = ""
     @Volatile private var extInterruptRetries: Int = 0
     @Volatile private var lastRetryChunkIdx: Int = -1
     private val _playbackState = MutableStateFlow(TtsPlaybackState.IDLE)
     val playbackState: StateFlow<TtsPlaybackState> = _playbackState.asStateFlow()
+    private val _playbackSession = MutableStateFlow(TtsPlaybackSession())
+    val playbackSession: StateFlow<TtsPlaybackSession> = _playbackSession.asStateFlow()
 
     @Volatile var isSpeakingNow: Boolean = false
         private set
@@ -114,6 +127,17 @@ class TtsEngineManager(
             }
         }
         _playbackState.value = state
+        val sid = when (state) {
+            TtsPlaybackState.PLAYING -> activeContentId.ifEmpty { lastContentId }
+            TtsPlaybackState.PAUSED -> lastContentId.ifEmpty { activeContentId }
+            TtsPlaybackState.IDLE -> ""
+        }
+        val stitle = when (state) {
+            TtsPlaybackState.PLAYING -> activeTitle.ifEmpty { lastTitle }
+            TtsPlaybackState.PAUSED -> lastTitle.ifEmpty { activeTitle }
+            TtsPlaybackState.IDLE -> ""
+        }
+        _playbackSession.value = TtsPlaybackSession(state = state, contentId = sid, title = stitle)
     }
     @Volatile var onlineConfigProvider: (() -> OnlineTts.Config?)? = null
     private val onlineGen = AtomicInteger(0)
@@ -669,14 +693,16 @@ class TtsEngineManager(
         text: String,
         rate: Float = 1.0f,
         pitch: Float = 1.0f,
-        warmup: Boolean = true
+        warmup: Boolean = true,
+        contentId: String = "",
+        title: String = ""
     ): String? {
         if (text.isBlank()) return null
         val onlineCfg = onlineConfigProvider?.invoke()
         if (onlineCfg != null) {
-            return speakOnline(onlineCfg, text, rate, pitch, warmup)
+            return speakOnline(onlineCfg, text, rate, pitch, warmup, contentId, title)
         }
-        return speakOffline(text, rate, pitch, warmup)
+        return speakOffline(text, rate, pitch, warmup, contentId, title)
     }
 
     /** Đọc thử trực tiếp bằng cấu hình giọng online cụ thể (dùng trong màn hình Cài đặt). */
@@ -690,7 +716,9 @@ class TtsEngineManager(
         text: String,
         rate: Float,
         pitch: Float,
-        warmup: Boolean
+        warmup: Boolean,
+        contentId: String = "",
+        title: String = ""
     ): String? {
         stop()
         val myGen = onlineGen.incrementAndGet()
@@ -703,10 +731,16 @@ class TtsEngineManager(
         activeRate = rate
         activePitch = pitch
         activeBatchId = batchId
+        val resolvedId = contentId.trim().ifEmpty { "adhoc:$batchId" }
+        val resolvedTitle = title.trim()
+        activeContentId = resolvedId
+        activeTitle = resolvedTitle
         lastChunks = chunks
         lastChunkIndex = 0
         lastRate = rate
         lastPitch = pitch
+        lastContentId = resolvedId
+        lastTitle = resolvedTitle
         pausedByCall = false
         stoppedByUser = false
         extInterruptRetries = 0
@@ -805,7 +839,9 @@ class TtsEngineManager(
         text: String,
         rate: Float = 1.0f,
         pitch: Float = 1.0f,
-        warmup: Boolean = true
+        warmup: Boolean = true,
+        contentId: String = "",
+        title: String = ""
     ): String? {
         val engine = tts ?: return null
         if (!ready || text.isBlank()) return null
@@ -817,6 +853,8 @@ class TtsEngineManager(
         val chunks = splitIntoChunks(text, safeMax)
         if (chunks.isEmpty()) return null
 
+        onlineGen.incrementAndGet()
+        try { speedPlayer.abortAsync() } catch (_: Throwable) {}
         resumeRunnable?.let { mainHandler.removeCallbacks(it) }
         resumeRunnable = null
         val batchId = seq.incrementAndGet()
@@ -826,10 +864,16 @@ class TtsEngineManager(
         activeRate = rate
         activePitch = pitch
         activeBatchId = batchId
+        val resolvedId = contentId.trim().ifEmpty { "adhoc:$batchId" }
+        val resolvedTitle = title.trim()
+        activeContentId = resolvedId
+        activeTitle = resolvedTitle
         lastChunks = chunks
         lastChunkIndex = 0
         lastRate = rate
         lastPitch = pitch
+        lastContentId = resolvedId
+        lastTitle = resolvedTitle
         pausedByCall = false
         stoppedByUser = false
         extInterruptRetries = 0
@@ -877,6 +921,8 @@ class TtsEngineManager(
         if (activeChunks.isNotEmpty()) {
             lastChunks = activeChunks
             lastChunkIndex = activeChunkIndex.coerceIn(0, activeChunks.lastIndex)
+            if (activeContentId.isNotEmpty()) lastContentId = activeContentId
+            if (activeTitle.isNotEmpty()) lastTitle = activeTitle
             updatePlaybackState(TtsPlaybackState.PAUSED)
         } else if (lastChunks.isNotEmpty() && _playbackState.value == TtsPlaybackState.PAUSED) {
             updatePlaybackState(TtsPlaybackState.PAUSED)
@@ -888,8 +934,9 @@ class TtsEngineManager(
         releaseSessionLocks()
     }
 
-    /** Đọc tiếp từ đúng đoạn vừa dừng / bị ngắt (hoặc phát lại từ đầu nếu đã đọc xong). */
-    fun resumeOrReplayLast(): Boolean {
+    /** Đọc tiếp từ đúng đoạn vừa dừng / bị ngắt. Nếu truyền expectedContentId thì chỉ phát tiếp khi khớp đúng nội dung. */
+    fun resumeOrReplayLast(expectedContentId: String? = null): Boolean {
+        if (!expectedContentId.isNullOrEmpty() && lastContentId != expectedContentId) return false
         val saved = lastChunks
         if (saved.isEmpty() || !ready || tts == null) return false
         val startIdx = lastChunkIndex.coerceIn(0, saved.lastIndex)
@@ -897,6 +944,8 @@ class TtsEngineManager(
         activeChunkIndex = startIdx
         activeRate = lastRate
         activePitch = lastPitch
+        activeContentId = lastContentId
+        activeTitle = lastTitle
         stoppedByUser = false
         pausedByCall = false
         extInterruptRetries = 0
@@ -904,6 +953,18 @@ class TtsEngineManager(
         updatePlaybackState(TtsPlaybackState.PLAYING)
         resumeFromPausedState()
         return true
+    }
+
+    /** Dừng và xoá sạch phiên phát hiện tại (đưa về IDLE, xoá định danh bài cũ). */
+    fun clearSession() {
+        stop()
+        lastChunks = emptyList()
+        lastChunkIndex = 0
+        lastContentId = ""
+        lastTitle = ""
+        activeContentId = ""
+        activeTitle = ""
+        updatePlaybackState(TtsPlaybackState.IDLE)
     }
 
     fun shutdown() {

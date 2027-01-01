@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
         OnlineTts.cacheDir = java.io.File(filesDir, "online_tts_cache")
         OnlineTts.usageListener = { chars -> onlineConfig.addUsageChars(chars) }
         newsCatalog = NewsCatalog(this, store, cronetClient)
-        articleExtractor = ArticleExtractor(cronetClient)
+        articleExtractor = ArticleExtractor(cronetClient, this, store)
         wikisourceClient = WikisourceClient(cronetClient)
         gutenbergClient = GutenbergClient(cronetClient)
         foreignBooksClient = ForeignBooksClient(cronetClient)
@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
         cronetClient.registerQuicHosts(storyLibrary.quicHints())
         lifecycleScope.launch(Dispatchers.IO) {
             newsCatalog.refreshFromRemote("$REMOTE_STATUS_BASE/papers.json")
+            articleExtractor.refreshRules("$REMOTE_STATUS_BASE/article_rules.json")
             storyLibrary.refreshConfig("$REMOTE_STATUS_BASE/library.json")
         }
 
@@ -348,7 +349,8 @@ private fun TamTinhNativeApp(
     var shareBody by remember { mutableStateOf("") }
     var saveItems by remember { mutableStateOf<List<ChapterSaveItem>>(emptyList()) }
     var topBarSpeechText by remember { mutableStateOf("") }
-    val ttsState by ttsManager.playbackState.collectAsState()
+    val ttsSession by ttsManager.playbackSession.collectAsState()
+    val ttsState = ttsSession.state
     val isTtsPlaying = ttsState == TtsPlaybackState.PLAYING
     val isTtsPaused = ttsState == TtsPlaybackState.PAUSED
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -444,16 +446,9 @@ private fun TamTinhNativeApp(
             saveItems = emptyList()
             showSaveDialog = false
         }
-        val listenAllowed =
-            currentScreen == AppScreen.ICHING ||
-            currentScreen == AppScreen.TUVI ||
-            currentScreen == AppScreen.RITUALS
-        if (isTtsPlaying) {
-            ttsManager.stop()
-        }
-        if (!listenAllowed) {
-            topBarSpeechText = ""
-        }
+        // Theo mô hình YouTube/Spotify: đổi tab không xoá phiên đang phát nền,
+        // nhưng luôn xoá văn bản chờ đọc cũ của màn hình trước để nút Nghe trên thanh trên cùng đọc đúng tab đang đứng.
+        topBarSpeechText = ""
     }
 
     Scaffold(
@@ -524,17 +519,21 @@ private fun TamTinhNativeApp(
                             Text(if (compassRunning) "Tắt" else "Bật")
                         }
                     } else if (listenAllowed) {
-                        val topLabel = when (ttsState) {
+                        val textToRead = topBarSpeechText.trim()
+                        val screenContentId = if (textToRead.isNotEmpty()) "${currentScreen.name}:${textToRead.hashCode()}" else ""
+                        val isThisScreenSession = screenContentId.isNotEmpty() && ttsSession.contentId == screenContentId
+                        val screenTtsState = if (isThisScreenSession) ttsSession.state else TtsPlaybackState.IDLE
+                        val topLabel = when (screenTtsState) {
                             TtsPlaybackState.PLAYING -> "Tạm dừng"
                             TtsPlaybackState.PAUSED -> "Phát"
                             TtsPlaybackState.IDLE -> "Nghe"
                         }
-                        val topDesc = when (ttsState) {
-                            TtsPlaybackState.PLAYING -> "Tạm dừng đọc"
-                            TtsPlaybackState.PAUSED -> "Phát tiếp từ chỗ tạm dừng"
-                            TtsPlaybackState.IDLE -> "Nghe toàn bộ nội dung"
+                        val topDesc = when (screenTtsState) {
+                            TtsPlaybackState.PLAYING -> "Tạm dừng đọc ${currentScreen.title}"
+                            TtsPlaybackState.PAUSED -> "Phát tiếp ${currentScreen.title}"
+                            TtsPlaybackState.IDLE -> "Nghe toàn bộ ${currentScreen.title}"
                         }
-                        val topStateDesc = when (ttsState) {
+                        val topStateDesc = when (screenTtsState) {
                             TtsPlaybackState.PLAYING -> "Đang phát"
                             TtsPlaybackState.PAUSED -> "Đang tạm dừng"
                             TtsPlaybackState.IDLE -> "Chưa phát"
@@ -542,20 +541,30 @@ private fun TamTinhNativeApp(
                         TextButton(
                             onClick = {
                                 clickSound()
-                                when (ttsState) {
+                                when (screenTtsState) {
                                     TtsPlaybackState.PLAYING -> ttsManager.stop()
                                     TtsPlaybackState.PAUSED -> {
-                                        if (!ttsManager.resumeOrReplayLast()) {
-                                            val textToRead = topBarSpeechText.trim()
+                                        if (!ttsManager.resumeOrReplayLast(expectedContentId = screenContentId)) {
                                             if (textToRead.isNotEmpty()) {
-                                                ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
+                                                ttsManager.speak(
+                                                    textToRead,
+                                                    rate = speechRate,
+                                                    pitch = speechPitch,
+                                                    contentId = screenContentId,
+                                                    title = currentScreen.title
+                                                )
                                             }
                                         }
                                     }
                                     TtsPlaybackState.IDLE -> {
-                                        val textToRead = topBarSpeechText.trim()
                                         if (textToRead.isNotEmpty()) {
-                                            ttsManager.speak(textToRead, rate = speechRate, pitch = speechPitch)
+                                            ttsManager.speak(
+                                                textToRead,
+                                                rate = speechRate,
+                                                pitch = speechPitch,
+                                                contentId = screenContentId,
+                                                title = currentScreen.title
+                                            )
                                         } else {
                                             Toast.makeText(context, "Chưa có nội dung để nghe. Hãy tra cứu hoặc gieo quẻ trước.", Toast.LENGTH_SHORT).show()
                                         }
@@ -603,10 +612,13 @@ private fun TamTinhNativeApp(
                                     Toast.makeText(context, "Đang làm mới danh mục...", Toast.LENGTH_SHORT).show()
                                     uiScope.launch(Dispatchers.IO) {
                                         val okNews = newsCatalog.refreshFromRemote("${MainActivity.REMOTE_STATUS_BASE}/papers.json")
+                                        val okRules = articleExtractor.refreshRules("${MainActivity.REMOTE_STATUS_BASE}/article_rules.json")
                                         val okLib = storyLibrary.refreshConfig("${MainActivity.REMOTE_STATUS_BASE}/library.json")
                                         val msg = when {
-                                            okNews && okLib -> "Đã cập nhật danh mục báo và truyện."
+                                            (okNews || okRules) && okLib -> "Đã cập nhật danh mục báo, luật lọc và truyện."
+                                            okNews && okRules -> "Đã cập nhật danh mục báo và luật lọc bài."
                                             okNews -> "Đã cập nhật danh mục báo."
+                                            okRules -> "Đã cập nhật luật lọc bài báo."
                                             okLib -> "Đã cập nhật danh mục truyện."
                                             else -> "Chưa có cập nhật mới hoặc không kết nối được."
                                         }
@@ -659,11 +671,12 @@ private fun TamTinhNativeApp(
                                 Text("‹ Trước")
                             }
                             Spacer(modifier = Modifier.padding(horizontal = 6.dp))
+                            val activeTitleLabel = ttsSession.title.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
                             val transportLabel = if (isTtsPlaying) "Tạm dừng" else "Phát"
                             val transportDesc = when {
-                                isTtsPlaying -> "Tạm dừng đọc"
-                                isTtsPaused -> "Phát tiếp từ chỗ tạm dừng"
-                                else -> "Phát lại bài"
+                                isTtsPlaying -> "Tạm dừng đọc$activeTitleLabel"
+                                isTtsPaused -> "Phát tiếp$activeTitleLabel"
+                                else -> "Phát lại bài$activeTitleLabel"
                             }
                             val transportStateDesc = when (ttsState) {
                                 TtsPlaybackState.PLAYING -> "Đang phát"
@@ -676,7 +689,7 @@ private fun TamTinhNativeApp(
                                     if (isTtsPlaying) {
                                         ttsManager.stop()
                                     } else {
-                                        ttsManager.resumeOrReplayLast()
+                                        ttsManager.resumeOrReplayLast(expectedContentId = ttsSession.contentId.ifEmpty { null })
                                     }
                                 },
                                 modifier = Modifier.semantics {

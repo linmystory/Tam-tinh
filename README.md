@@ -1,11 +1,11 @@
-# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.3.2)
+# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.4.3)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không phụ thuộc Capacitor).
 
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.3.2` (`versionCode = 143`)
+- **Phiên bản:** `5.5.7` (`versionCode = 164`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
@@ -40,7 +40,7 @@ Kho mã nguồn có 3 workflow tại `.github/workflows/`:
 - `kiem-tra-bao.yml` — kiểm tra định kỳ các nguồn RSS báo chí (`scripts/check_feeds.py`).
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ `tam-tinh-native-v5_3_2.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
+1. Giải nén toàn bộ `tam-tinh-native-v5_3_5.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK & chạy Unit Test (không cần chữ ký)
@@ -171,3 +171,70 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 4. **Kinh Dịch:** gieo quẻ để nghe hiệu ứng 3 lớp khớp lúc hiện quẻ, kiểm tra **Quẻ 43 (Quải) hào Sơ Cửu** sạch hoàn toàn ghi chú OCR/PDF, mở rộng **Giải nghĩa Trình Di – Chu Hy**.
 5. **Tử Vi & La Bàn:** kiểm tra 4 tab Tử Vi (**21** việc dụng sự ở **Ngày tốt**, **4** thẻ độc lập ở **Xem tuổi**, **2** thẻ độc lập ở **Hợp tuổi**, **Tân Biên / Toàn Thư** tách bạch, chỉ dùng năm Can Chi); mở **La Bàn → Phong thủy** kiểm tra **36 tầng La Kinh**, **81 cặp Phi Tinh** và thanh 3 nút đáy ghim cố định.
 6. **Chẩn đoán & Nhật ký:** mở **Chẩn đoán**, xuất file `.zip` và kiểm tra đủ **5 tệp** gồm `device_info.txt`, `exit_reasons.txt`, `crash_native.txt`, `app_events.txt` (có mốc `[nav]`) và **`ui_snapshot.txt`** (chụp nội dung màn hình đang hiển thị).
+
+## Cập nhật v5.4.3 (`versionCode = 150`)
+- Thêm `app/src/main/assets/article_rules.json` (luật CSS bóc tách riêng theo mô hình Miniflux cho đủ 21 đầu báo Việt Nam, cập nhật nóng từ `trang-thai/article_rules.json`).
+- Nâng cấp `ArticleExtractor.kt` lên kiến trúc lai 2 tầng: Tầng 1 áp dụng luật CSS riêng của từng báo (chỉ xoá `remove` selector của báo đó), Tầng 2 loại node ẩn (`hidden`/`display:none`/`visibility:hidden`), bảo vệ khung bài trong `pruneNoiseNodes`, chấm điểm Readability + fallback DOM nguyên bản + JSON-LD.
+- Thêm `scripts/check_articles.py` và nối vào `.github/workflows/kiem-tra-bao.yml` để tự xuất bản `trang-thai/article_rules.json` và cảnh báo khi bài báo mới nhất tụt ngắn bất thường.
+
+### v5.4.4 (versionCode 151)
+- **Xem tuổi 2 tầng mạch lạc & chính xác tuyệt đối**:
+  - Bổ sung chọn **Giờ sinh** (tách rõ *Không rõ giờ*, *Giờ Tý sớm 0h–1h*, và *Giờ Tý muộn 23h–24h · +1 ngày*) và hiển thị đầy đủ trụ Can Chi **năm, tháng, ngày, giờ** (không tự suy diễn khi chưa rõ giờ).
+  - Thiết kế lại 4 thẻ (*Tổng quan & Bản mệnh*, *Cung Phi & Hướng nhà*, *Sao Cửu Diệu chiếu mệnh*, *Hạn năm & Xây dựng*) theo **2 tầng**: tầng trên (hiển thị mặc định & đọc TTS) là **văn xuôi tiếng Việt mượt mà, dễ hiểu** tổng hợp đúng từ dữ liệu tính toán của riêng tuổi đó; tầng dưới (mở bằng *Xem nguyên văn sách gốc*) giữ **100% nguyên văn sách cổ** kèm duy nhất dòng `Nguồn:` ở cuối thẻ.
+  - Khóa biên `tuoiMu <= 0` cho `checkKimLau` và `vanNienKey` để tránh sai lệch khi năm xem nhỏ hơn năm sinh.
+
+### v5.4.5 (versionCode 152)
+- **Xem tuổi liền mạch hơn**: Gom toàn bộ nút & nội dung *Xem nguyên văn sách gốc* xuống **duy nhất 1 thẻ ở cuối cùng** sau cả 4 thẻ văn xuôi (*Tổng quan & Bản mệnh*, *Cung Phi & Hướng nhà*, *Sao Cửu Diệu chiếu mệnh*, *Hạn năm & Xây dựng*). Khi đọc hoặc vuốt TalkBack từ trên xuống dưới không còn bị nút nguyên văn chen giữa các thẻ.
+
+### v5.4.6 (versionCode 153)
+- **Hoàn thiện chuẩn văn xuôi 2 tầng liền mạch cho toàn bộ mục còn lại**:
+  - **Ngày tốt**: Tách tầng văn xuôi mượt mà (tự đọc TTS) ở trên, gom toàn bộ thần sát, 12 canh giờ và dòng `Nguồn:` xuống duy nhất 1 nút mở rộng ở cuối.
+  - **Hợp tuổi**: Chuyển toàn bộ các thẻ (*Cung Phi & Hôn nhân*, *Bát San Giao Hợp*, *Ngũ Hành Nạp Âm/Can Chi*, *Tổng hợp tham khảo X/10*, *Nam can thú Nữ chi*) sang văn xuôi tiếng Việt mượt mà liền mạch (không nút chen giữa), gom toàn bộ nguyên văn sách gốc + `Nguồn:` xuống duy nhất 1 thẻ ở dưới cùng.
+  - **Lá số Tử Vi**: Sửa lỗi **văng ứng dụng (crash)** khi chọn *Giờ Tý muộn (23h–24h · +1 ngày)* (`birthHourIdx == 12`) chuyển từ tab Xem tuổi sang Lá số; đồng bộ tính Kim Lâu / Hoang Ốc / Tam Tai / Cửu Diệu theo đúng `chartLunarYear` (an toàn cả đêm Giao Thừa); mượt hóa giọng đọc TTS tổng quan lá số.
+
+### v5.4.7 (versionCode 154)
+- **Hoàn thiện Kinh Dịch & rà soát toàn diện toàn ứng dụng**:
+  - **Kinh Dịch**: Mở đầu bằng đoạn văn xuôi mạch lạc tóm tắt quẻ chính, số hào động và quẻ biến; **bỏ lặp TTS** (chỉ đọc 1 mạch bản dịch Ngô Tất Tố, không đọc đúp lời quẻ chính hai lần); dời nút *Xem nguyên văn chữ Hán* và mục *Bát cung, Thế–Ứng & Quẻ liên quan* xuống phía cuối để mạch đọc tiếng Việt hoàn toàn liền mạch.
+  - **Rà soát toàn bộ `birthHourIdx`**: Vá nốt lỗi **văng ứng dụng (`IndexOutOfBoundsException`)** còn sót lại trong hộp thoại chọn *Ngày giờ người xem* của tab **Lá số Tử Vi** khi `birthHourIdx == 12` (giờ Tý muộn).
+  - **Kiểm tra toàn dự án**: Đã rà cú pháp lexer toàn bộ tệp `.kt` và kiểm tra không còn rò rỉ số trang/tập/chương trên giao diện người dùng hay tệp dữ liệu.
+
+### v5.4.8 (versionCode 155)
+- **Đối chiếu các nền tảng Tử Vi lớn & đồng bộ hoàn toàn hiển thị ↔ giọng đọc**:
+  - **Tổng quan Lá số Tử Vi**: Hiển thị trực tiếp thẻ **văn xuôi mạch lạc** ngay trên màn hình (khớp 100% với giọng đọc TTS), bổ sung phân tích **tương quan Ngũ hành Mệnh ↔ Cục** (*Cục sinh Mệnh / Mệnh sinh Cục / Đồng hành / Mệnh khắc Cục / Cục khắc Mệnh*), gom toàn bộ thông số kỹ thuật thô xuống duy nhất 1 thẻ mở rộng bên dưới.
+  - **Bảo vệ biên phòng thủ**: Khóa `coerceIn(0, 11)` trên toàn bộ truy cập `LunarCalendar.CHI` và `LunarCalendar.HOUR_RANGES` trong `FeatureScreens.kt`.
+
+### v5.4.9 (versionCode 156)
+- **Hoàn thiện văn xuôi liền mạch cho tab Phong thủy (La bàn)**:
+  - Giữ nguyên **tab La bàn** gọn nhẹ để xoay máy đo nhanh; giữ nguyên **100% dữ liệu, nguyên tắc và bảng tra sách gốc** bên dưới (Tam Châm, 120 Phân Kim, Đo 3 điểm, Tứ Tượng Loan Đầu & 28 Tú, Bát Trạch, Huyền Không Phi Tinh, Bát Sát & Hoàng Tuyền, 60/72 Long, 36 tầng).
+  - Bổ sung thẻ **Tổng quan phong thủy** viết bằng **văn xuôi tiếng Việt mượt mà** ngay đầu tab *Phong thủy* (chạm đọc liền mạch một lượt), tổng hợp đúng dữ liệu đang đo: *Tọa/Hướng, chính hướng hay Không Vong, đánh giá Bát Trạch theo gia chủ, 4 mặt Tứ Tượng Loan Đầu, Huyền Không Phi Tinh và cảnh báo Bát Sát*.
+
+### v5.5.0 (versionCode 157)
+- **Bản kiểm toán toàn diện**: Sửa lỗi lặp từ `nên nên tránh` → `cần tránh` trong thẻ *Tổng quan phong thủy* (La bàn); xác nhận **48/48 tệp `.kt`** sạch lỗi cú pháp, **15/15 tệp JSON** hợp lệ, **109 tệp** kèm `.github/` đầy đủ và CRC sạch.
+
+### v5.5.1 (versionCode 158)
+- **Sửa lỗi giữ tên chương gốc cho sách PDF & ePub (`DocumentReader.kt`)**: Chỉ tự chia thành `Phần 1, Phần 2...` khi sách **thực sự không có tiêu đề chương nào** (`!foundHeading`). Mọi sách đã có chương rõ ràng sẽ giữ nguyên **100% tên chương gốc** (chỉ gắn `(1)`, `(2)` khi 1 chương dài hơn 48.000 ký tự để tránh tràn bộ nhớ TTS).
+
+### v5.5.2 (versionCode 159)
+- Thêm `VietnameseOcrCleaner.kt` (lọc lỗi OCR bảo thủ offline, giữ nguyên từ cổ & Hán-Việt, Whitelist Tử Vi/Kinh Dịch/Phong Thủy/Can Chi).
+- Thêm tiền xử lý kéo giãn tương phản histogram trước OCR trong `PdfOcr.kt` và công tắc **Lọc lỗi OCR bảo thủ** trong `SettingsScreen.kt` (mặc định bật).
+- Thêm `VietnameseOcrCleanerTest.kt`.
+
+### v5.5.3 (versionCode 160)
+- Tách danh sách chương thành màn hình toàn phần độc lập `FullScreenChapterPickerDialog` cho cả `BooksScreen` và `DocumentScreen`.
+- Ẩn hoàn toàn thanh `‹ Trước | Tạm dừng/Phát | Tiếp ›` và nút thừa khi chọn chương; bấm chương phát ngay và tự động đóng; giữ nguyên `autoNextChapter`.
+
+### v5.5.4 (versionCode 161)
+- Sửa `Calendar.set(birthYear, birthMonth - 1, safeBirthDay, 12, 0, 0)` cho giờ Tý muộn (+1 ngày) ở Lá số Tử Vi.
+- Đồng bộ `chartTuoiMu` theo `LunarCalendar.tuoiMu(...)` và đổi dòng `Tứ Hóa Lưu Niên` sang năm Can Chi.
+- Thêm `LunarCalendarCanonicalTest.kt` (kiểm chứng Tết 2024–2027, tháng 6 nhuận 2025, ngày 01/01/2027).
+
+### v5.5.5 (versionCode 162)
+- Khóa kín nốt nhánh `overviewProse` khi `chartTuoiMu <= 0` trong tab Lá số Tử Vi.
+- Đồng bộ lại phiên bản và nhật ký thay đổi trong `README.md`.
+
+### v5.5.6 (versionCode 163)
+- Thay âm thanh hướng **Bắc — Huyền Vũ** (`res/raw/tt_bac_huyen_vu.ogg`) bằng mẫu sóng nước êm **Calm ocean waves** của SamsterBirdies (Freesound `578524`, giấy phép **CC0 1.0**).
+- Cắt đoạn sóng êm 1,25 giây (t=21,50s), lọc ấm (`highpass 55 Hz`, `lowpass 3800 Hz`) chống chát trên loa điện thoại, fade-in/fade-out mềm, cân âm lượng (-14,0 dB) ngang với Thanh Long / Chu Tước / Bạch Hổ.
+
+### v5.5.7 (versionCode 164)
+- Rà soát đồng bộ âm thanh và giọng nói La bàn 100%: hủy trực tiếp `pendingSecondRunnable` trong `SynthSfx.stopActiveSounds()` để không còn callback chờ 380 ms khi thoát màn hình hoặc chuyển sang cảnh báo Không Vong.

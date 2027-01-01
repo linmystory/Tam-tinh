@@ -1,8 +1,14 @@
 package com.docdoc.app
 
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.net.URI
 import java.text.Normalizer
 
 data class ExtractedArticle(
@@ -13,19 +19,37 @@ data class ExtractedArticle(
     val author: String = ""
 )
 
+data class SiteArticleRule(
+    val content: List<String>,
+    val sapo: List<String> = emptyList(),
+    val author: List<String> = emptyList(),
+    val remove: List<String> = emptyList()
+)
+
 /**
- * Bộ bóc tách nội dung bài báo / trang web thuần Android dùng Jsoup (HTML5 DOM thật)
- * kết hợp thuật toán chấm điểm kiểu Mozilla Readability (tương đương bản v5.4.18)
- * và tối ưu riêng cho báo điện tử Việt Nam:
- *  - Xóa sạch quảng cáo, tin liên quan, bình luận, menu, chân trang, figure/figcaption/table
- *    theo đúng cây DOM (không bị lỗi lồng thẻ div hoặc cắt cụt nội dung như regex).
- *  - Giữ đầy đủ: Tiêu đề + Sapo + tiêu đề phụ (h2/h3) + toàn bộ đoạn văn (p) + danh sách (li) + Tác giả.
+ * Bộ bóc tách nội dung bài báo / trang web thuần Android (kiến trúc lai 2 tầng):
+ *  - Tầng 1 (ưu tiên, mô hình Miniflux): luật CSS theo từng tên miền từ article_rules.json
+ *    (hỗ trợ cập nhật nóng từ GitHub Raw trang-thai/article_rules.json, lưu cache AppStore).
+ *  - Tầng 2 (dự phòng & link ngoài): bỏ node ẩn kiểu readability-lxml 0.9 + bảo vệ khung bài
+ *    trong pruneNoiseNodes + chấm điểm Mozilla Readability + fallback DOM nguyên bản + JSON-LD.
+ *  - Giữ đầy đủ: Tiêu đề + Sapo + tiêu đề phụ (h2/h3) + đoạn văn (p) + danh sách (li) + Tác giả.
  *  - Tự chuẩn hóa dấu câu kết đoạn (.) để TTS nghỉ hơi tự nhiên.
  */
-class ArticleExtractor(private val http: CronetHttpClient) {
+class ArticleExtractor(
+    private val http: CronetHttpClient,
+    context: Context? = null,
+    private val store: AppStore? = null
+) {
+    private val appCtx = context?.applicationContext
+
+    @Volatile
+    private var siteRules: Map<String, SiteArticleRule> = loadCachedOrAssetRules()
 
     private val NOISE_TAG_SELECTOR =
         "script, style, noscript, svg, nav, footer, aside, form, iframe, button, select, option, canvas, figure, figcaption, table, template, dialog"
+
+    private val HIDDEN_NODE_SELECTOR =
+        "[hidden], [style*=display:none], [style*=display: none], [style*=visibility:hidden], [style*=visibility: hidden]"
 
     private val VN_CONTAINER_SELECTOR = listOf(
         "article.fck_detail",
@@ -94,24 +118,80 @@ class ArticleExtractor(private val http: CronetHttpClient) {
     private val JSON_LD_AUTHOR_STR_RE = Regex(
         "(?is)\"author\"\\s*:\\s*\"([^\"]{2,80})\""
     )
+    private val JSON_LD_BODY_RE = Regex(
+        "(?is)\"articleBody\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\]){80,})\""
+    )
+
+    /** Cập nhật luật CSS bóc tách bài báo từ GitHub Raw (không cần build lại APK). */
+    suspend fun refreshRules(remoteJsonUrl: String): Boolean = withContext(Dispatchers.IO) {
+        if (!remoteJsonUrl.startsWith("https://", ignoreCase = true)) return@withContext false
+        val res = try {
+            http.fetch(remoteJsonUrl, bypassCache = true)
+        } catch (t: Throwable) {
+            appCtx?.let { DiagEventTracker.error(it, "article_rules_sync", t) }
+            return@withContext false
+        }
+        if (res.status != 200) {
+            appCtx?.let { DiagEventTracker.event(it, "article_rules_sync", "HTTP ${res.status} from $remoteJsonUrl") }
+            return@withContext false
+        }
+        val parsed = parseRulesJson(res.data)
+        if (parsed.isEmpty()) return@withContext false
+        store?.putString(KEY_ARTICLE_RULES_JSON, res.data)
+        siteRules = parsed
+        appCtx?.let { DiagEventTracker.event(it, "article_rules_sync", "Updated ${parsed.size} site rules") }
+        true
+    }
 
     suspend fun fetchAndExtract(url: String, fallbackTitle: String = ""): ExtractedArticle {
-        val res = http.fetch(url)
+        val res = http.fetch(url, bypassCache = true)
         if (res.status != 200) {
             DiagLogger.event("news", "Extract HTTP ${res.status} url=$url")
             throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         }
         val doc = Jsoup.parse(res.data, res.url)
+        val host = normalizeHost(res.url)
+        val matchedRule = findRuleForHost(host)
+
         val title = extractTitleFromDoc(doc).ifBlank { fallbackTitle.trim() }
-        val author = extractAuthorFromDoc(doc, res.data)
+        val author = extractAuthorFromDoc(doc, res.data, matchedRule)
         val jsonLdBody = extractJsonLdArticleBody(res.data)
-        val domBody = extractBodyFromDoc(doc, title, author)
-        val useJsonLd = (domBody.length < 300 && jsonLdBody.length > domBody.length + 120) ||
-            (jsonLdBody.length > (domBody.length * 1.4).toInt() && jsonLdBody.length > domBody.length + 200)
-        val text = if (useJsonLd) jsonLdBody else domBody
+
+        // Tầng 1: luật CSS theo từng tên miền (kiểu Miniflux)
+        val ruleBody = if (matchedRule != null) {
+            extractBySiteRule(Jsoup.parse(res.data, res.url), matchedRule, title, author)
+        } else {
+            ""
+        }
+
+        // Tầng 2: Readability thuần Kotlin (chỉ bỏ qua khi Tầng 1 đã lấy đủ dài & rõ ràng)
+        val domBody = if (ruleBody.length >= 600) {
+            ""
+        } else {
+            extractBodyFromDoc(doc, title, author)
+        }
+        val rawFallbackBody = if (ruleBody.length < 600 && domBody.length < 600 && jsonLdBody.length < 600) {
+            extractUnprunedFallback(Jsoup.parse(res.data, res.url), title, author)
+        } else {
+            ""
+        }
+
+        val bestGenericDom = if (rawFallbackBody.length > domBody.length + 120) rawFallbackBody else domBody
+        val useRule = ruleBody.length >= 250 && (ruleBody.length >= (bestGenericDom.length * 0.75).toInt() || bestGenericDom.length < 300)
+        val baseDom = if (useRule) ruleBody else bestGenericDom
+        val useJsonLd = (baseDom.length < 300 && jsonLdBody.length > baseDom.length + 120) ||
+            (jsonLdBody.length > (baseDom.length * 1.4).toInt() && jsonLdBody.length > baseDom.length + 200)
+        val text = if (useJsonLd) jsonLdBody else baseDom
+        val mode = when {
+            useJsonLd -> "ld"
+            useRule -> "rule"
+            rawFallbackBody.length > domBody.length + 120 -> "raw"
+            else -> "dom"
+        }
+
         DiagLogger.event(
             "news",
-            "Extracted len=${text.length} author=${author.isNotBlank()} (${res.protocol}) url=$url"
+            "Extracted len=${text.length} (rule=${ruleBody.length}, dom=${domBody.length}, raw=${rawFallbackBody.length}, ld=${jsonLdBody.length}, mode=$mode) host=$host author=${author.isNotBlank()} (${res.protocol}) url=$url"
         )
         return ExtractedArticle(
             title = Normalizer.normalize(title, Normalizer.Form.NFC),
@@ -133,10 +213,10 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         return doc.title().trim().lineSequence().firstOrNull()?.trim().orEmpty()
     }
 
-    fun extractAuthor(html: String): String = extractAuthorFromDoc(Jsoup.parse(html), html)
+    fun extractAuthor(html: String): String = extractAuthorFromDoc(Jsoup.parse(html), html, null)
 
-    /** Bóc tách tên tác giả từ JSON-LD, thẻ meta, khối tác giả chuẩn báo Việt, hoặc dòng chữ đậm căn phải. */
-    private fun extractAuthorFromDoc(doc: Document, rawHtml: String): String {
+    /** Bóc tách tên tác giả từ JSON-LD, thẻ meta, rule của báo, khối tác giả chuẩn, hoặc chữ đậm căn phải. */
+    private fun extractAuthorFromDoc(doc: Document, rawHtml: String, rule: SiteArticleRule?): String {
         fun cleanCandidate(raw: String): String {
             val txt = raw
                 .replace(Regex("""\s+"""), " ")
@@ -172,13 +252,22 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             if (c.isNotEmpty()) return c
         }
 
-        // 3. Khối tác giả HTML
+        // 3. Rule tác giả riêng của báo (nếu có)
+        if (rule != null && rule.author.isNotEmpty()) {
+            val sel = rule.author.joinToString(", ")
+            for (el in doc.select(sel)) {
+                val c = cleanCandidate(el.text())
+                if (c.isNotEmpty()) return c
+            }
+        }
+
+        // 4. Khối tác giả HTML chung
         for (el in doc.select(AUTHOR_SELECTOR)) {
             val c = cleanCandidate(el.text())
             if (c.isNotEmpty()) return c
         }
 
-        // 4. Dòng chữ đậm căn phải cuối bài (phổ biến trên báo Việt như VnExpress/CafeF)
+        // 5. Dòng chữ đậm căn phải cuối bài (phổ biến trên báo Việt như VnExpress/CafeF)
         val rightAligned = doc.select("p[style*=right] strong, p[style*=right] b, p[align=right] strong, p[align=right] b")
         rightAligned.lastOrNull()?.text()?.let {
             val c = cleanCandidate(it)
@@ -186,10 +275,6 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         }
         return ""
     }
-
-    private val JSON_LD_BODY_RE = Regex(
-        "(?is)\"articleBody\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\]){80,})\""
-    )
 
     private fun extractJsonLdArticleBody(rawHtml: String): String {
         val m = JSON_LD_BODY_RE.find(rawHtml) ?: return ""
@@ -208,25 +293,71 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             .trim()
     }
 
-    fun extractBody(html: String, title: String = "", author: String = ""): String {
+    fun extractBody(html: String, title: String = "", author: String = "", url: String = ""): String {
+        val rule = if (url.isNotBlank()) findRuleForHost(normalizeHost(url)) else null
         val jsonLdBody = extractJsonLdArticleBody(html)
-        val domBody = extractBodyFromDoc(Jsoup.parse(html), title, author)
-        val useJsonLd = (domBody.length < 300 && jsonLdBody.length > domBody.length + 120) ||
-            (jsonLdBody.length > (domBody.length * 1.4).toInt() && jsonLdBody.length > domBody.length + 200)
-        return if (useJsonLd) jsonLdBody else domBody
+        val ruleBody = if (rule != null) extractBySiteRule(Jsoup.parse(html, url), rule, title, author) else ""
+        val domBody = if (ruleBody.length >= 600) "" else extractBodyFromDoc(Jsoup.parse(html, url), title, author)
+        val rawFallback = if (ruleBody.length < 600 && domBody.length < 600 && jsonLdBody.length < 600) {
+            extractUnprunedFallback(Jsoup.parse(html, url), title, author)
+        } else {
+            ""
+        }
+        val bestGenericDom = if (rawFallback.length > domBody.length + 120) rawFallback else domBody
+        val useRule = ruleBody.length >= 250 && (ruleBody.length >= (bestGenericDom.length * 0.75).toInt() || bestGenericDom.length < 300)
+        val baseDom = if (useRule) ruleBody else bestGenericDom
+        val useJsonLd = (baseDom.length < 300 && jsonLdBody.length > baseDom.length + 120) ||
+            (jsonLdBody.length > (baseDom.length * 1.4).toInt() && jsonLdBody.length > baseDom.length + 200)
+        return if (useJsonLd) jsonLdBody else baseDom
+    }
+
+    /** Tầng 1 (Miniflux): chọn đúng khung bài bằng CSS selector của từng báo, chỉ xoá remove-selector riêng. */
+    private fun extractBySiteRule(doc: Document, rule: SiteArticleRule, title: String, author: String): String {
+        if (rule.content.isEmpty()) return ""
+        val sapo = extractSapo(doc, title, rule.sapo)
+        doc.select(NOISE_TAG_SELECTOR).remove()
+        doc.select(HIDDEN_NODE_SELECTOR).remove()
+
+        var bestBlocks: List<String> = emptyList()
+        var bestLen = 0
+        for (selector in rule.content) {
+            val matches = try {
+                doc.select(selector)
+            } catch (_: Throwable) {
+                continue
+            }
+            if (matches.isEmpty()) continue
+            val combined = ArrayList<String>()
+            for (el in matches) {
+                val copy = el.clone()
+                if (rule.remove.isNotEmpty()) {
+                    try {
+                        copy.select(rule.remove.joinToString(", ")).remove()
+                    } catch (_: Throwable) {}
+                }
+                combined.addAll(extractCleanBlocks(copy, title, minParaLen = 12))
+            }
+            val uniqueBlocks = combined.distinct()
+            val len = uniqueBlocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestLen = len
+                bestBlocks = uniqueBlocks
+            }
+        }
+        if (bestBlocks.isEmpty()) return ""
+        return finalizeBlocks(sapo, bestBlocks, title, author)
     }
 
     private fun extractBodyFromDoc(doc: Document, title: String, author: String): String {
         val sapo = extractSapo(doc, title)
 
-        // Xóa thẻ rác trước khi chấm điểm DOM (giống v5.4.18)
+        // Xóa thẻ rác & node ẩn thật sự trước khi chấm điểm DOM (readability-lxml 0.9)
         doc.select(NOISE_TAG_SELECTOR).remove()
+        doc.select(HIDDEN_NODE_SELECTOR).remove()
 
-        // Xóa các khối rác lồng nhau theo ranh giới từ (an toàn tuyệt đối, không xóa nhầm nội dung chính)
+        // Xóa các khối rác lồng nhau theo ranh giới từ (luôn bảo vệ vùng nội dung chính)
         pruneNoiseNodes(doc.body())
 
-        // 1. Ưu tiên vùng nội dung chuẩn của báo Việt
-        var bestContainer: Element? = null
         var bestBlocks: List<String> = emptyList()
         var bestLen = 0
         for (el in doc.select(VN_CONTAINER_SELECTOR)) {
@@ -234,53 +365,46 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             val len = blocks.sumOf { it.length }
             if (len > bestLen) {
                 bestLen = len
-                bestContainer = el
                 bestBlocks = blocks
             }
         }
 
-        // 2. Fallback: <article> hoặc <main>
-        if (bestLen < 250) {
-            for (el in doc.select("article, main, [role=main]")) {
-                val blocks = extractCleanBlocks(el, title, minParaLen = 12)
-                val len = blocks.sumOf { it.length }
-                if (len > bestLen) {
-                    bestLen = len
-                    bestContainer = el
-                    bestBlocks = blocks
-                }
+        for (el in doc.select("article, main, [role=main]")) {
+            val blocks = extractCleanBlocks(el, title, minParaLen = 12)
+            val len = blocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestLen = len
+                bestBlocks = blocks
             }
         }
 
-        // 3. Fallback Readability-style DOM scoring: chấm điểm mọi phần tử cha có nhiều đoạn văn dài, ít liên kết
-        if (bestLen < 250) {
-            val scored = scoreReadabilityContainer(doc.body())
-            if (scored != null) {
-                val blocks = extractCleanBlocks(scored, title, minParaLen = 20)
-                if (blocks.sumOf { it.length } > bestLen) {
-                    bestContainer = scored
-                    bestBlocks = blocks
-                    bestLen = blocks.sumOf { it.length }
-                }
+        val scored = scoreReadabilityContainer(doc.body())
+        if (scored != null) {
+            val blocks = extractCleanBlocks(scored, title, minParaLen = 12)
+            val len = blocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestBlocks = blocks
+                bestLen = len
             }
         }
 
-        // 4. Fallback cuối cùng: lấy toàn bộ các khối sạch trên body
         if (bestBlocks.isEmpty()) {
             bestBlocks = extractCleanBlocks(doc.body(), title, minParaLen = 28)
         }
 
+        return finalizeBlocks(sapo, bestBlocks, title, author)
+    }
+
+    private fun finalizeBlocks(sapo: String, bodyBlocks: List<String>, title: String, author: String): String {
         val merged = buildList {
-            if (sapo.isNotBlank() && bestBlocks.none { it.contains(sapo.take(40), ignoreCase = true) }) {
+            if (sapo.isNotBlank() && bodyBlocks.none { it.contains(sapo.take(40), ignoreCase = true) }) {
                 add(ensureEndPunctuation(sapo))
             }
-            addAll(bestBlocks)
+            addAll(bodyBlocks)
         }
-
         val normTitle = normalizeForCompare(title)
         val normAuthor = normalizeForCompare(author)
-
-        val cleaned = merged
+        return merged
             .dropWhile { normTitle.isNotEmpty() && normalizeForCompare(it) == normTitle }
             .let { list ->
                 if (normAuthor.isNotEmpty() && list.isNotEmpty() && normalizeForCompare(list.last()) == normAuthor) {
@@ -290,12 +414,21 @@ class ArticleExtractor(private val http: CronetHttpClient) {
                 }
             }
             .distinct()
-
-        return cleaned.joinToString("\n\n").trim()
+            .joinToString("\n\n")
+            .trim()
     }
 
-    private fun extractSapo(doc: Document, title: String): String {
-        val el = doc.selectFirst(SAPO_SELECTOR) ?: return ""
+    private fun extractSapo(doc: Document, title: String, customSelectors: List<String> = emptyList()): String {
+        val sel = if (customSelectors.isNotEmpty()) {
+            (customSelectors + SAPO_SELECTOR).joinToString(", ")
+        } else {
+            SAPO_SELECTOR
+        }
+        val el = try {
+            doc.selectFirst(sel)
+        } catch (_: Throwable) {
+            doc.selectFirst(SAPO_SELECTOR)
+        } ?: return ""
         val txt = el.text().replace(Regex("""\s+"""), " ").trim()
         if (txt.length < 20 || txt.length > 500) return ""
         if (title.isNotBlank() && normalizeForCompare(txt) == normalizeForCompare(title)) return ""
@@ -307,6 +440,12 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         val toRemove = ArrayList<Element>()
         for (el in root.allElements) {
             if (el === root || el.tagName() == "body" || el.tagName() == "html") continue
+            // Tuyệt đối KHÔNG xóa thẻ bao ngoài đang chứa vùng nội dung bài viết thật
+            if (el.selectFirst(VN_CONTAINER_SELECTOR) != null || el.selectFirst("article, main, [role=main]") != null) {
+                continue
+            }
+            val realParaCount = el.select("p").count { it.text().trim().length >= 60 && linkDensity(it) < 0.35 }
+            if (realParaCount >= 3) continue
             val role = el.attr("role").lowercase()
             val ariaHidden = el.attr("aria-hidden").equals("true", ignoreCase = true)
             if (ariaHidden || role == "navigation" || role == "banner" || role == "contentinfo" || role == "complementary") {
@@ -318,7 +457,6 @@ class ArticleExtractor(private val http: CronetHttpClient) {
                 UNLIKELY_CANDIDATES_RE.containsMatchIn(matchStr) &&
                 !OK_MAYBE_CANDIDATE_RE.containsMatchIn(matchStr)
             ) {
-                // Không xóa nhầm thẻ bao ngoài chứa nội dung bài viết thật (nhiều chữ, ít link)
                 val textLen = el.text().length
                 if (textLen >= 250 && linkDensity(el) < 0.35) continue
                 toRemove.add(el)
@@ -329,12 +467,48 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         }
     }
 
+    /** Lượt dự phòng không chạy pruneNoiseNodes (chỉ bỏ script/style/nav/footer/aside/form/iframe/node ẩn). */
+    private fun extractUnprunedFallback(doc: Document, title: String, author: String): String {
+        val sapo = extractSapo(doc, title)
+        doc.select("script, style, noscript, svg, nav, footer, aside, form, iframe, button, select, option, canvas, template, dialog").remove()
+        doc.select(HIDDEN_NODE_SELECTOR).remove()
+        var bestBlocks: List<String> = emptyList()
+        var bestLen = 0
+        for (el in doc.select(VN_CONTAINER_SELECTOR)) {
+            val blocks = extractCleanBlocks(el, title, minParaLen = 12)
+            val len = blocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestLen = len
+                bestBlocks = blocks
+            }
+        }
+        for (el in doc.select("article, main, [role=main]")) {
+            val blocks = extractCleanBlocks(el, title, minParaLen = 12)
+            val len = blocks.sumOf { it.length }
+            if (len > bestLen) {
+                bestLen = len
+                bestBlocks = blocks
+            }
+        }
+        val scored = scoreReadabilityContainer(doc.body())
+        if (scored != null) {
+            val blocks = extractCleanBlocks(scored, title, minParaLen = 12)
+            if (blocks.sumOf { it.length } > bestLen) {
+                bestBlocks = blocks
+            }
+        }
+        if (bestBlocks.isEmpty()) {
+            bestBlocks = extractCleanBlocks(doc.body(), title, minParaLen = 28)
+        }
+        return finalizeBlocks(sapo, bestBlocks, title, author)
+    }
+
     private fun scoreReadabilityContainer(root: Element): Element? {
         val scores = HashMap<Element, Double>()
         for (p in root.select("p, li, pre")) {
             val txt = p.text().replace(Regex("""\s+"""), " ").trim()
             if (txt.length < 25) continue
-            if (linkDensity(p) >= 0.45) continue
+            if (linkDensity(p) >= 0.70) continue
             val commas = txt.count { it == ',' || it == ';' }
             val pts = 1.0 + commas + (txt.length / 100.0).coerceAtMost(3.0)
             p.parent()?.let { parent ->
@@ -364,9 +538,8 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         val normTitle = normalizeForCompare(title)
         val out = ArrayList<String>()
         for (el in scope.select("h2, h3, p, li")) {
-            // Bỏ thẻ cha nếu chứa phần tử con p/li (giống v5.4.18)
             if (el.selectFirst("p, li") != null) continue
-            if (linkDensity(el) >= 0.45) continue
+            if (linkDensity(el) >= 0.85) continue
             val rawText = el.text().replace(Regex("""\s+"""), " ").trim()
             val tag = el.tagName().lowercase()
             val minLen = when (tag) {
@@ -389,6 +562,73 @@ class ArticleExtractor(private val http: CronetHttpClient) {
         return out.distinct()
     }
 
+    private fun normalizeHost(url: String): String {
+        return try {
+            val h = URI(url).host?.lowercase().orEmpty()
+            if (h.startsWith("www.")) h.substring(4) else h
+        } catch (_: Throwable) {
+            ""
+        }
+    }
+
+    private fun findRuleForHost(host: String): SiteArticleRule? {
+        if (host.isEmpty()) return null
+        siteRules[host]?.let { return it }
+        val parts = host.split('.')
+        for (i in 1 until parts.size - 1) {
+            val parent = parts.subList(i, parts.size).joinToString(".")
+            siteRules[parent]?.let { return it }
+        }
+        return null
+    }
+
+    private fun loadCachedOrAssetRules(): Map<String, SiteArticleRule> {
+        val cached = store?.getString(KEY_ARTICLE_RULES_JSON, "").orEmpty()
+        if (cached.isNotBlank()) {
+            val parsed = parseRulesJson(cached)
+            if (parsed.isNotEmpty()) return parsed
+        }
+        val ctx = appCtx ?: return emptyMap()
+        return try {
+            val assetText = ctx.assets.open("article_rules.json").bufferedReader(Charsets.UTF_8).readText()
+            parseRulesJson(assetText)
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+    }
+
+    private fun parseRulesJson(raw: String): Map<String, SiteArticleRule> = try {
+        val root = JSONObject(raw.trim())
+        val rulesObj = root.optJSONObject("rules") ?: return emptyMap()
+        val out = LinkedHashMap<String, SiteArticleRule>()
+        val keys = rulesObj.keys()
+        while (keys.hasNext()) {
+            val host = keys.next().trim().lowercase()
+            val obj = rulesObj.optJSONObject(host) ?: continue
+            val content = jsonStringList(obj.optJSONArray("content"))
+            if (content.isEmpty()) continue
+            out[host] = SiteArticleRule(
+                content = content,
+                sapo = jsonStringList(obj.optJSONArray("sapo")),
+                author = jsonStringList(obj.optJSONArray("author")),
+                remove = jsonStringList(obj.optJSONArray("remove"))
+            )
+        }
+        out
+    } catch (_: Throwable) {
+        emptyMap()
+    }
+
+    private fun jsonStringList(arr: JSONArray?): List<String> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<String>(arr.length())
+        for (i in 0 until arr.length()) {
+            val s = arr.optString(i, "").trim()
+            if (s.isNotEmpty()) out.add(s)
+        }
+        return out
+    }
+
     private fun ensureEndPunctuation(text: String): String {
         val t = text.trim()
         if (t.isEmpty()) return ""
@@ -400,5 +640,9 @@ class ArticleExtractor(private val http: CronetHttpClient) {
             .trim()
             .trimEnd('.', '!', '?', '…', ':', ';')
             .lowercase()
+    }
+
+    companion object {
+        private const val KEY_ARTICLE_RULES_JSON = "cached_article_rules_json"
     }
 }

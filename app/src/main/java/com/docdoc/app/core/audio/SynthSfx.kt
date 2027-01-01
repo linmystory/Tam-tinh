@@ -391,6 +391,8 @@ object SynthSfx {
 
     /** Dừng ngay mọi âm thanh SoundPool & AudioTrack đang phát (dùng khi rời màn hình La bàn). */
     fun stopActiveSounds() {
+        pendingSecondRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingSecondRunnable = null
         playGen.incrementAndGet()
         activeTrack.getAndSet(null)?.let { old ->
             try { old.stop(); old.release() } catch (_: Throwable) {}
