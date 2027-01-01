@@ -5,7 +5,7 @@
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.5.8` (`versionCode = 165`)
+- **Phiên bản:** `5.5.9` (`versionCode = 166`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
@@ -241,3 +241,9 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
 ### v5.5.8 (versionCode 165)
 - Sửa lỗi biên dịch Kotlin ở `FeatureScreens.kt` (dòng 4632): tách `ncQuoteSuffix` và thoát dấu ngoặc kép `\"$q\"` trong phần *Nam can thú Nữ chi* của tab Hợp tuổi.
+
+### v5.6.1 (versionCode 166)
+- Sửa bộ ghép chữ đơn giãn cách trong `VietnameseOcrCleaner.kt` (lỗi test `preservesShortPairsAndRomanNumerals` do `"a e ở"` bị ghép thành `"aeở"`): yêu cầu cụm chữ đơn phải có ít nhất 1 phụ âm tiếng Việt (`bcdđghklmnpqrstvx`).
+
+- **v5.6.1 (`versionCode = 168`)**: Rà soát toàn diện 53 tệp Kotlin, 15 JSON, 6 XML và 4 script Python; dọn biến thừa/nhánh chết trong `SunMoonCalculator.kt`, thêm cuộn ngang cho hàng chọn vùng `Nắng & Trăng` khi phóng to chữ, khử trùng lặp `PROTECTED_TOKENS` trong `VietnameseOcrCleaner.kt`.
+- **v5.6.0 (`versionCode = 167`)**: Thêm công cụ **Nắng & Trăng** (hướng Mặt Trời, giờ mọc/lặn, pha trăng & hướng Mặt Trăng, đối chiếu hướng đang đo) tính 100% ngoại tuyến theo giờ Việt Nam (không dùng GPS/quyền vị trí), ghim sát cạnh nút **Gia chủ & năm vận** trong **La bàn → Phong thủy**; bổ sung unit test `SunMoonCalculatorTest`.

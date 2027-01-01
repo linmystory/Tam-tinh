@@ -122,7 +122,11 @@ object VietnameseOcrCleaner {
             // Bỏ qua nếu toàn chữ in hoa giống viết tắt hoặc số La Mã (vd: "I I I", "A B C")
             val hasLower = parts.any { ch -> ch.length == 1 && ch[0].isLowerCase() }
             val hasVietDiacritic = VIET_DIACRITIC_CHAR_RE.containsMatchIn(rawGroup)
-            if (hasLower || hasVietDiacritic) parts.joinToString("") else rawGroup
+            // Phải có ít nhất 1 phụ âm đơn (tránh ghép nhầm cụm từ đơn nguyên âm như "a e ở")
+            val hasConsonant = parts.any { ch ->
+                ch.length == 1 && ch[0].lowercaseChar() in "bcdđghklmnpqrstvx"
+            }
+            if ((hasLower || hasVietDiacritic) && hasConsonant) parts.joinToString("") else rawGroup
         }
 
         // 6. Sửa nhầm 'O'/'o' kẹp giữa các chữ số (vd: "2O26" -> "2026")

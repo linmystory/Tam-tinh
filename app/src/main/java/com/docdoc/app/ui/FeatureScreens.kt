@@ -1958,6 +1958,22 @@ fun CompassScreen(
     var buildYear by remember { mutableIntStateOf(java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+07:00")).get(java.util.Calendar.YEAR).coerceIn(1800, 2199)) }
     var showPeriodExplain by remember { mutableStateOf(false) }
     var showPhongThuyCustomize by remember { mutableStateOf(false) }
+    var showSunMoon by remember { mutableStateOf(false) }
+    val sunMoonStore = remember(compassCtx) { AppStore(compassCtx) }
+    var sunMoonRegion by remember {
+        mutableStateOf(
+            SunMoonRegion.fromId(
+                sunMoonStore.getString(SunMoonRegion.PREF_KEY, SunMoonRegion.TRUNG.id)
+            )
+        )
+    }
+    var sunMoonTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(showSunMoon) {
+        while (showSunMoon) {
+            kotlinx.coroutines.delay(60_000L)
+            sunMoonTick += 1
+        }
+    }
     var show28Tu by remember { mutableStateOf(false) }
     var show36Layers by remember { mutableStateOf(false) }
     var lastChimeDir by remember { mutableIntStateOf(-1) }
@@ -2225,11 +2241,127 @@ fun CompassScreen(
             val ownerLeapTxt = if (ownerLunar.leap) " (nhuận)" else ""
             val ownerDayOpts = (1..maxOwnerDay).map { idx -> (idx - 1) to "$idx" }
             val ownerMonthOpts = (1..12).map { idx -> (idx - 1) to "Tháng $idx" }
-            ClickOutlinedButton(
-                text = if (showPhongThuyCustomize) "Ẩn tùy chỉnh gia chủ & năm vận" else "Tùy chỉnh gia chủ & năm vận",
-                onClick = { showPhongThuyCustomize = !showPhongThuyCustomize },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ClickOutlinedButton(
+                    text = if (showPhongThuyCustomize) "Ẩn gia chủ" else "Gia chủ & năm vận",
+                    onClick = {
+                        showPhongThuyCustomize = !showPhongThuyCustomize
+                        if (showPhongThuyCustomize) showSunMoon = false
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ClickOutlinedButton(
+                    text = if (showSunMoon) "Ẩn nắng & trăng" else "Nắng & Trăng",
+                    onClick = {
+                        showSunMoon = !showSunMoon
+                        if (showSunMoon) {
+                            showPhongThuyCustomize = false
+                            sunMoonTick += 1
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (showSunMoon) {
+                val sunMoonSnap = remember(sunMoonRegion, displayAzimuth, sunMoonTick) {
+                    SunMoonCalculator.compute(
+                        region = sunMoonRegion,
+                        headingDeg = displayAzimuth
+                    )
+                }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            clickSound()
+                            ttsManager.speak(
+                                SunMoonCalculator.buildSpeechSummary(sunMoonSnap, displayAzimuth),
+                                rate = speechRate,
+                                pitch = speechPitch
+                            )
+                        }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "Hướng nắng & Mặt Trăng",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SunMoonRegion.entries.forEach { reg ->
+                                FilterChip(
+                                    selected = sunMoonRegion == reg,
+                                    onClick = {
+                                        clickSound()
+                                        sunMoonRegion = reg
+                                        sunMoonStore.putString(SunMoonRegion.PREF_KEY, reg.id)
+                                    },
+                                    label = { Text(reg.shortLabel) }
+                                )
+                            }
+                        }
+                        val sunNowTxt = if (sunMoonSnap.sunNow.isAboveHorizon) {
+                            "hướng ${sunMoonSnap.sunNow.directionName} (${sunMoonSnap.sunNow.azimuthDeg}°), cao ${sunMoonSnap.sunNow.altitudeDeg}°"
+                        } else {
+                            "đã dưới đường chân trời"
+                        }
+                        Text(
+                            "Mặt Trời (${SunMoonCalculator.formatTime(sunMoonSnap.hour * 60 + sunMoonSnap.minute)}): $sunNowTxt",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        val riseTxt = sunMoonSnap.sunrise?.let {
+                            "Mọc ${SunMoonCalculator.formatTime(it.minutesOfDay)} (${it.directionName} ${it.azimuthDeg}°)"
+                        } ?: "Mọc —"
+                        val setTxt = sunMoonSnap.sunset?.let {
+                            "Lặn ${SunMoonCalculator.formatTime(it.minutesOfDay)} (${it.directionName} ${it.azimuthDeg}°)"
+                        } ?: "Lặn —"
+                        Text(
+                            "$riseTxt · $setTxt",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        val moonNowTxt = if (sunMoonSnap.moonNow.isAboveHorizon) {
+                            "hướng ${sunMoonSnap.moonNow.directionName} (${sunMoonSnap.moonNow.azimuthDeg}°), cao ${sunMoonSnap.moonNow.altitudeDeg}°"
+                        } else {
+                            "dưới đường chân trời"
+                        }
+                        Text(
+                            "Mặt Trăng: ${sunMoonSnap.moonPhaseName}, sáng ~${sunMoonSnap.moonIlluminationPct}% · $moonNowTxt",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        val mRiseTxt = sunMoonSnap.moonRise?.let {
+                            "Mọc ${SunMoonCalculator.formatTime(it.minutesOfDay)} (${it.directionName})"
+                        } ?: "Không mọc trong ngày"
+                        val mSetTxt = sunMoonSnap.moonSet?.let {
+                            "Lặn ${SunMoonCalculator.formatTime(it.minutesOfDay)} (${it.directionName})"
+                        } ?: "Không lặn trong ngày"
+                        Text(
+                            "Trăng: $mRiseTxt · $mSetTxt",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Hướng đang đo ($displayAzimuth°): ${sunMoonSnap.sunlightAdvice}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "Tính ngoại tuyến theo giờ Việt Nam (không dùng GPS). Chạm thẻ để nghe đọc.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             if (showPhongThuyCustomize) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
