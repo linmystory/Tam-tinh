@@ -5,7 +5,7 @@
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.5.7` (`versionCode = 164`)
+- **Phiên bản:** `5.5.8` (`versionCode = 165`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
 - **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
@@ -238,3 +238,6 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
 ### v5.5.7 (versionCode 164)
 - Rà soát đồng bộ âm thanh và giọng nói La bàn 100%: hủy trực tiếp `pendingSecondRunnable` trong `SynthSfx.stopActiveSounds()` để không còn callback chờ 380 ms khi thoát màn hình hoặc chuyển sang cảnh báo Không Vong.
+
+### v5.5.8 (versionCode 165)
+- Sửa lỗi biên dịch Kotlin ở `FeatureScreens.kt` (dòng 4632): tách `ncQuoteSuffix` và thoát dấu ngoặc kép `\"$q\"` trong phần *Nam can thú Nữ chi* của tab Hợp tuổi.

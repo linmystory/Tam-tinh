@@ -4629,7 +4629,8 @@ fun TuViScreen(
                     val q = ncObj.optString("quote", "").trim()
                     val m = ncObj.optString("meaning", "").trim()
                     buildList {
-                        add("Xét riêng phép Nam can thú Nữ chi giữa Nam can $namCanName và Nữ chi $nuChiName$grp${if (q.isNotBlank()) ", câu phê gốc ghi: "$q"." else "."}")
+                        val ncQuoteSuffix = if (q.isNotBlank()) ", câu phê gốc ghi: \"$q\"." else "."
+                        add("Xét riêng phép Nam can thú Nữ chi giữa Nam can $namCanName và Nữ chi $nuChiName$grp$ncQuoteSuffix")
                         if (m.isNotBlank()) add("Ý nghĩa: $m")
                     }
                 } else {
