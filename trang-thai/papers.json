@@ -123,11 +123,7 @@
   [
    "GenK (công nghệ)",
    {
-    "0": [
-     "https://genk.vn/rss/home.rss",
-     "https://genk.vn/rss/kham-pha.rss",
-     "https://genk.vn/rss/tri-thuc.rss"
-    ],
+    "0": "https://genk.vn/rss/home.rss",
     "10": "https://genk.vn/rss/tin-ict.rss",
     "11": "https://genk.vn/rss/xe.rss"
    }
@@ -196,15 +192,6 @@
    {
     "0": "https://soha.vn/rss/home.rss",
     "1": "https://soha.vn/rss/thoi-su-xa-hoi.rss"
-   }
-  ],
-  [
-   "Người Lao Động",
-   {
-    "0": [
-     "https://tuoitre.vn/nld/rss/home.rss",
-     "https://tuoitre.vn/nld/rss/khoa-hoc.rss"
-    ]
    }
   ],
   [

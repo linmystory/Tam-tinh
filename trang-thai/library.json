@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T02:57:58Z",
+ "updatedAt": "2027-01-01T03:38:21Z",
  "tf": {
   "bases": [
    "https://truyenfull.live",
@@ -171,14 +171,15 @@
  "international": {
   "ws": {
    "label": "Wikisource",
-   "ok": true,
-   "status": 200,
-   "finalUrl": "https://vi.wikisource.org/w/api.php?action=query&meta=siteinfo&format=json"
+   "ok": false,
+   "status": 429,
+   "reason": "http-429"
   },
   "gb": {
    "label": "Project Gutenberg",
-   "ok": false,
-   "reason": "The read operation timed out"
+   "ok": true,
+   "status": 200,
+   "finalUrl": "https://gutendex.com/books/?page=1"
   },
   "std": {
    "label": "Standard Ebooks",
