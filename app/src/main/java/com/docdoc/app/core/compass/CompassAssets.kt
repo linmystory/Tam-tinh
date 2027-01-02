@@ -97,7 +97,7 @@ object CompassAssets {
             "Tiền Chu Tước ${tt.frontDir} · Hậu Huyền Vũ ${tt.backDir} · " +
             "Tả Thanh Long ${tt.leftDir} · Hữu Bạch Hổ ${tt.rightDir}." +
             if (tt.coincidesWithFixed) " (Trùng phương vị gốc Tọa Bắc hướng Nam)" else " (Gốc cố định: Đông Thanh Long, Nam Chu Tước, Tây Bạch Hổ, Bắc Huyền Vũ)"
-        val refText = "Nguồn cổ thư chính thống: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức & bản giảng Vũ Giới - Phong Thủy Liên Hoa) · Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786) · Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
+        val refText = "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.\nNguồn tham khảo từ: La Kinh Thấu Giải (Vương Đạo Hanh, 1823; bản Võ Văn Ba / Tuệ Minh, NXB Hồng Đức và bản giảng Vũ Giới - Phong Thủy Liên Hoa), Dương Trạch Tam Yếu (Triệu Cửu Phong, 1786), Bát Trạch Minh Cảnh (Cố Ngô Tự; bản dịch Phan Sáng, NXB Hồng Đức)."
 
         return listOf(qText, "$sonText ($sonGloss)", toaHuongText, ttText, pkText, xsText, tdText, tnText, kvText, termText, refText)
             .filter { it.isNotBlank() }
@@ -198,7 +198,7 @@ object CompassAssets {
             if (huongMountain in setOf("Tý", "Sửu", "Dần", "Mão")) add("Cấn")
         }
         val diaChiText = if (diaChiHits.isNotEmpty()) {
-            "Địa chi Hoàng Tuyền: sơn $huongMountain phạ cung ${diaChiHits.joinToString(", ")}."
+            "Địa chi Hoàng Tuyền: sơn $huongMountain phạm cung ${diaChiHits.joinToString(", ")}."
         } else {
             "Địa chi Hoàng Tuyền: sơn $huongMountain không thuộc 12 địa chi."
         }

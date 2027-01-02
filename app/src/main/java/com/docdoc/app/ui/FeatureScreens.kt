@@ -28,7 +28,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -66,6 +71,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -298,15 +304,27 @@ fun NewsScreen(
             }
             activeArticleIdx = nextIdx
             val article = items[nextIdx]
+            readingArticleLink = article.link
             readingTitle = "Đang tải bài..."
             try {
                 val ex = articleExtractor.fetchAndExtract(article.link, article.title)
-                readingTitle = ex.title
-                readingArticleLink = article.link
-                onArticleLoaded(ex.title, "${ex.title}\n${ex.url}")
-                onSaveItemsChanged(listOf(ChapterSaveItem(ex.title, text = "${ex.title}. ${ex.text}")))
+                if (readingArticleLink != article.link) return@LaunchedEffect
+                val body = ex.text.ifBlank { article.summary }
+                val displayTitle = ex.title.ifBlank { article.title }
+                readingTitle = displayTitle
+                onArticleLoaded(displayTitle, "$displayTitle\n${ex.url.ifBlank { article.link }}")
+                onSaveItemsChanged(listOf(ChapterSaveItem(displayTitle, text = "$displayTitle. $body")))
                 val authorSuffix = if (ex.author.isNotBlank()) ". Tác giả: ${ex.author}." else ""
-                ttsManager.speak(VietnameseDateTimeSpeech.normalizeForSpeech("${ex.title}. ${ex.text}$authorSuffix"), rate = speechRate, pitch = speechPitch, contentId = "NEWS:${article.link}", title = ex.title.ifBlank { article.title })
+                val speakPayload = VietnameseDateTimeSpeech.normalizeForSpeech("$displayTitle. $body$authorSuffix")
+                if (speakPayload.isBlank()) {
+                    status = "Bài báo không có nội dung văn bản để đọc."
+                } else {
+                    val uid = ttsManager.speak(speakPayload, rate = speechRate, pitch = speechPitch, contentId = "NEWS:${article.link}", title = displayTitle)
+                    if (uid == null) {
+                        DiagLogger.logNative(newsCtx, "NewsStep", "ttsManager.speak returned null for ${article.link}")
+                        status = "Không khởi động được bộ đọc TTS."
+                    }
+                }
             } catch (_: kotlinx.coroutines.CancellationException) {
             } catch (t: Throwable) {
                 DiagLogger.logCaught("NewsStep", t, "load ${article.link}")
@@ -360,6 +378,7 @@ fun NewsScreen(
         ) {
             ClickOutlinedButton(
                 text = "‹",
+                modifier = Modifier.semantics { contentDescription = "Chuyên mục trước" },
                 onClick = {
                     val cur = catOptions.indexOfFirst { it.first == selectedCat }.coerceAtLeast(0)
                     if (catOptions.isNotEmpty()) {
@@ -378,6 +397,7 @@ fun NewsScreen(
             }
             ClickOutlinedButton(
                 text = "›",
+                modifier = Modifier.semantics { contentDescription = "Chuyên mục sau" },
                 onClick = {
                     val cur = catOptions.indexOfFirst { it.first == selectedCat }.coerceAtLeast(0)
                     if (catOptions.isNotEmpty()) {
@@ -500,8 +520,9 @@ fun NewsScreen(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(article.title, fontWeight = FontWeight.SemiBold)
                         val pubEpoch = remember(article.pubDate) { newsCatalog.parsePubDateEpochMs(article.pubDate) }
-                        val displayPub = if (pubEpoch > 0L) VietnameseDateTimeSpeech.formatDisplayDateTime(pubEpoch) else article.pubDate
-                        val spokenPub = if (pubEpoch > 0L) VietnameseDateTimeSpeech.formatSpokenDateTime(pubEpoch) else article.pubDate
+                        val nowMs = remember(items) { System.currentTimeMillis() }
+                        val displayPub = if (pubEpoch > 0L) VietnameseDateTimeSpeech.formatRelativeDateTime(pubEpoch, nowMs) else article.pubDate
+                        val spokenPub = if (pubEpoch > 0L) VietnameseDateTimeSpeech.formatSpokenRelativeDateTime(pubEpoch, nowMs) else article.pubDate
                         Text(
                             text = if (displayPub.isNotBlank()) "${article.source} · $displayPub" else article.source,
                             style = MaterialTheme.typography.bodySmall,
@@ -891,7 +912,8 @@ fun BooksScreen(
             onValueChange = { query = it },
             label = { Text("Từ khóa tìm sách / truyện") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ClickButton(text = "Tìm kiếm", onClick = {
@@ -1500,16 +1522,23 @@ fun TextScreen(
     speechRate: Float,
     speechPitch: Float,
     speakFinishedSeq: Int = 0,
+    content: String = "",
+    onContentChange: (String) -> Unit = {},
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
-    var content by remember { mutableStateOf("") }
+    LaunchedEffect(content) {
+        onSaveItemsChanged(
+            if (content.isBlank()) emptyList()
+            else listOf(ChapterSaveItem("Văn bản đã nhập", text = content))
+        )
+    }
     val textContentId = remember(content) { if (content.isNotBlank()) "TEXT:${content.hashCode()}" else "" }
     val ttsSession by ttsManager.playbackSession.collectAsState()
     var ownedSession by remember { mutableStateOf(false) }
     val isMyTextSession = textContentId.isNotEmpty() && ttsSession.contentId == textContentId
     val isSpeaking = isMyTextSession && ttsSession.state == TtsPlaybackState.PLAYING
     val isPaused = isMyTextSession && ttsSession.state == TtsPlaybackState.PAUSED
-    var status by remember { mutableStateOf("Dán hoặc nhập văn bản để đọc (tối đa 50.000 ký tự).") }
+    var status by remember { mutableStateOf("Dán hoặc nhập văn bản để đọc (tối đa 200.000 ký tự).") }
     val clickSound = rememberClickSound()
 
     LaunchedEffect(speakFinishedSeq) {
@@ -1539,12 +1568,8 @@ fun TextScreen(
                 value = content,
                 onValueChange = { raw ->
                     val next = raw.take(200000)
-                    content = next
+                    onContentChange(next)
                     if (isPaused) ownedSession = false
-                    onSaveItemsChanged(
-                        if (next.isBlank()) emptyList()
-                        else listOf(ChapterSaveItem("Văn bản đã nhập", text = next))
-                    )
                 },
                 label = { Text("Dán hoặc nhập văn bản cần đọc (tối đa 200.000 ký tự)") },
                 modifier = Modifier
@@ -1566,7 +1591,7 @@ fun TextScreen(
                     onClick = {
                         ownedSession = false
                         ttsManager.stop()
-                        content = ""
+                        onContentChange("")
                         onSaveItemsChanged(emptyList())
                         status = "Đã xóa văn bản."
                     }
@@ -1670,6 +1695,8 @@ fun WebScreen(
     speakFinishedSeq: Int = 0,
     sharedUrl: String = "",
     sharedUrlSeq: Int = 0,
+    lastHandledShareSeq: Int = 0,
+    onMarkShareHandled: (Int) -> Unit = {},
     onSaveItemsChanged: (List<ChapterSaveItem>) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -1687,7 +1714,6 @@ fun WebScreen(
     val isPaused = isMyWebSession && ttsSession.state == TtsPlaybackState.PAUSED
     var isLoading by remember { mutableStateOf(false) }
     var fetchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var lastHandledShareSeq by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Dán hoặc chia sẻ link trang web từ trình duyệt để đọc ngay.") }
 
     fun buildWebSpeechText(t: String, a: String, body: String): String = buildString {
@@ -1741,9 +1767,9 @@ fun WebScreen(
         }
     }
 
-    LaunchedEffect(sharedUrlSeq) {
+    LaunchedEffect(sharedUrlSeq, lastHandledShareSeq) {
         if (sharedUrlSeq > 0 && sharedUrlSeq != lastHandledShareSeq && sharedUrl.isNotBlank()) {
-            lastHandledShareSeq = sharedUrlSeq
+            onMarkShareHandled(sharedUrlSeq)
             startFetchAndSpeak(sharedUrl)
         }
     }
@@ -1775,7 +1801,11 @@ fun WebScreen(
                 onValueChange = { urlInput = it },
                 label = { Text("Dán link trang web (https://)") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = {
+                    if (urlInput.isNotBlank()) startFetchAndSpeak(urlInput)
+                })
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1967,6 +1997,17 @@ fun CompassScreen(
             )
         )
     }
+    var useTrueNorth by remember(compassCtx) {
+        mutableStateOf(sunMoonStore.getString("compass_use_true_north", "0") == "1")
+    }
+    val declinationDeg = remember(sunMoonRegion) {
+        CompassDirections.magneticDeclinationDeg(sunMoonRegion)
+    }
+    val effectiveAzimuth = if (useTrueNorth) {
+        CompassDirections.applyDeclination(compassAzimuth, declinationDeg)
+    } else {
+        compassAzimuth
+    }
     var sunMoonTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(showSunMoon) {
         while (showSunMoon) {
@@ -1983,9 +2024,9 @@ fun CompassScreen(
     var lastSpokenMs by remember { mutableStateOf(0L) }
     var lastWarnMs by remember { mutableStateOf(0L) }
     var wasOnCourse by remember { mutableStateOf(true) }
-    val dir = CompassDirections.directionOf(compassAzimuth)
-    val mountain = CompassDirections.mountainOf(compassAzimuth)
-    val currentKvKey = CompassDirections.khongVongKey(compassAzimuth)
+    val dir = CompassDirections.directionOf(effectiveAzimuth)
+    val mountain = CompassDirections.mountainOf(effectiveAzimuth)
+    val currentKvKey = CompassDirections.khongVongKey(effectiveAzimuth)
     val postureVi = when (compassPosture) {
         "upright" -> "Cầm đứng"
         "facedown" -> "Úp mặt"
@@ -2011,7 +2052,7 @@ fun CompassScreen(
     val uiScope = rememberCoroutineScope()
     var pendingSpeakJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var lockedAzimuth by remember { mutableStateOf<Int?>(null) }
-    val displayAzimuth = lockedAzimuth ?: compassAzimuth
+    val displayAzimuth = lockedAzimuth ?: effectiveAzimuth
     val displayDir = CompassDirections.directionOf(displayAzimuth)
     val displayMountain = CompassDirections.mountainOf(displayAzimuth)
     val fsDetail = remember(displayAzimuth) { CompassAssets.explainForDegree(fsContext, displayAzimuth) }
@@ -2084,15 +2125,17 @@ fun CompassScreen(
         SynthSfx.preloadTuTuong(fsContext)
         if (!compassRunning) onToggleCompass()
     }
+    val latestCompassRunning by rememberUpdatedState(compassRunning)
+    val latestOnToggleCompass by rememberUpdatedState(onToggleCompass)
     DisposableEffect(Unit) {
         onDispose {
             pendingSpeakJob?.cancel()
             SynthSfx.stopActiveSounds()
-            if (compassRunning) onToggleCompass()
+            if (latestCompassRunning) latestOnToggleCompass()
         }
     }
 
-    LaunchedEffect(compassRunning, lockedAzimuth, compassAzimuth, compassPosture, tab) {
+    LaunchedEffect(compassRunning, lockedAzimuth, effectiveAzimuth, compassPosture, tab) {
         if (!compassRunning) {
             lastChimeDir = -1
             lastChimeMs = 0L
@@ -2107,15 +2150,15 @@ fun CompassScreen(
         val now = System.currentTimeMillis()
         val targetLock = lockedAzimuth
         if (targetLock != null) {
-            val (onCourse, hintText) = CompassDirections.headingLockHint(compassAzimuth, targetLock)
+            val (onCourse, hintText) = CompassDirections.headingLockHint(effectiveAzimuth, targetLock)
             if (!onCourse) {
                 wasOnCourse = false
                 if (autoSpeak && now - lastSpokenMs >= 3000L) {
                     val prevDeg = lastSpokenDeg
-                    if (prevDeg == null || CompassDirections.degDelta(compassAzimuth, prevDeg) >= 12) {
+                    if (prevDeg == null || CompassDirections.degDelta(effectiveAzimuth, prevDeg) >= 12) {
                         pendingSpeakJob?.cancel()
                         pendingSpeakJob = null
-                        lastSpokenDeg = compassAzimuth
+                        lastSpokenDeg = effectiveAzimuth
                         lastSpokenMs = now
                         ttsManager.speak(hintText, rate = speechRate, pitch = speechPitch)
                     }
@@ -2129,7 +2172,7 @@ fun CompassScreen(
                 if (autoSpeak && now - lastSpokenMs >= 2000L) {
                     pendingSpeakJob?.cancel()
                     pendingSpeakJob = null
-                    lastSpokenDeg = compassAzimuth
+                    lastSpokenDeg = effectiveAzimuth
                     lastSpokenMs = now
                     ttsManager.speak("Đã về đúng hướng đã khóa.", rate = speechRate, pitch = speechPitch)
                 }
@@ -2148,7 +2191,7 @@ fun CompassScreen(
                 pendingSpeakJob?.cancel()
                 val warnTitle = if (currentKvKey == "dai") "Đại Không Vong" else "Tiểu Không Vong"
                 val delayMs = if (sfxOn) 350L else 0L
-                val snapDeg = compassAzimuth
+                val snapDeg = effectiveAzimuth
                 val snapMountain = mountain
                 lastSpokenMs = now
                 lastSpokenDeg = snapDeg
@@ -2167,14 +2210,14 @@ fun CompassScreen(
         // Đồng bộ 100% chuông & giọng đọc khi đổi sang hướng khác (đệm chống rung ±3°, nghỉ >= 400ms).
         // Khi vẫn ở trong cùng một hướng (di chuyển >= 15°, khớp 1 sơn Phong thủy, nghỉ >= 2,2s): chỉ đọc giọng, KHÔNG kêu chuông.
         val centerDeg = dir.index * 45
-        val distFromCenter = CompassDirections.degDelta(compassAzimuth, centerDeg)
+        val distFromCenter = CompassDirections.degDelta(effectiveAzimuth, centerDeg)
         val enteredNewDirection = dir.index != lastChimeDir && distFromCenter <= 19.5 && now - lastChimeMs >= 400L
 
         if (enteredNewDirection) {
             lastChimeDir = dir.index
             lastChimeMs = now
             lastSpokenDir = dir.index
-            lastSpokenDeg = compassAzimuth
+            lastSpokenDeg = effectiveAzimuth
             lastSpokenMs = now
             if (sfxOn) {
                 SynthSfx.playTuTuongDirectionSound(dir.index, fsContext, stereoOnHeadphones)
@@ -2185,7 +2228,7 @@ fun CompassScreen(
                     val quality = if (currentBatTrachIsGood) "hướng tốt" else "hướng xấu"
                     ", cung $currentBatTrachStar ($quality)"
                 } else ""
-                val snapDeg = compassAzimuth
+                val snapDeg = effectiveAzimuth
                 val snapDirName = dir.name
                 val snapMountain = mountain
                 val snapTrigram = dir.trigram
@@ -2207,11 +2250,11 @@ fun CompassScreen(
 
         val prevDeg = lastSpokenDeg
         val movedWithinSameDir = dir.index == lastSpokenDir &&
-            (prevDeg == null || CompassDirections.degDelta(compassAzimuth, prevDeg) >= 15)
+            (prevDeg == null || CompassDirections.degDelta(effectiveAzimuth, prevDeg) >= 15)
         if (movedWithinSameDir && autoSpeak && now - lastSpokenMs >= 2200L) {
             pendingSpeakJob?.cancel()
             pendingSpeakJob = null
-            val snapDeg = compassAzimuth
+            val snapDeg = effectiveAzimuth
             lastSpokenDeg = snapDeg
             lastSpokenMs = now
             val btSuffix = if (tab == 1 && currentBatTrachStar.isNotBlank()) {
@@ -2417,7 +2460,7 @@ fun CompassScreen(
             if (tab == 0) {
                 Text(
                     text = lockedAzimuth?.let { locked ->
-                        val (_, hintTxt) = CompassDirections.headingLockHint(compassAzimuth, locked)
+                        val (_, hintTxt) = CompassDirections.headingLockHint(effectiveAzimuth, locked)
                         "Khóa ${displayDir.name} ${displayAzimuth}° · $hintTxt"
                     } ?: compassStatus,
                     style = MaterialTheme.typography.bodySmall
@@ -2575,17 +2618,17 @@ fun CompassScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ClickOutlinedButton(
                                 text = if (sample1 != null) "Đ1: ${sample1}°" else "Lưu Đ1",
-                                onClick = { sample1 = compassAzimuth },
+                                onClick = { sample1 = effectiveAzimuth },
                                 modifier = Modifier.weight(1f)
                             )
                             ClickOutlinedButton(
                                 text = if (sample2 != null) "Đ2: ${sample2}°" else "Lưu Đ2",
-                                onClick = { sample2 = compassAzimuth },
+                                onClick = { sample2 = effectiveAzimuth },
                                 modifier = Modifier.weight(1f)
                             )
                             ClickOutlinedButton(
                                 text = if (sample3 != null) "Đ3: ${sample3}°" else "Lưu Đ3",
-                                onClick = { sample3 = compassAzimuth },
+                                onClick = { sample3 = effectiveAzimuth },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -2870,7 +2913,12 @@ fun CompassScreen(
                         Text(batSatInfo.hoangTuyenWarning, style = MaterialTheme.typography.bodySmall)
                         Text(batSatInfo.diaChiHoangTuyenWarning, style = MaterialTheme.typography.bodySmall)
                         Text(
-                            "Nguồn: La Kinh Luận Giải.",
+                            "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Nguồn tham khảo từ: La Kinh Luận Giải.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2952,6 +3000,41 @@ fun CompassScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val decSign = if (declinationDeg >= 0f) "+" else ""
+            val decStr = String.format(java.util.Locale.US, "%s%.1f°", decSign, declinationDeg)
+            val tnLabel = if (useTrueNorth) "Bắc địa lý: Bật ($decStr)" else "Bắc địa lý: Tắt"
+            val tnDesc = if (useTrueNorth) {
+                "Đang quy đổi từ Bắc từ sang Bắc địa lý theo độ từ thiên ${sunMoonRegion.shortLabel} ($decStr). Chạm để về Bắc từ."
+            } else {
+                "Đang đo theo Bắc từ trực tiếp. Chạm để quy đổi sang Bắc địa lý theo độ từ thiên ${sunMoonRegion.shortLabel} ($decStr), không cần GPS."
+            }
+            val tnMod = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = tnDesc }
+            if (useTrueNorth) {
+                FilledTonalButton(
+                    onClick = {
+                        clickSound()
+                        useTrueNorth = false
+                        sunMoonStore.putString("compass_use_true_north", "0")
+                    },
+                    modifier = tnMod
+                ) {
+                    Text(tnLabel, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                }
+            } else {
+                OutlinedButton(
+                    onClick = {
+                        clickSound()
+                        useTrueNorth = true
+                        sunMoonStore.putString("compass_use_true_north", "1")
+                    },
+                    modifier = tnMod
+                ) {
+                    Text(tnLabel, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                }
+            }
             if (headphonesConnected) {
                 val hpLabel = if (stereoOnHeadphones) "Tai nghe nổi: Bật" else "Tai nghe nổi: Tắt"
                 val hpDesc = if (stereoOnHeadphones) {
@@ -3019,7 +3102,7 @@ fun CompassScreen(
                 val lockDesc = if (lockActive) {
                     "Đang khóa hướng ${displayDir.name} ${displayAzimuth} độ. Chạm để mở khóa."
                 } else {
-                    "Chạm để khóa hướng hiện tại ${compassAzimuth} độ."
+                    "Chạm để khóa hướng hiện tại ${effectiveAzimuth} độ."
                 }
                 val lockModifier = Modifier
                     .weight(1f)
@@ -3028,9 +3111,9 @@ fun CompassScreen(
                 val onToggleLock = {
                     clickSound()
                     if (lockedAzimuth == null) {
-                        lockedAzimuth = compassAzimuth
+                        lockedAzimuth = effectiveAzimuth
                         wasOnCourse = true
-                        lastSpokenDeg = compassAzimuth
+                        lastSpokenDeg = effectiveAzimuth
                     } else {
                         lockedAzimuth = null
                         lastSpokenDir = -1
@@ -3105,7 +3188,7 @@ private fun InterpretationExpandAndSpeakCard(
     var expanded by remember(resetKey) { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             shortLines.filter { it.isNotBlank() }.forEach { line ->
                 Text(line, style = MaterialTheme.typography.bodyMedium)
             }
@@ -3453,10 +3536,15 @@ private fun NgoTatToHexagramCard(
             }
 
             Text(
-                text = "Nguồn: Kinh Dịch Trọn Bộ — Ngô Tất Tố dịch và chú giải (NXB Văn Học).",
+                text = "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                text = "Nguồn tham khảo từ: Kinh Dịch Trọn Bộ (Ngô Tất Tố dịch và chú giải, NXB Văn Học).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -3705,7 +3793,12 @@ fun IChingScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "Nguồn: Kinh Dịch (Ngô Tất Tố dịch) & Chu Dịch chính thống.",
+                            "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "Nguồn tham khảo từ: Kinh Dịch (Ngô Tất Tố dịch), Chu Dịch chính thống.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -3753,7 +3846,7 @@ fun TuViScreen(
     val hiepKyData = remember(context) { HiepKyAssets.load(context) }
     var selectedDungSuId by remember { mutableStateOf("all") }
     var optionalBirthYearText by remember { mutableStateOf("") }
-    val optionalBirthLunarYear = optionalBirthYearText.toIntOrNull()?.takeIf { it in 1900..2100 }
+    val optionalBirthLunarYear = optionalBirthYearText.toIntOrNull()?.takeIf { it in 1800..2200 }
     var showDayPickerSheet by remember { mutableStateOf(false) }
     var showGoodDaysSheet by remember { mutableStateOf(false) }
 
@@ -3981,137 +4074,155 @@ fun TuViScreen(
         when (tab) {
             0 -> {
                 val leapLabel = if (dayAlmanac.lunar.leap) " (nhuận)" else ""
-                val trucDetail = remember(context, dayAlmanac.trucName) {
-                    TuViAssets.guideEntryText(context, "TRUC_DETAIL", dayAlmanac.trucName)
-                }
-                val starDetail = remember(context, dayAlmanac.star28Name) {
-                    TuViAssets.guideEntryText(context, "STAR28_DETAIL", dayAlmanac.star28Name)
-                }
-                val lucDieuDetail = remember(context, dayAlmanac.lucDieuName) {
-                    TuViAssets.guideEntryText(context, "LUCDIEU_DETAIL", dayAlmanac.lucDieuName)
-                }
-                val dsEval = remember(hiepKyData, selectedDungSuRule, dayAlmanac, optionalBirthLunarYear) {
-                    selectedDungSuRule?.let { hiepKyData.evaluateDungSu(it, dayAlmanac, optionalBirthLunarYear) }
-                }
+                val ngayTotDisclaimer = "Thông tin trên mang tính tham khảo theo văn hóa cổ truyền, giúp bạn chủ động cân nhắc và sắp xếp công việc phù hợp với hoàn cảnh thực tế."
+                val ngayTotSource = "Nguồn tham khảo từ: Âm lịch Hồ Ngọc Đức, Khâm định Hiệp kỷ biện phương thư, Ngọc Hạp Thông Thư."
+
                 val hyThanInfo = hiepKyData.hyThanByCan[LunarCalendar.CAN[dayAlmanac.dayCanIdx]]
-                val hyThanLine = hyThanInfo?.let { "Hỷ Thần (${LunarCalendar.CAN[dayAlmanac.dayCanIdx]}): hướng ${it.direction}, giờ ${it.hour}" }
-                val shortDay = buildList {
-                    if (dsEval != null) {
-                        add("${dsEval.rule.label}: ${dsEval.levelLabel}")
-                        if (dsEval.matchedKi.isNotEmpty()) add("Cần tránh: ${dsEval.matchedKi.joinToString(", ")}")
-                        if (dsEval.matchedNghi.isNotEmpty()) add("Nên gặp: ${dsEval.matchedNghi.joinToString(", ")}")
-                    }
-                    add("Âm lịch: ${dayAlmanac.lunar.day}/${dayAlmanac.lunar.month}$leapLabel/${dayAlmanac.lunar.year} — ${dayAlmanac.yearCanChi}")
-                    add("Tiết khí: ${dayAlmanac.tietKhi24} · Ngày ${dayAlmanac.dayCanChi} (${dayAlmanac.dayNapAm})")
-                    add("Trực ${dayAlmanac.trucName} · Sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}) · ${dayAlmanac.lucDieuName}")
-                }
                 val folkWarnings = buildList {
                     if (dayAlmanac.isDuongCongKy) add("Dương Công Kỵ Nhật")
                     if (dayAlmanac.isTamNuong) add("Tam Nương")
                     if (dayAlmanac.isNguyetKy) add("Nguyệt Kỵ")
                 }
-                val folkText = if (folkWarnings.isEmpty()) "Không phạm Dương Công / Tam Nương / Nguyệt Kỵ."
-                    else "Cảnh báo dân gian (Ngọc Hạp Thông Thư / tách riêng hệ chính thống): ${folkWarnings.joinToString(", ")}."
                 val bienNguyNote = if (dayAlmanac.isDuongCongKy) hiepKyData.bienNguyNotes["Dương Công Kỵ"] else null
-                val all12Summary = dayAlmanac.allHours.joinToString("; ") { h ->
-                    val kind = if (h.isHoangDao) "HĐ" else "Hắc Đạo"
-                    "${h.chi} (${h.range}): ${h.spirit} [$kind] · ${h.travel.name}"
-                }
-                val catLine = if (dayAlmanac.catThan.isEmpty()) "Không có cát thần chính."
-                    else hiepKyData.formatThanSatWithSource(dayAlmanac.catThan)
-                val hungLine = if (dayAlmanac.hungThan.isEmpty()) "Không phạm hung thần chính."
-                    else hiepKyData.formatThanSatWithSource(dayAlmanac.hungThan)
-                val thanSatNotes = remember(context, dayAlmanac.catThan, dayAlmanac.hungThan) {
-                    (dayAlmanac.catThan + dayAlmanac.hungThan).mapNotNull { raw ->
-                        val clean = raw.substringBefore(" (").trim()
-                        val txt = TuViAssets.guideEntryText(context, "THAN_SAT_DETAIL", clean)
-                        if (txt.isNotBlank()) "Thần sát $clean: $txt" else null
-                    }
-                }
-                val hourHeaderLine = if (viewHourIdx < 0) {
-                    "Giờ xem: Cả ngày (chưa chọn giờ cụ thể)"
+
+                // Chuỗi giờ chuẩn xác: nếu người dùng chọn 1 giờ cụ thể thì CHỈ nói đúng giờ đó; nếu chọn Cả ngày thì chỉ liệt kê giờ Hoàng Đạo.
+                val hourSentence = if (viewHourIdx >= 0) {
+                    val pickedHour = dayAlmanac.allHours.firstOrNull { it.chiIdx == viewHourIdx }
+                    if (pickedHour != null) {
+                        val kind = if (pickedHour.isHoangDao) "giờ Hoàng Đạo" else "giờ Hắc Đạo"
+                        "Xét riêng giờ ${pickedHour.chi} (${pickedHour.range}), đây là $kind; theo Lý Thuần Phong là ${pickedHour.travel.name} — ${pickedHour.travel.meaning}."
+                    } else ""
                 } else {
-                    val travel = dayAlmanac.selectedHourTravel
-                    val travelKind = if (travel.isGood) "Cát" else "Hung"
-                    "Giờ xuất hành Lý Thuần Phong (${LunarCalendar.CHI[viewHourIdx]}): ${travel.name} ($travelKind) — ${travel.meaning}"
+                    val hdList = dayAlmanac.gioHoangDao.joinToString(", ")
+                    val hyPart = if (hyThanInfo != null) {
+                        "; Hỷ Thần ở hướng ${hyThanInfo.direction} vào giờ ${hyThanInfo.hour}"
+                    } else ""
+                    "Các khung giờ Hoàng Đạo nên dùng trong ngày là $hdList$hyPart."
                 }
-                val detailDay = buildList {
-                    if (dsEval != null) {
-                        add("Đánh giá ${dsEval.rule.label}: ${dsEval.levelLabel}${if (dsEval.rule.note.isNotBlank()) " (${dsEval.rule.note})" else ""}.")
-                        if (dsEval.cheSatNote != null) add("Chế Sát: ${dsEval.cheSatNote}")
-                        if (dsEval.ageRelationLine != null) add(dsEval.ageRelationLine)
-                    } else if (optionalBirthLunarYear != null) {
-                        val ownerChiIdx = ((optionalBirthLunarYear - 4) % 12 + 12) % 12
-                        val ownerCC = LunarCalendar.canChiYear(optionalBirthLunarYear)
+
+                val proseLines: List<String>
+                val cardTitle: String
+                if (selectedDungSuRule != null) {
+                    // Chế độ 1 việc cụ thể: CHỈ hiển thị & đọc đúng nội dung liên quan tới việc đó, không trộn lịch chung.
+                    val dsEval = remember(hiepKyData, selectedDungSuRule, dayAlmanac, optionalBirthLunarYear) {
+                        hiepKyData.evaluateDungSu(selectedDungSuRule, dayAlmanac, optionalBirthLunarYear)
+                    }
+                    cardTitle = "${selectedDungSuRule.label} — Ngày $safeViewDay/$viewMonth/$viewYear (${dayAlmanac.dayCanChi})"
+                    val nghiText = dsEval.matchedNghi.joinToString(", ") { formatHiepKyTokenForDisplay(it) }
+                    val kiText = dsEval.matchedKi.joinToString(", ") { formatHiepKyTokenForDisplay(it) }
+                    val showHyForTask = selectedDungSuRule.id in setOf(
+                        "cuoi_hoi", "ket_moi", "xuat_hanh", "nhap_trach", "khai_truong", "giao_dich", "nham_chuc"
+                    )
+                    val taskHourSentence = if (viewHourIdx >= 0) {
+                        hourSentence
+                    } else {
+                        val hdList = dayAlmanac.gioHoangDao.joinToString(", ")
+                        val hyPart = if (showHyForTask && hyThanInfo != null) {
+                            "; Hỷ Thần ở hướng ${hyThanInfo.direction} vào giờ ${hyThanInfo.hour}"
+                        } else ""
+                        "Các khung giờ Hoàng Đạo phù hợp trong ngày là $hdList$hyPart."
+                    }
+                    proseLines = buildList {
+                        add(
+                            "Xét riêng việc ${dsEval.rule.label} trong ngày $safeViewDay tháng $viewMonth năm $viewYear dương lịch, " +
+                                "tức ngày ${dayAlmanac.lunar.day} tháng ${dayAlmanac.lunar.month}$leapLabel năm ${dayAlmanac.yearCanChi} âm lịch (ngày ${dayAlmanac.dayCanChi}), " +
+                                "theo nguyên tắc Hiệp kỷ, ngày này ở mức ${dsEval.levelLabel}."
+                        )
+                        val reasonParts = buildList {
+                            if (nghiText.isNotEmpty()) add("điểm thuận là gặp $nghiText")
+                            if (kiText.isNotEmpty()) add("điểm cần tránh là phạm $kiText")
+                        }
+                        if (reasonParts.isNotEmpty()) {
+                            add("Cụ thể, ${reasonParts.joinToString("; ")}.")
+                        }
+                        if (!dsEval.cheSatNote.isNullOrBlank()) {
+                            add(dsEval.cheSatNote)
+                        }
+                        if (!dsEval.ageRelationLine.isNullOrBlank()) {
+                            add(dsEval.ageRelationLine.trimEnd('.') + ".")
+                        }
+                        if (folkWarnings.isNotEmpty()) {
+                            val bnExtra = if (!bienNguyNote.isNullOrBlank()) " ($bienNguyNote)" else ""
+                            add("Lưu ý theo lệ dân gian Ngọc Hạp Thông Thư, ngày này phạm ${folkWarnings.joinToString(", ")}$bnExtra.")
+                        }
+                        if (taskHourSentence.isNotBlank()) add(taskHourSentence)
+                        add(ngayTotDisclaimer)
+                        add(ngayTotSource)
+                    }
+                } else {
+                    // Chế độ Xem chung: 1 đoạn văn xuôi liền mạch gồm đầy đủ thông tin ngày, tuổi (nếu nhập), việc nên/tránh tự động từ 21 việc Hiệp kỷ, giờ đẹp và nguồn.
+                    cardTitle = "Tổng quan ngày $safeViewDay/$viewMonth/$viewYear — ${dayAlmanac.dayCanChi}"
+                    val allEvals = remember(hiepKyData, dayAlmanac, optionalBirthLunarYear) {
+                        hiepKyData.dungSuRules.map { hiepKyData.evaluateDungSu(it, dayAlmanac, optionalBirthLunarYear) }
+                    }
+                    val catTasks = allEvals.filter { it.level == "CAT" }.map { it.rule.label }
+                    val hungTasks = allEvals.filter { it.level == "HUNG" }.map { it.rule.label }
+                    val ageSentence = optionalBirthLunarYear?.let { by ->
+                        val ownerChiIdx = ((by - 4) % 12 + 12) % 12
+                        val ownerCC = LunarCalendar.canChiYear(by)
                         val lucHopMap = intArrayOf(1, 0, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2)
                         val rel = when {
-                            (dayAlmanac.dayChiIdx + 6) % 12 == ownerChiIdx -> "LỤC XUNG với tuổi $ownerCC (nên tránh)"
-                            dayAlmanac.dayChiIdx == lucHopMap[ownerChiIdx] -> "LỤC HỢP với tuổi $ownerCC (tốt)"
-                            dayAlmanac.dayChiIdx != ownerChiIdx && (dayAlmanac.dayChiIdx % 4 == ownerChiIdx % 4) -> "TAM HỢP với tuổi $ownerCC (tốt)"
-                            else -> "Bình hòa với tuổi $ownerCC"
+                            (dayAlmanac.dayChiIdx + 6) % 12 == ownerChiIdx -> "lục xung trực tiếp với chi ${LunarCalendar.CHI[ownerChiIdx]}, bạn nên thận trọng và hạn chế làm việc lớn"
+                            dayAlmanac.dayChiIdx == lucHopMap[ownerChiIdx] -> "lục hợp với chi ${LunarCalendar.CHI[ownerChiIdx]}, khá thuận lợi cho bạn"
+                            dayAlmanac.dayChiIdx != ownerChiIdx && (dayAlmanac.dayChiIdx % 4 == ownerChiIdx % 4) -> "tam hợp với chi ${LunarCalendar.CHI[ownerChiIdx]}, tương đối thuận lợi cho bạn"
+                            else -> "bình hòa với chi ${LunarCalendar.CHI[ownerChiIdx]}"
                         }
-                        add("Đối chiếu tuổi $ownerCC: $rel")
+                        "Xét riêng với tuổi $ownerCC của bạn, ngày ${LunarCalendar.CHI[dayAlmanac.dayChiIdx]} $rel."
                     }
-                    if (hyThanLine != null) add(hyThanLine)
-                    add("Cát thần (sao tốt): $catLine")
-                    add("Hung thần (sao xấu): $hungLine")
-                    add("Năm: ${dayAlmanac.yearCanChi} · Tháng âm: ${dayAlmanac.monthCanChi} · Nguyệt kiến Tiết khí: ${dayAlmanac.tietKhiMonthCanChi}" + (if (viewHourIdx >= 0) " · Giờ: ${dayAlmanac.hourCanChi}" else ""))
-                    add("Trực ${dayAlmanac.trucName}: $trucDetail")
-                    add("Sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}): $starDetail")
-                    add("Lục Diệu ${dayAlmanac.lucDieuName}: $lucDieuDetail")
-                    add(hourHeaderLine)
-                    add("Bành Tổ bách kỵ: ${dayAlmanac.banhToCan}. ${dayAlmanac.banhToChi}.")
-                    add(folkText)
-                    if (!bienNguyNote.isNullOrBlank()) add("Ghi chú Biện ngụy: $bienNguyNote")
-                    add("Giờ Hoàng Đạo: ${dayAlmanac.gioHoangDao.joinToString(", ")}")
-                    add("Đủ 12 canh giờ (Thần Sát & Lý Thuần Phong): $all12Summary")
-                    add("Đương niên năm ${dayAlmanac.yearCanChi}: ${hk.quan}. ${hk.hanhBinh} ${hk.phanQuan}")
-                    addAll(thanSatNotes)
-                    add("Nguồn: Âm lịch Hồ Ngọc Đức (UTC+7) · Khâm định Hiệp kỷ biện phương thư · Ngọc Hạp Thông Thư (tách riêng nhãn dân gian).")
-                }
-                val dsProseLine = if (dsEval != null) {
-                    buildString {
-                        append("Xét riêng việc ${dsEval.rule.label}, ngày này ở mức ${dsEval.levelLabel}.")
-                        if (dsEval.matchedNghi.isNotEmpty()) append(" Điểm thuận là có ${dsEval.matchedNghi.joinToString(", ")}.")
-                        if (dsEval.matchedKi.isNotEmpty()) append(" Điểm cần tránh là gặp ${dsEval.matchedKi.joinToString(", ")}.")
+                    val adviceSentence = buildString {
+                        if (catTasks.isEmpty() && hungTasks.isEmpty()) {
+                            append("Theo nguyên tắc Hiệp kỷ hôm nay, các công việc ở mức trung bình, chưa có việc đại cát nổi bật hay đại kỵ gay gắt.")
+                        } else {
+                            append("Theo nguyên tắc Hiệp kỷ hôm nay, ")
+                            if (catTasks.isNotEmpty()) {
+                                append("những việc nên ưu tiên gồm ${catTasks.joinToString(", ")}")
+                            } else {
+                                append("không có đại sự nào đạt mức đại cát thuần túy, chỉ nên giữ việc thường ngày")
+                            }
+                            if (hungTasks.isNotEmpty()) {
+                                append("; những việc nên tránh gồm ${hungTasks.joinToString(", ")}")
+                            }
+                            append(".")
+                        }
                     }
-                } else ""
-                val folkProseLine = if (folkWarnings.isEmpty()) {
-                    "Ngày này không phạm các kiêng kỵ dân gian như Dương Công Kỵ Nhật, Tam Nương hay Nguyệt Kỵ."
-                } else {
-                    "Theo lệ dân gian, ngày này cần lưu ý phạm ${folkWarnings.joinToString(", ")}."
+                    val folkSentence = if (folkWarnings.isEmpty()) {
+                        "Về lệ dân gian, hôm nay không phạm Dương Công Kỵ Nhật, Tam Nương hay Nguyệt Kỵ."
+                    } else {
+                        val bnExtra = if (!bienNguyNote.isNullOrBlank()) " ($bienNguyNote)" else ""
+                        "Về lệ dân gian Ngọc Hạp Thông Thư, hôm nay cần lưu ý phạm ${folkWarnings.joinToString(", ")}$bnExtra."
+                    }
+                    proseLines = buildList {
+                        add(
+                            "Hôm nay là ngày $safeViewDay tháng $viewMonth năm $viewYear dương lịch, " +
+                                "tức ngày ${dayAlmanac.lunar.day} tháng ${dayAlmanac.lunar.month}$leapLabel năm ${dayAlmanac.yearCanChi} âm lịch, " +
+                                "tháng ${dayAlmanac.monthCanChi}, tiết khí ${dayAlmanac.tietKhi24}."
+                        )
+                        add(
+                            "Ngày mang Can Chi ${dayAlmanac.dayCanChi} (${dayAlmanac.dayNapAm}), " +
+                                "thuộc Trực ${dayAlmanac.trucName}, sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}), Lục Diệu ${dayAlmanac.lucDieuName}."
+                        )
+                        if (!ageSentence.isNullOrBlank()) add(ageSentence)
+                        add(adviceSentence)
+                        add(folkSentence)
+                        if (hourSentence.isNotBlank()) add(hourSentence)
+                        add(ngayTotDisclaimer)
+                        add(ngayTotSource)
+                    }
                 }
-                val tab0Prose = buildList {
-                    add("Hôm nay là ngày $safeViewDay tháng $viewMonth năm $viewYear dương lịch, tức ngày ${dayAlmanac.lunar.day} tháng ${dayAlmanac.lunar.month}$leapLabel năm ${dayAlmanac.yearCanChi} âm lịch, tiết khí ${dayAlmanac.tietKhi24}.")
-                    add("Ngày mang Can Chi ${dayAlmanac.dayCanChi} (${dayAlmanac.dayNapAm}), thuộc Trực ${dayAlmanac.trucName}, sao ${dayAlmanac.star28Name} (${dayAlmanac.star28Nature}), Lục Diệu ${dayAlmanac.lucDieuName}.")
-                    if (dsProseLine.isNotBlank()) add(dsProseLine)
-                    add(folkProseLine)
-                }
-                val tab0Speech = tab0Prose.joinToString(" ")
+
+                // Giọng đọc TTS khớp 1-1 với văn xuôi hiển thị (bỏ dòng Nguồn tham khảo từ ở cuối khi đọc thành tiếng? Không, đọc liền mạch theo yêu cầu người dùng).
+                val tab0Speech = proseLines.joinToString(" ")
                 LaunchedEffect(tab0Speech) { onActiveSpeechTextChanged(tab0Speech) }
                 InterpretationExpandAndSpeakCard(
-                    title = "Tổng quan ngày $safeViewDay/$viewMonth/$viewYear — ${dayAlmanac.dayCanChi}",
-                    shortLines = tab0Prose,
+                    title = cardTitle,
+                    shortLines = proseLines,
                     detailLines = emptyList(),
                     speechText = tab0Speech,
                     ttsManager = ttsManager,
                     speechRate = speechRate,
                     speechPitch = speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
-                    resetKey = "tab0-$safeViewDay-$viewMonth-$viewYear-$viewHourIdx-$selectedDungSuId-${optionalBirthLunarYear ?: 0}-prose"
-                )
-                InterpretationExpandAndSpeakCard(
-                    title = "Chi tiết thần sát, giờ tốt & nguyên văn",
-                    shortLines = emptyList(),
-                    detailLines = detailDay,
-                    speechText = "",
-                    ttsManager = ttsManager,
-                    speechRate = speechRate,
-                    speechPitch = speechPitch,
-                    speakFinishedSeq = speakFinishedSeq,
-                    resetKey = "tab0-$safeViewDay-$viewMonth-$viewYear-$viewHourIdx-$selectedDungSuId-${optionalBirthLunarYear ?: 0}-detail",
-                    expandLabel = "Xem chi tiết & nguyên văn sách gốc",
-                    collapseLabel = "Ẩn chi tiết & nguyên văn"
+                    resetKey = "tab0-$safeViewDay-$viewMonth-$viewYear-$viewHourIdx-$selectedDungSuId-${optionalBirthLunarYear ?: 0}-clean"
                 )
                 if (selectedDungSuRule != null) {
                     OutlinedButton(
@@ -4235,7 +4346,7 @@ fun TuViScreen(
                     add("Quy đổi lịch: ${effectiveBirthSolar.first}/${effectiveBirthSolar.second}/${effectiveBirthSolar.third} dương lịch${if (isLateTyNextDay) " (đã chuyển +1 ngày do giờ Tý muộn)" else ""} tương ứng ${birthAlmanac.lunar.day}/${birthAlmanac.lunar.month}$bLeap năm $birthCanChi âm lịch.")
                     add("Tứ trụ Can Chi: Năm $birthCanChi · Tháng âm ${birthAlmanac.monthCanChi} (nguyệt kiến tiết khí ${birthAlmanac.tietKhiMonthCanChi}) · Ngày ${birthAlmanac.dayCanChi}${if (hasKnownBirthHour) " · Giờ ${birthAlmanac.hourCanChi}" else " · Chưa chọn giờ sinh"}.")
                     add("Nạp Âm bản mệnh: ${birthNapAm.first} (${birthNapAm.second}) · Tuổi mụ năm $targetCanChi: ${if (tuoiMu > 0) "$tuoiMu tuổi" else "chưa hợp lệ"}.")
-                    add("Nguồn: Lịch pháp cổ truyền (Hồ Ngọc Đức, UTC+7) & bảng Nạp Âm 60 Hoa Giáp.")
+                    add("Nguồn tham khảo từ: Âm lịch Hồ Ngọc Đức, bảng Nạp Âm 60 Hoa Giáp.")
                 }
 
                 // === THẺ 2: Cung Phi & Hướng nhà (chỉ đúng Cung Phi của riêng người đang xem) ===
@@ -4285,7 +4396,7 @@ fun TuViScreen(
                         btKuaObj?.optString("tatBenh", "")?.takeIf { it.isNotBlank() }?.let { add("Tật bệnh: $it") }
                         btKuaObj?.optString("taiHoa", "")?.takeIf { it.isNotBlank() }?.let { add("Tai họa: $it") }
                     }
-                    add("Nguồn: Kim-Oanh-Ký: Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, Bình-Dương, 1964).")
+                    add("Nguồn tham khảo từ: Kim-Oanh-Ký Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, 1964).")
                 }
 
                 // === THẺ 3: Sao Cửu Diệu chiếu mệnh (chỉ đúng duy nhất sao của tuổi mụ & giới tính này) ===
@@ -4314,7 +4425,7 @@ fun TuViScreen(
                     if (starKey.isNotBlank() && starNbText.isNotBlank()) {
                         add("Sao $starKey ($genderLabel, $tuoiMu tuổi mụ): $starNbText")
                     }
-                    add("Nguồn: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                    add("Nguồn tham khảo từ: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên).")
                 }
 
                 // === THẺ 4: Hạn năm & Xây dựng (Kim Lâu, Hoang Ốc, Tam Tai, Năm Vận-niên của đúng tuổi này) ===
@@ -4384,7 +4495,7 @@ fun TuViScreen(
                             add("Năm Vận-niên tuổi mụ $tuoiMu: $vnTitle${if (vnStatus.isNotBlank()) " ($vnStatus)" else ""}.")
                         }
                     }
-                    add("Nguồn: Ngọc Hạp Chánh Tông (Viên-Tài Hà-Tấn-Phát) & Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                    add("Nguồn tham khảo từ: Ngọc Hạp Chánh Tông (Hà Tấn Phát), Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên).")
                 }
 
                 // Giọng đọc TTS chỉ đọc tầng văn xuôi mượt mà, dễ nghe (không đọc lẫn nguyên văn Hán Việt hay dòng Nguồn)
@@ -4397,7 +4508,7 @@ fun TuViScreen(
                     ).joinToString(" ")
                 LaunchedEffect(tab1Speech) { onActiveSpeechTextChanged(tab1Speech) }
 
-                val baseResetKey = "tab1-$safeBirthDay-$birthMonth-$birthYear-$birthHourIdx-$targetLunarYear-$isMale"
+                val baseResetKey = "tab1-$safeBirthDay-$birthMonth-$birthYear-$birthHourIdx-$isLateTy-$targetLunarYear-$isMale"
                 // Tầng 1 (đọc liền mạch từ đầu đến cuối, không có nút hay nguyên văn chen giữa)
                 InterpretationExpandAndSpeakCard(
                     title = "Tổng quan & Bản mệnh — $birthCanChi",
@@ -4454,6 +4565,7 @@ fun TuViScreen(
                     addAll(saoVerbatim)
                     add("4. Hạn năm & Xây dựng — Năm $targetCanChi")
                     addAll(hanVerbatim)
+                    add("Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.")
                 }
                 InterpretationExpandAndSpeakCard(
                     title = "Đối chiếu nguyên văn sách gốc",
@@ -4638,7 +4750,8 @@ fun TuViScreen(
                     if (honNhonA.isNotBlank()) add("Mạng Định Cục — Hôn nhơn cung $nameKuaA (A): $honNhonA")
                     if (honNhonB.isNotBlank()) add("Mạng Định Cục — Hôn nhơn cung $nameKuaB (B): $honNhonB")
                     if (duTinhGuide.isNotBlank()) add("Luận ứng dụng ($duTinhStar): $duTinhGuide")
-                    add("Nguồn: Kim-Oanh-Ký: Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, Bình-Dương, 1964).")
+                    add("Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.")
+                    add("Nguồn tham khảo từ: Kim-Oanh-Ký Bát-Trạch Minh-Cảnh (Thái-Kim-Oanh, 1964).")
                 }
 
                 // Thẻ riêng Bát San Giao Hợp — chỉ riêng nguồn Huỳnh Liên, chỉ hiện đúng 1 bài thơ của cặp cung này
@@ -4663,7 +4776,8 @@ fun TuViScreen(
                     if (dongCungPoem.isNotBlank()) {
                         add(dongCungPoem)
                     }
-                    add("Nguồn: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                    add("Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.")
+                    add("Nguồn tham khảo từ: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên).")
                 }
 
                 // Thẻ Ngũ Hành Nạp Âm, Thiên Can & Địa Chi
@@ -4675,7 +4789,8 @@ fun TuViScreen(
                 ) + compatLines
                 val card2Detail = listOf(
                     "Nguyên tắc xét: Nạp Âm xét tương sinh/tương khắc/đồng hành; Thiên Can xét Tương Hợp và Tương Xung; Địa Chi xét Tam Hợp, Lục Hợp, Lục Xung, Lục Hại và Tứ Hành Xung.",
-                    "Nguồn: Quy ước lịch pháp cổ truyền Can Chi & Nạp Âm 60 Hoa Giáp (đối chiếu bảng Ngũ hành tương sanh/tương khắc, Thiên Can, Địa Chi trích từ Kim-Oanh-Ký — Thái-Kim-Oanh)."
+                    "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                    "Nguồn tham khảo từ: Lịch pháp cổ truyền Can Chi, Nạp Âm 60 Hoa Giáp, Kim-Oanh-Ký (Thái-Kim-Oanh)."
                 )
 
                 // Thẻ Tổng hợp tham khảo X/10
@@ -4719,14 +4834,16 @@ fun TuViScreen(
                         add("Nghĩa nguyên văn: ${ncObj.optString("meaning", "")}")
                         val extraSrc = ncObj.optString("source", "").trim()
                         val mergedSrc = if (extraSrc.isNotBlank()) {
-                            "Nguồn: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên); $extraSrc."
+                            "Nguồn tham khảo từ: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên), $extraSrc."
                         } else {
-                            "Nguồn: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên)."
+                            "Nguồn tham khảo từ: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên)."
                         }
+                        add("Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.")
                         add(mergedSrc)
                     } else {
                         add("Lưu ý: Không tự suy diễn lời phê cho những cặp bị khuyết trong bản in gốc.")
-                        add("Nguồn: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Chiêm Tinh Gia Huỳnh Liên).")
+                        add("Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.")
+                    add("Nguồn tham khảo từ: Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng (Huỳnh Liên).")
                     }
                 }
 
@@ -4898,7 +5015,7 @@ fun TuViScreen(
                 val chartKuaNameOwner = remember(chartKuaOwner) { TuViAssets.kuaName(context, chartKuaOwner) }
                 val chartTuoiMu = LunarCalendar.tuoiMu(chartLunarYear, targetLunarYear)
                 val bLeap = if (chartAlmanac.lunar.leap) " (nhuận)" else ""
-                val chart = remember(context, chartAlmanac.lunar, chartAlmanac.yearCanIdx, chartAlmanac.yearChiIdx, birthHourIdx, isMale, targetLunarYear, selectedSchool) {
+                val chart = remember(context, chartAlmanac.lunar, chartAlmanac.yearCanIdx, chartAlmanac.yearChiIdx, birthHourIdx, safeChartHourChi, useLateTyNextDay, isMale, targetLunarYear, selectedSchool) {
                     if (birthHourIdx < 0) null
                     else TuViAssets.buildChart(
                         context = context,
@@ -5026,7 +5143,8 @@ fun TuViScreen(
                                 add("Do chưa rõ giờ sinh nên ứng dụng chỉ hiển thị năm, tháng, ngày và chưa an cố định 12 cung.")
                             }
                             if (chartTuoiMu > 0) {
-                                add("Tính đến năm $targetCC ($chartTuoiMu tuổi mụ): Kim Lâu ${chartKimLauP ?: "không phạm"}, Hoang Ốc ở $chartHoangOcP, Tam Tai ${if (chartTamTaiP) "phạm" else "không phạm"}${if (chartSaoChieuP.isNotBlank()) ", sao chiếu mệnh là $chartSaoChieuP" else ""}.")
+                                val ovKimLauPhrase = if (chartKimLauP != null) "phạm $chartKimLauP" else "Kim Lâu không phạm"
+                                add("Tính đến năm $targetCC ($chartTuoiMu tuổi mụ): $ovKimLauPhrase, Hoang Ốc ở $chartHoangOcP, Tam Tai ${if (chartTamTaiP) "phạm" else "không phạm"}${if (chartSaoChieuP.isNotBlank()) ", sao chiếu mệnh là $chartSaoChieuP" else ""}.")
                             } else {
                                 add("Năm $targetCC nằm trước năm sinh âm lịch nên chưa xét Kim Lâu, Hoang Ốc, Tam Tai và Sao Cửu Diệu.")
                             }
@@ -5158,10 +5276,15 @@ fun TuViScreen(
                                 }
 
                                 Text(
+                                    "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
                                     if (selectedSchool == TuViSchool.TAN_BIEN)
-                                        "Nguồn: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)."
+                                        "Nguồn tham khảo từ: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)."
                                     else
-                                        "Nguồn: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn / bản dịch Vũ Tài Lục).",
+                                        "Nguồn tham khảo từ: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn, bản dịch Vũ Tài Lục).",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -5399,10 +5522,15 @@ fun TuViScreen(
                                     }
 
                                     Text(
+                                        "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
                                         if (selectedSchool == TuViSchool.TAN_BIEN)
-                                            "Nguồn: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)."
+                                            "Nguồn tham khảo từ: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)."
                                         else
-                                            "Nguồn: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn / bản dịch Vũ Tài Lục).",
+                                            "Nguồn tham khảo từ: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn, bản dịch Vũ Tài Lục).",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -5527,12 +5655,20 @@ fun TuViScreen(
                                     if (vh.isNotBlank()) {
                                         Text("Nguyên bản Phần 3 — Luận đoán vận hạn:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                                         Text(vh, style = MaterialTheme.typography.bodySmall)
-                                        Text(
-                                            "Nguồn: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang).",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
                                     }
+                                    Text(
+                                        "Những thông tin trên chỉ nhằm mục đích tham khảo và chiêm nghiệm, bởi thành bại trong cuộc sống phần lớn vẫn nằm ở sự nỗ lực, cố gắng và lựa chọn mỗi ngày của chính bạn.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        if (selectedSchool == TuViSchool.TAN_BIEN)
+                                            "Nguồn tham khảo từ: Tử Vi Đẩu Số Tân Biên (Vân Đằng Thái Thứ Lang)."
+                                        else
+                                            "Nguồn tham khảo từ: Tử Vi Đẩu Số Toàn Thư (Hi Di Trần Đoàn, bản dịch Vũ Tài Lục).",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                         }
@@ -5917,9 +6053,11 @@ fun RitualScreen(
 @Composable
 fun DiagScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var summary by remember { mutableStateOf(DiagLogger.getSummary(context)) }
     var message by remember { mutableStateOf("") }
     var lastZipUri by remember { mutableStateOf<Uri?>(null) }
+    var isZipping by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -5935,13 +6073,19 @@ fun DiagScreen() {
             style = MaterialTheme.typography.bodySmall
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ClickButton(text = "Xuất ZIP", onClick = {
-                message = try {
-                    val res = DiagLogger.exportZip(context)
-                    lastZipUri = res.uri
-                    "Đã lưu: ${res.savedTo} (${res.bytes} bytes)"
-                } catch (t: Throwable) {
-                    "Lỗi: ${t.message}"
+            ClickButton(text = if (isZipping) "Đang xuất..." else "Xuất ZIP", enabled = !isZipping, onClick = {
+                isZipping = true
+                message = "Đang nén nhật ký..."
+                scope.launch {
+                    message = try {
+                        val res = withContext(Dispatchers.IO) { DiagLogger.exportZip(context) }
+                        lastZipUri = res.uri
+                        "Đã lưu: ${res.savedTo} (${res.bytes} bytes)"
+                    } catch (t: Throwable) {
+                        "Lỗi: ${t.message}"
+                    } finally {
+                        isZipping = false
+                    }
                 }
             })
             ClickOutlinedButton(text = "Chia sẻ ZIP", enabled = lastZipUri != null, onClick = {

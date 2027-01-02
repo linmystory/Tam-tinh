@@ -2,130 +2,502 @@
   "version": 1,
   "rules": {
     "vnexpress.net": {
-      "content": ["article.fck_detail", "div.fck_detail"],
-      "sapo": ["p.description"],
-      "author": ["p.author_mail", "p.Normal[style*=right] strong", "p[align=right] strong"],
-      "remove": [".box_embed_video_parent", ".list-news-subfolder", ".box-tinlienquanv2", ".banner-ads", ".social_pin", ".item_slide_show .desc_cation", ".box_brief_info"]
+      "content": [
+        "article.fck_detail",
+        "div.fck_detail"
+      ],
+      "sapo": [
+        "p.description"
+      ],
+      "author": [
+        "p.author_mail",
+        "p.Normal[style*=right] strong",
+        "p[align=right] strong"
+      ],
+      "remove": [
+        ".box_embed_video_parent",
+        ".list-news-subfolder",
+        ".box-tinlienquanv2",
+        ".banner-ads",
+        ".social_pin",
+        ".item_slide_show .desc_cation",
+        ".box_brief_info"
+      ]
     },
     "tuoitre.vn": {
-      "content": ["div.detail-content", "div#main-detail-body", "div.maincontent", "div[itemprop=articleBody]"],
-      "sapo": ["h2.detail-sapo", "p.detail-sapo"],
-      "author": ["div.author-info", "div.detail-author", ".author-name"],
-      "remove": [".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".VCSortableInPreviewMode[type=photo] figcaption", ".box-related", ".detail-tab", ".detail-comment", ".readmore-body-box"]
+      "content": [
+        "div.detail-content",
+        "div#main-detail-body",
+        "div.maincontent",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.detail-sapo",
+        "p.detail-sapo"
+      ],
+      "author": [
+        "div.author-info",
+        "div.detail-author",
+        ".author-name"
+      ],
+      "remove": [
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".VCSortableInPreviewMode[type=photo] figcaption",
+        ".box-related",
+        ".detail-tab",
+        ".detail-comment",
+        ".readmore-body-box"
+      ]
     },
     "thanhnien.vn": {
-      "content": ["div.detail-cmain", "div.detail-content", "div[itemprop=articleBody]"],
-      "sapo": ["h2.detail-sapo", "div.detail-sapo"],
-      "author": ["div.detail-author", ".author-info-top", ".author-name"],
-      "remove": [".detail-related", ".box-tinlienquan", ".detail-tag", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".detail__ads"]
+      "content": [
+        "div.detail-cmain",
+        "div.detail-content",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.detail-sapo",
+        "div.detail-sapo"
+      ],
+      "author": [
+        "div.detail-author",
+        ".author-info-top",
+        ".author-name"
+      ],
+      "remove": [
+        ".detail-related",
+        ".box-tinlienquan",
+        ".detail-tag",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".detail__ads"
+      ]
     },
     "dantri.com.vn": {
-      "content": ["div.singular-content", "article.singular-content", "div.e-magazine__body", "div[itemprop=articleBody]"],
-      "sapo": ["h2.singular-sapo", "div.singular-sapo"],
-      "author": ["div.author-name", ".e-magazine__author", ".author-wrap"],
-      "remove": [".singular-related", ".news-related", ".article-related", ".dt-ads", ".caption", ".e-magazine__related"]
+      "content": [
+        "div.singular-content",
+        "article.singular-content",
+        "div.e-magazine__body",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.singular-sapo",
+        "div.singular-sapo"
+      ],
+      "author": [
+        "div.author-name",
+        ".e-magazine__author",
+        ".author-wrap"
+      ],
+      "remove": [
+        ".singular-related",
+        ".news-related",
+        ".article-related",
+        ".dt-ads",
+        ".caption",
+        ".e-magazine__related"
+      ]
     },
     "vietnamnet.vn": {
-      "content": ["div.maincontent", "div#maincontent", "div.main-content", "div.article-content", "div[itemprop=articleBody]"],
-      "sapo": ["h2.content-detail-sapo", "p.content-detail-sapo", "h2.article-sapo", "p.article-sapo"],
-      "author": [".article-detail-author", ".byline", ".author-name"],
-      "remove": [".inner-article", ".article-relate", ".box-taitro", ".vnn-template-noneditable", ".tag-cotent", ".content-detail-related", ".ck-cms-insert-neww-group"]
+      "content": [
+        "div.maincontent",
+        "div#maincontent",
+        "div.main-content",
+        "div.article-content",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.content-detail-sapo",
+        "p.content-detail-sapo",
+        "h2.article-sapo",
+        "p.article-sapo"
+      ],
+      "author": [
+        ".article-detail-author",
+        ".byline",
+        ".author-name"
+      ],
+      "remove": [
+        ".inner-article",
+        ".article-relate",
+        ".box-taitro",
+        ".vnn-template-noneditable",
+        ".tag-cotent",
+        ".content-detail-related",
+        ".ck-cms-insert-neww-group"
+      ]
     },
     "laodong.vn": {
-      "content": ["div.art-body", "div.article-content", "div.fck_detail", "div[itemprop=articleBody]"],
-      "sapo": ["div.chapeau", "p.chapeau", "div.sapo"],
-      "author": [".authors", ".author-name", ".art-author"],
-      "remove": [".lst-related", ".box-related", ".article-related", ".ads-box", ".ld-ads"]
+      "content": [
+        "div.art-body",
+        "div.article-content",
+        "div.fck_detail",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "div.chapeau",
+        "p.chapeau",
+        "div.sapo"
+      ],
+      "author": [
+        ".authors",
+        ".author-name",
+        ".art-author"
+      ],
+      "remove": [
+        ".lst-related",
+        ".box-related",
+        ".article-related",
+        ".ads-box",
+        ".ld-ads"
+      ]
     },
     "genk.vn": {
-      "content": ["div.knc-content", "div#ContentDetail", "div.contentdetail", "div[itemprop=articleBody]"],
-      "sapo": ["h2.knc-sapo", "div.knc-sapo", "p.knc-sapo"],
-      "author": [".kbwcm-author", ".knc-author"],
-      "remove": [".link-content-footer", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".knc-rate-link"]
+      "content": [
+        "div.knc-content",
+        "div#ContentDetail",
+        "div.contentdetail",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.knc-sapo",
+        "div.knc-sapo",
+        "p.knc-sapo"
+      ],
+      "author": [
+        ".kbwcm-author",
+        ".knc-author"
+      ],
+      "remove": [
+        ".link-content-footer",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".knc-rate-link"
+      ]
     },
     "vneconomy.vn": {
-      "content": ["div.detail__content", "div.detail-content", "article.detail-content", "div[itemprop=articleBody]"],
-      "sapo": ["h2.detail__sapo", "div.detail__sapo", "p.detail__sapo"],
-      "author": [".detail__author", ".author-name"],
-      "remove": [".detail__related", ".box-related", ".ads-in-article"]
+      "content": [
+        "div.detail__content",
+        "div.detail-content",
+        "article.detail-content",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.detail__sapo",
+        "div.detail__sapo",
+        "p.detail__sapo"
+      ],
+      "author": [
+        ".detail__author",
+        ".author-name"
+      ],
+      "remove": [
+        ".detail__related",
+        ".box-related",
+        ".ads-in-article"
+      ]
     },
     "cafef.vn": {
-      "content": ["div.detail-content", "div.afcbc-body", "div#mainContent", "div.contentdetail", "div[itemprop=articleBody]"],
-      "sapo": ["h2.sapo", "p.sapo", "div.sapo"],
-      "author": [".author", ".p-author", ".author-name"],
-      "remove": [".link-content-footer", ".tindnd", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".tin-lien-quan"]
+      "content": [
+        "div.detail-content",
+        "div.afcbc-body",
+        "div#mainContent",
+        "div.contentdetail",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.sapo",
+        "p.sapo",
+        "div.sapo"
+      ],
+      "author": [
+        ".author",
+        ".p-author",
+        ".author-name"
+      ],
+      "remove": [
+        ".link-content-footer",
+        ".tindnd",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".tin-lien-quan"
+      ]
     },
     "vietnambiz.vn": {
-      "content": ["div.vnbcb-content", "div.content-detail", "div.detail-content", "div[itemprop=articleBody]"],
-      "sapo": ["div.vnbcb-sapo", "h2.sapo", "p.sapo"],
-      "author": [".author", ".vnbcb-author"],
-      "remove": [".box-related", ".tin-lien-quan", ".link-content-footer"]
+      "content": [
+        "div.vnbcb-content",
+        "div.content-detail",
+        "div.detail-content",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "div.vnbcb-sapo",
+        "h2.sapo",
+        "p.sapo"
+      ],
+      "author": [
+        ".author",
+        ".vnbcb-author"
+      ],
+      "remove": [
+        ".box-related",
+        ".tin-lien-quan",
+        ".link-content-footer"
+      ]
     },
     "znews.vn": {
-      "content": ["div.the-article-body", "article.the-article-body", "div[itemprop=articleBody]"],
-      "sapo": ["p.the-article-summary", "h2.the-article-summary"],
-      "author": ["p.the-article-author", ".the-article-credit .author"],
-      "remove": [".inner-article", ".notebox", ".z-ads", ".the-article-tags", ".caption"]
+      "content": [
+        "div.the-article-body",
+        "article.the-article-body",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "p.the-article-summary",
+        "h2.the-article-summary"
+      ],
+      "author": [
+        "p.the-article-author",
+        ".the-article-credit .author"
+      ],
+      "remove": [
+        ".inner-article",
+        ".notebox",
+        ".z-ads",
+        ".the-article-tags",
+        ".caption"
+      ]
     },
     "thuvienphapluat.vn": {
-      "content": ["div.news-content", "div#divContent", "div.content-detail", "div.newcontent"],
-      "sapo": ["h2.sapo", "p.sapo", "div.sapo"],
-      "author": [".author", ".news-author"],
-      "remove": [".box-related", ".related-news", ".ads-box"]
+      "content": [
+        "div.news-content",
+        "div#divContent",
+        "div.content-detail",
+        "div.newcontent"
+      ],
+      "sapo": [
+        "h2.sapo",
+        "p.sapo",
+        "div.sapo"
+      ],
+      "author": [
+        ".author",
+        ".news-author"
+      ],
+      "remove": [
+        ".box-related",
+        ".related-news",
+        ".ads-box"
+      ]
     },
     "congbao.chinhphu.vn": {
-      "content": ["div.detail-content", "div.content-detail", "div.main-content", "main", "article"],
-      "sapo": ["p.sapo", "div.sapo"],
-      "author": [".author"],
-      "remove": [".related", ".attachment-box", ".btn-download"]
+      "content": [
+        "div.detail-content",
+        "div.content-detail",
+        "div.main-content",
+        "main",
+        "article"
+      ],
+      "sapo": [
+        "p.sapo",
+        "div.sapo"
+      ],
+      "author": [
+        ".author"
+      ],
+      "remove": [
+        ".related",
+        ".attachment-box",
+        ".btn-download"
+      ]
     },
     "tienphong.vn": {
-      "content": ["div.article__body", "div.cms-body", "div.article-body", "article.article"],
-      "sapo": ["div.article__sapo", "h2.article__sapo", "p.article__sapo"],
-      "author": [".article__author", ".cms-author"],
-      "remove": [".article__story", ".article-related", ".cms-relate", ".box-related", ".ads-box"]
+      "content": [
+        "div.article__body",
+        "div.cms-body",
+        "div.article-body",
+        "article.article"
+      ],
+      "sapo": [
+        "div.article__sapo",
+        "h2.article__sapo",
+        "p.article__sapo"
+      ],
+      "author": [
+        ".article__author",
+        ".cms-author"
+      ],
+      "remove": [
+        ".article__story",
+        ".article-related",
+        ".cms-relate",
+        ".box-related",
+        ".ads-box"
+      ]
     },
     "vov.vn": {
-      "content": ["div.article-content", "div.vov-content", "div.row.article-content", "article"],
-      "sapo": ["div.article-sapo", "h2.article-sapo", "p.article-sapo"],
-      "author": [".article-author", ".author-name"],
-      "remove": [".article-related", ".related-news", ".box-related", ".ads"]
+      "content": [
+        "div.article-content",
+        "div.vov-content",
+        "div.row.article-content",
+        "article"
+      ],
+      "sapo": [
+        "div.article-sapo",
+        "h2.article-sapo",
+        "p.article-sapo"
+      ],
+      "author": [
+        ".article-author",
+        ".author-name"
+      ],
+      "remove": [
+        ".article-related",
+        ".related-news",
+        ".box-related",
+        ".ads"
+      ]
     },
     "soha.vn": {
-      "content": ["div.detail-content", "div.news-content", "div.afcbc-body", "div[itemprop=articleBody]"],
-      "sapo": ["h2.news-sapo", "h2.sapo", "p.sapo", "div.sapo"],
-      "author": [".author-name", ".news-author", ".detail-author"],
-      "remove": [".link-content-footer", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".tindnd"]
+      "content": [
+        "div.detail-content",
+        "div.news-content",
+        "div.afcbc-body",
+        "div[itemprop=articleBody]",
+        "div.article__body",
+        "div.cms-body"
+      ],
+      "sapo": [
+        "h2.news-sapo",
+        "h2.sapo",
+        "p.sapo",
+        "div.sapo"
+      ],
+      "author": [
+        ".author-name",
+        ".news-author",
+        ".detail-author"
+      ],
+      "remove": [
+        ".link-content-footer",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".tindnd"
+      ]
     },
     "kenh14.vn": {
-      "content": ["div.knc-content", "div.klw-detail-content", "div.detail-content", "div[itemprop=articleBody]"],
-      "sapo": ["h2.knc-sapo", "div.knc-sapo", "p.knc-sapo"],
-      "author": [".kbwcm-author", ".kbwcm-source", ".author-name"],
-      "remove": [".link-content-footer", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".knc-rate-link", ".klw-new-tags"]
+      "content": [
+        "div.knc-content",
+        "div.klw-detail-content",
+        "div.detail-content",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "h2.knc-sapo",
+        "div.knc-sapo",
+        "p.knc-sapo"
+      ],
+      "author": [
+        ".kbwcm-author",
+        ".kbwcm-source",
+        ".author-name"
+      ],
+      "remove": [
+        ".link-content-footer",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".knc-rate-link",
+        ".klw-new-tags"
+      ]
     },
     "vietstock.vn": {
-      "content": ["div#vst_detail", "div.article-content", "div.content-detail", "div[itemprop=articleBody]"],
-      "sapo": ["p.pHead", "h2.pHead", "div.sapo"],
-      "author": ["p.pAuthor", ".article-author"],
-      "remove": [".box-related", ".related-news", ".ads-box"]
+      "content": [
+        "div#vst_detail",
+        "div.article-content",
+        "div.content-detail",
+        "div[itemprop=articleBody]"
+      ],
+      "sapo": [
+        "p.pHead",
+        "h2.pHead",
+        "div.sapo"
+      ],
+      "author": [
+        "p.pAuthor",
+        ".article-author"
+      ],
+      "remove": [
+        ".box-related",
+        ".related-news",
+        ".ads-box"
+      ]
     },
     "trainghiemso.vn": {
-      "content": ["div.entry-content", "div.td-post-content", "article .content", "article"],
-      "sapo": ["div.entry-excerpt", "p.sapo"],
-      "author": [".author-name", "a[rel=author]", ".td-post-author-name"],
-      "remove": [".related-posts", ".sharedaddy", ".td-a-rec", ".yarpp-related"]
+      "content": [
+        "div.entry-content",
+        "div.td-post-content",
+        "article .content",
+        "article"
+      ],
+      "sapo": [
+        "div.entry-excerpt",
+        "p.sapo"
+      ],
+      "author": [
+        ".author-name",
+        "a[rel=author]",
+        ".td-post-author-name"
+      ],
+      "remove": [
+        ".related-posts",
+        ".sharedaddy",
+        ".td-a-rec",
+        ".yarpp-related"
+      ]
     },
     "tinhte.vn": {
-      "content": ["article.jsx-body", "div.xf-body-paragraph", "article", "div.thread-content", "div.content-body"],
+      "content": [
+        "article.jsx-body",
+        "div.xf-body-paragraph",
+        "article",
+        "div.thread-content",
+        "div.content-body"
+      ],
       "sapo": [],
-      "author": [".author-name", "a.username", ".thread-author"],
-      "remove": [".related-threads", ".ads", ".reaction-bar", ".thread-tags"]
+      "author": [
+        ".author-name",
+        "a.username",
+        ".thread-author"
+      ],
+      "remove": [
+        ".related-threads",
+        ".ads",
+        ".reaction-bar",
+        ".thread-tags"
+      ]
     },
     "gamek.vn": {
-      "content": ["div.rightdetail_content", "div.detail-content", "div.knc-content", "div#mainContent"],
-      "sapo": ["h2.sapo", "p.sapo", "div.sapo"],
-      "author": [".author", ".kbwcm-author"],
-      "remove": [".link-content-footer", ".VCSortableInPreviewMode[type=RelatedOneNews]", ".VCSortableInPreviewMode[type=RelatedNewsBox]", ".tin-lien-quan"]
+      "content": [
+        "div.rightdetail_content",
+        "div.detail-content",
+        "div.knc-content",
+        "div#mainContent"
+      ],
+      "sapo": [
+        "h2.sapo",
+        "p.sapo",
+        "div.sapo"
+      ],
+      "author": [
+        ".author",
+        ".kbwcm-author"
+      ],
+      "remove": [
+        ".link-content-footer",
+        ".VCSortableInPreviewMode[type=RelatedOneNews]",
+        ".VCSortableInPreviewMode[type=RelatedNewsBox]",
+        ".tin-lien-quan"
+      ]
     }
   }
 }

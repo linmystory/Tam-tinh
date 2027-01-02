@@ -10,16 +10,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.xmlpull.v1.XmlPullParser
-import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
 import java.io.StringReader
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
-import java.util.zip.GZIPInputStream
-import java.net.HttpURLConnection
-import java.net.URL
 
 data class NewsPaper(
     val name: String,
@@ -35,7 +29,7 @@ data class NewsItem(
 )
 
 /**
- * Danh mục 22 báo / 121 nguồn RSS HTTPS (16 chuyên mục, hỗ trợ nhiều link RSS mỗi báo/mục).
+ * Danh mục 21 báo / 117 nguồn RSS HTTPS (16 chuyên mục, hỗ trợ nhiều link RSS mỗi báo/mục).
  * Hỗ trợ cập nhật cấu hình động từ GitHub (CronetHttpClient) và lưu cache qua AppStore.
  */
 class NewsCatalog(
@@ -129,43 +123,18 @@ class NewsCatalog(
                     DiagEventTracker.event(appCtx, "news", "$name HTTP 200 (${parsed.size} items, age=${ageMin}m, ${res.protocol})")
                     return parsed
                 }
+                if (body.length >= 200 && (body.contains("<rss", ignoreCase = true) || body.contains("<feed", ignoreCase = true))) {
+                    DiagEventTracker.event(appCtx, "news", "$name HTTP 200 XML lỗi/rỗng (len=${body.length})")
+                    return emptyList()
+                }
             }
-            DiagEventTracker.event(appCtx, "news", "$name Cronet HTTP $status len=${body.length}, trying fallback")
+            DiagEventTracker.event(appCtx, "news", "$name HTTP $status len=${body.length} (đã qua đủ 3 tầng Cronet/HTTPS/WebView)")
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            DiagEventTracker.error(appCtx, "news_cronet", t)
+            DiagEventTracker.error(appCtx, "news_fetch", t)
         }
-
-        // Fallback bằng HttpsURLConnection nếu Cronet bị chặn/lỗi hoặc trả rỗng
-        return try {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                instanceFollowRedirects = true
-                rssHeaders.forEach { (k, v) -> setRequestProperty(k, v) }
-            }
-            conn.useCaches = false
-            val code = conn.responseCode
-            val rawStream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val enc = conn.contentEncoding.orEmpty()
-            val text = rawStream?.use { readStreamSmartUtf8(it, enc, maxBytes = 750_000) }.orEmpty()
-            conn.disconnect()
-            val parsed = if (code in 200..299 && text.isNotBlank()) parseRss(text, name, url) else emptyList()
-            if (code in 200..299 && text.isNotBlank() && parsed.isEmpty()) {
-                val preview = text.take(120).replace(Regex("\\s+"), " ").trim()
-                DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=0 preview=$preview")
-            } else {
-                DiagEventTracker.event(appCtx, "news", "$name fallback HTTP $code len=${text.length} items=${parsed.size}")
-            }
-            parsed
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (t: Throwable) {
-            DiagEventTracker.error(appCtx, "news_fallback", t)
-            emptyList()
-        }
+        return emptyList()
     }
 
     fun parseRss(xml: String, sourceName: String, feedUrl: String = ""): List<NewsItem> {
@@ -217,7 +186,8 @@ class NewsCatalog(
                             val cleanDesc = DocumentReader.stripHtml(desc).trim()
                             val rawCleanTitle = DocumentReader.stripHtml(title).trim()
                             val cleanTitle = rawCleanTitle.ifEmpty { cleanDesc.take(240) }
-                            val finalSummary = if (rawCleanTitle.isEmpty()) "" else cleanDesc.take(320)
+                            val trimmedSummary = if (rawCleanTitle.isEmpty()) "" else cleanDesc.take(320)
+                            val finalSummary = if (trimmedSummary.equals(cleanTitle, ignoreCase = true)) "" else trimmedSummary
                             if (cleanTitle.isNotEmpty() && cleanUrl.isNotEmpty()) {
                                 if (out.size >= MAX_PARSE_ITEMS_PER_FEED) break
                                 out.add(
@@ -355,27 +325,6 @@ class NewsCatalog(
         emptyList()
     }
 
-    /** Đọc luồng RSS an toàn: tự giải nén GZIP (theo header hoặc 2 byte 0x1F 0x8B) và giới hạn dung lượng để tránh đứt luồng feed >1 MB. */
-    private fun readStreamSmartUtf8(input: InputStream, contentEncoding: String, maxBytes: Int): String {
-        val buffered = BufferedInputStream(input)
-        buffered.mark(2)
-        val b1 = buffered.read()
-        val b2 = buffered.read()
-        buffered.reset()
-        val isGzip = contentEncoding.contains("gzip", ignoreCase = true) || (b1 == 0x1F && b2 == 0x8B)
-        val stream = if (isGzip) GZIPInputStream(buffered) else buffered
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(8192)
-        var total = 0
-        while (total < maxBytes) {
-            val read = stream.read(buf, 0, minOf(buf.size, maxBytes - total))
-            if (read <= 0) break
-            out.write(buf, 0, read)
-            total += read
-        }
-        return out.toString(Charsets.UTF_8.name())
-    }
-
     /** Phân tích đa định dạng pubDate của 22 báo Việt Nam về epoch millis (UTC) để sắp xếp mới nhất lên đầu. */
     internal fun parsePubDateEpochMs(raw: String): Long {
         var s = raw.replace("<![CDATA[", "").replace("]]>", "").trim()
@@ -408,21 +357,21 @@ class NewsCatalog(
         for (pat in patterns) {
             try {
                 val sdf = SimpleDateFormat(pat, Locale.US).apply {
-                    isLenient = true
+                    isLenient = false
                     timeZone = TimeZone.getTimeZone("GMT+07:00")
                 }
                 val dt = sdf.parse(s)
-                if (dt != null) return dt.time
+                if (dt != null && dt.time <= System.currentTimeMillis() + 86_400_000L) return dt.time
             } catch (_: Throwable) {}
         }
         for (pat in listOf("M/d/yyyy h:mm:ss a", "M/d/yyyy H:mm:ss", "dd/MM/yyyy HH:mm:ss")) {
             try {
                 val sdf = SimpleDateFormat(pat, Locale.US).apply {
-                    isLenient = true
+                    isLenient = false
                     timeZone = TimeZone.getTimeZone("GMT+07:00")
                 }
                 val dt = sdf.parse(s)
-                if (dt != null) return dt.time
+                if (dt != null && dt.time <= System.currentTimeMillis() + 86_400_000L) return dt.time
             } catch (_: Throwable) {}
         }
         return 0L

@@ -120,7 +120,7 @@ object OnlineTts {
         if (bytes.size < 44 || String(bytes, 0, 4, Charsets.US_ASCII) != "RIFF") throw IOException("Âm thanh trả về không hợp lệ")
         usageListener?.invoke(normalized.length)
         cachePut(key, bytes, cfg.cacheMb * 1024L * 1024L)
-        val tmp = File(out.parentFile, out.name + ".part")
+        val tmp = File(out.parentFile, "${out.name}.${java.util.UUID.randomUUID()}.part")
         tmp.writeBytes(bytes)
         if (!tmp.renameTo(out)) { tmp.delete(); throw IOException("Không ghi được file âm thanh") }
     }
@@ -136,7 +136,8 @@ object OnlineTts {
     }
 
     private fun azure(cfg: Config, text: String): ByteArray {
-        val safe = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
+        val cleaned = text.replace(Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), " ")
+        val safe = cleaned.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
         val ssml = "<speak version='1.0' xml:lang='${cfg.lang}'><voice name='${cfg.voice}'>$safe</voice></speak>"
         return post(
             "https://${cfg.region}.tts.speech.microsoft.com/cognitiveservices/v1",

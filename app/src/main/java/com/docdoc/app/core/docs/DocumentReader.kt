@@ -73,9 +73,10 @@ object DocumentReader {
     private val TOC_LINE_REGEX = Regex("""(?:\.\s*){3,}|…|\t\s*\d{1,4}\s*$|\s{3,}\d{1,4}\s*$""")
 
     fun isChapterHeading(line: String): Boolean {
-        val clean = line.trim()
-        if (clean.startsWith(DOCX_HEAD_MARKER)) return clean.removePrefix(DOCX_HEAD_MARKER).trim().length in 2..95
-        if (clean.length !in 3..95) return false
+        val trimmed = line.trim()
+        if (trimmed.startsWith(DOCX_HEAD_MARKER)) return trimmed.removePrefix(DOCX_HEAD_MARKER).trim().length in 2..120
+        val clean = trimmed.trimStart('•', '-', '–', '—', '*', '▪', '·', ' ')
+        if (clean.length !in 3..120) return false
         if (TOC_LINE_REGEX.containsMatchIn(clean)) return false
         if (CHAPTER_HEAD_REGEX.matches(clean)) return true
         // Đề mục La Mã / số đầu dòng chỉ nhận khi không kết thúc bằng dấu câu giữa đoạn
@@ -118,7 +119,7 @@ object DocumentReader {
             } else {
                 val endsSentence = BLOCK_END_PUNCT.containsMatchIn(prev)
                 val nextLooksBullet = line.startsWith("-") || line.startsWith("•") || line.startsWith("–")
-                val shortStandalone = !endsSentence && !isChapterHeading(prev) &&
+                val shortStandalone = !endsSentence && !isChapterHeading(prev) && !isAllCapsSubtitle(prev) &&
                     wordCount(prev) <= 6 && wordCount(line) <= 8
                 if (endsSentence || nextLooksBullet || prev.length < 28) {
                     val flushed = if (shortStandalone) "$prev." else prev
@@ -285,7 +286,17 @@ object DocumentReader {
                         .ifBlank { extractHtmlTitle(html) }
                         .ifBlank { "Phần ${idx + 1}" }
                     val heading = VietnameseEncodingDecoder.decode(rawHeading, encodingMode)
-                    chapters.add(DocPart(heading, text))
+                    if (text.length > 6_000) {
+                        val sub = splitByHeadings(heading, text)
+                        val hasRealSubHeadings = sub.size >= 2 && sub.any { !it.title.startsWith("Phần ") }
+                        if (hasRealSubHeadings) {
+                            chapters.addAll(sub)
+                        } else {
+                            chapters.add(DocPart(heading, text))
+                        }
+                    } else {
+                        chapters.add(DocPart(heading, text))
+                    }
                 }
             }
             splitParts(chapters)
@@ -323,53 +334,14 @@ object DocumentReader {
                     else -> "Tài liệu PDF (văn bản + OCR)"
                 }
             }
-            // Với PDF lớn (>= 40 trang, ví dụ sách cổ 500–1000 trang): xử lý trực tiếp theo từng cụm 10 trang
-            // để tránh nhân bản chuỗi nhiều lần gây tràn RAM (OutOfMemoryError) ở cuối quá trình nhận diện.
+            // Với PDF lớn (>= 40 trang, ví dụ sách 500–1000 trang): tách chương dạng luồng (streaming)
+            // từng trang để giữ ĐÚNG tên chương gốc của sách mà không nhân bản chuỗi gây tràn RAM (OOM).
+            // Chỉ khi cả quyển thực sự không có đủ >= 2 tiêu đề chương mới chia cụm dự phòng "Phần 1, Phần 2...".
             if (res.pageTexts.size >= 40) {
-                val sampleText = res.pageTexts.asSequence()
-                    .filter { it.isNotBlank() }
-                    .take(15)
-                    .joinToString("\n\n")
-                    .take(16_000)
-                val wholeDetected = if (encodingMode == TextEncodingMode.AUTO) {
-                    VietnameseEncodingDecoder.detectEncoding(sampleText)
-                } else {
-                    encodingMode
-                }
-                val pagesPerChunk = 10
-                val grouped = mutableListOf<DocPart>()
-                var pIdx = 0
-                var partNum = 1
-                val totalP = res.pageTexts.size
-                while (pIdx < totalP) {
-                    val end = (pIdx + pagesPerChunk).coerceAtMost(totalP)
-                    val sbChunk = StringBuilder()
-                    for (k in pIdx until end) {
-                        val p = res.pageTexts[k]
-                        if (p.isBlank()) continue
-                        val pageMode = if (encodingMode != TextEncodingMode.AUTO) {
-                            encodingMode
-                        } else if (wholeDetected != TextEncodingMode.UNICODE) {
-                            wholeDetected
-                        } else {
-                            VietnameseEncodingDecoder.detectEncoding(p)
-                        }
-                        val dec = VietnameseEncodingDecoder.decode(p, pageMode)
-                        if (dec.isNotBlank()) {
-                            if (sbChunk.isNotEmpty()) sbChunk.append("\n\n")
-                            sbChunk.append(dec)
-                        }
-                    }
-                    val chunkText = reflowPdfParagraphs(sbChunk.toString())
-                    if (chunkText.isNotBlank()) {
-                        grouped.add(DocPart(title = "Phần $partNum (trang ${pIdx + 1}–$end)", text = chunkText))
-                        partNum++
-                    }
-                    pIdx = end
-                }
-                if (grouped.isNotEmpty()) {
-                    DiagLogger.logNative(context, "Docs", "Chunked large PDF (${totalP} pages) into ${grouped.size} parts cleanly")
-                    return grouped
+                val streamed = splitPdfPagesByHeadings(res.pageTexts, title, encodingMode)
+                if (streamed.isNotEmpty()) {
+                    DiagLogger.logNative(context, "Docs", "Streamed large PDF (${res.pageTexts.size} pages) into ${streamed.size} parts/chapters cleanly")
+                    return streamed
                 }
             }
             val rawFixed = if (res.pageTexts.isNotEmpty()) {
@@ -411,7 +383,7 @@ object DocumentReader {
                     val chunkFixed = VietnameseEncodingDecoder.decode(chunkRaw, encodingMode)
                     val chunkText = reflowPdfParagraphs(chunkFixed)
                     if (chunkText.isNotBlank()) {
-                        grouped.add(DocPart("$title — Phần $partNum (tr. ${pIdx + 1}–$end)", chunkText))
+                        grouped.add(DocPart("Phần $partNum", chunkText))
                         partNum++
                     }
                     pIdx = end
@@ -422,6 +394,134 @@ object DocumentReader {
         } finally {
             coord.close()
         }
+    }
+
+    /**
+     * Tách chương dạng luồng (streaming) từng trang cho PDF lớn (>= 40 trang).
+     * Duyệt từng trang một để nhận diện tiêu đề chương thật (kể cả tiêu đề 2 dòng IN HOA như
+     * "CHƯƠNG 1" + "NHẬP MÔN") mà không nối cả quyển vào một chuỗi lớn gây OutOfMemoryError.
+     */
+    private fun splitPdfPagesByHeadings(
+        pageTexts: List<String>,
+        fallbackTitle: String,
+        encodingMode: TextEncodingMode
+    ): List<DocPart> {
+        val sampleText = pageTexts.asSequence()
+            .filter { it.isNotBlank() }
+            .take(15)
+            .joinToString("\n\n")
+            .take(16_000)
+        val wholeDetected = if (encodingMode == TextEncodingMode.AUTO) {
+            VietnameseEncodingDecoder.detectEncoding(sampleText)
+        } else {
+            encodingMode
+        }
+
+        val chapters = mutableListOf<DocPart>()
+        var currentTitle = fallbackTitle.ifBlank { "Mở đầu" }
+        var currentBuf = StringBuilder()
+        var foundHeading = false
+
+        for (rawPage in pageTexts) {
+            if (rawPage.isBlank()) continue
+            val pageMode = if (encodingMode != TextEncodingMode.AUTO) {
+                encodingMode
+            } else if (wholeDetected != TextEncodingMode.UNICODE) {
+                wholeDetected
+            } else {
+                VietnameseEncodingDecoder.detectEncoding(rawPage)
+            }
+            val decoded = VietnameseEncodingDecoder.decode(rawPage, pageMode)
+            if (decoded.isBlank()) continue
+            val pageLines = reflowPdfParagraphs(decoded).split('\n')
+            var i = 0
+            while (i < pageLines.size) {
+                val rawLine = pageLines[i]
+                val line = rawLine.trim()
+                if (isChapterHeading(line)) {
+                    foundHeading = true
+                    val flushed = currentBuf.toString().trim()
+                    if (flushed.length >= 20) {
+                        chapters.add(DocPart(currentTitle.replace(DOCX_HEAD_MARKER, "").trim(), flushed))
+                    }
+                    val cleanHeadLine = line.trimStart('•', '-', '–', '—', '*', '▪', '·', ' ')
+                    var mergedTitle = cleanHeadLine
+                    if (BARE_CHAPTER_HEAD_REGEX.matches(cleanHeadLine)) {
+                        val subParts = mutableListOf<String>()
+                        var j = i + 1
+                        var skippedBlank = 0
+                        while (j < pageLines.size && subParts.size < 2) {
+                            val nextTrim = pageLines[j].trim()
+                            if (nextTrim.isEmpty()) {
+                                if (subParts.isNotEmpty() || skippedBlank >= 1) break
+                                skippedBlank++
+                                j++
+                                continue
+                            }
+                            if (isAllCapsSubtitle(nextTrim) && !isChapterHeading(nextTrim)) {
+                                subParts.add(nextTrim)
+                                j++
+                                i = j - 1
+                            } else {
+                                break
+                            }
+                        }
+                        if (subParts.isNotEmpty()) {
+                            mergedTitle = "$line — ${subParts.joinToString(" ")}"
+                        }
+                    }
+                    currentTitle = mergedTitle
+                    currentBuf = StringBuilder()
+                } else if (line.isNotEmpty() || currentBuf.isNotEmpty()) {
+                    if (currentBuf.isNotEmpty()) currentBuf.append('\n')
+                    currentBuf.append(rawLine)
+                }
+                i++
+            }
+            if (currentBuf.isNotEmpty()) currentBuf.append("\n\n")
+        }
+        val lastFlushed = currentBuf.toString().trim()
+        if (lastFlushed.length >= 20) {
+            chapters.add(DocPart(currentTitle.replace(DOCX_HEAD_MARKER, "").trim(), lastFlushed))
+        }
+
+        if (foundHeading && chapters.size >= 2) {
+            return splitParts(chapters)
+        }
+
+        // Dự phòng khi cả quyển thực sự KHÔNG có đủ >= 2 tiêu đề chương: chia cụm 10 trang sạch (không ghi "tr.")
+        val pagesPerChunk = 10
+        val grouped = mutableListOf<DocPart>()
+        var pIdx = 0
+        var partNum = 1
+        val totalP = pageTexts.size
+        while (pIdx < totalP) {
+            val end = (pIdx + pagesPerChunk).coerceAtMost(totalP)
+            val sbChunk = StringBuilder()
+            for (k in pIdx until end) {
+                val p = pageTexts[k]
+                if (p.isBlank()) continue
+                val pageMode = if (encodingMode != TextEncodingMode.AUTO) {
+                    encodingMode
+                } else if (wholeDetected != TextEncodingMode.UNICODE) {
+                    wholeDetected
+                } else {
+                    VietnameseEncodingDecoder.detectEncoding(p)
+                }
+                val dec = VietnameseEncodingDecoder.decode(p, pageMode)
+                if (dec.isNotBlank()) {
+                    if (sbChunk.isNotEmpty()) sbChunk.append("\n\n")
+                    sbChunk.append(dec)
+                }
+            }
+            val chunkText = reflowPdfParagraphs(sbChunk.toString())
+            if (chunkText.isNotBlank()) {
+                grouped.add(DocPart(title = "Phần $partNum", text = chunkText))
+                partNum++
+            }
+            pIdx = end
+        }
+        return splitParts(grouped)
     }
 
     /**

@@ -94,7 +94,7 @@ object DiagLogger {
     private const val MAX_UI_TEXT_CHARS = 1800
 
     private val SECRET_REGEX = Regex(
-        "(?i)(key|api[_-]?key|x-goog-api-key|ocp-apim-subscription-key|authorization|bearer)\\s*[:=]\\s*[^\\s,&\"']+"
+        "(?i)(key|api[_-]?key|token|access[_-]?token|secret|x-goog-api-key|ocp-apim-subscription-key|authorization|bearer)\\s*[:=]\\s*[^\\s,&\"']+"
     )
 
     private fun nativeLogFile(ctx: Context) = File(ctx.filesDir, "diag_native.log")

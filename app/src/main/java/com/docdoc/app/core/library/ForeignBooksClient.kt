@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
 data class ForeignBookResult(
@@ -19,7 +20,7 @@ data class ForeignBookResult(
 )
 
 /**
- * 5 nguồn sách/truyện nước ngoài thuần Android (chuyển từ www/library.js):
+ * 6 nguồn sách/truyện nước ngoài thuần Android (chuyển từ www/library.js):
  * - ol  : Open Library (JSON API -> ePub qua Internet Archive)
  * - ia  : Internet Archive (JSON API -> ePub)
  * - fb  : Feedbooks Public Domain (OPDS Atom XML -> ePub)
@@ -250,7 +251,8 @@ class ForeignBooksClient(private val http: CronetHttpClient) {
     }
 
     suspend fun downloadEpub(context: Context, epubUrl: String): File = withContext(Dispatchers.IO) {
-        val outFile = File(context.cacheDir, "epub_${epubUrl.hashCode().toUInt()}.epub")
+        val hashHex = MessageDigest.getInstance("SHA-256").digest(epubUrl.toByteArray(Charsets.UTF_8)).take(8).joinToString("") { "%02x".format(it) }
+        val outFile = File(context.cacheDir, "epub_$hashHex.epub")
         if (outFile.exists() && outFile.length() > 512L) return@withContext outFile
         var currentUrl = epubUrl
         var redirects = 0

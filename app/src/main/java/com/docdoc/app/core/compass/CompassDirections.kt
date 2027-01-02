@@ -1,5 +1,8 @@
 package com.docdoc.app
 
+import android.hardware.GeomagneticField
+import kotlin.math.roundToInt
+
 data class CompassDirectionInfo(
     val index: Int,
     val name: String,
@@ -49,7 +52,9 @@ object CompassDirections {
     )
 
     // 5 phân kim trong mỗi sơn (120 phân kim = 24 sơn × 5, mỗi phân kim 3°)
-    // Dương sơn (index chẵn) dùng Giáp/Bính/Mậu/Canh/Nhâm; Âm sơn (index lẻ) dùng Ất/Đinh/Kỷ/Tân/Quý.
+    // Quy tắc 120 Phân Kim cổ điển ((sonIdx / 2) % 2 == 0):
+    // - 12 Dương sơn (Tý–Quý, Dần–Giáp, Thìn–Tốn, Ngọ–Đinh, Thân–Canh, Tuất–Càn): Giáp/Bính/Mậu/Canh/Nhâm.
+    // - 12 Âm sơn (Sửu–Cấn, Mão–Ất, Tỵ–Bính, Mùi–Khôn, Dậu–Tân, Hợi–Nhâm): Ất/Đinh/Kỷ/Tân/Quý.
     private val STEMS_YANG = listOf("Giáp", "Bính", "Mậu", "Canh", "Nhâm")
     private val STEMS_YIN = listOf("Ất", "Đinh", "Kỷ", "Tân", "Quý")
 
@@ -127,9 +132,26 @@ object CompassDirections {
     /**
      * Tam châm La Kinh (La Kinh Thấu Giải — Vương Đạo Hanh, 1823):
      * - Địa bàn Chính châm (0°): lập hướng nhà/tọa hướng (tại 0° -> Tý).
-     * - Nhân bàn Trung châm (đĩa xoay ngược chiều kim đồng hồ 7,5° -> đọc +7,5°, tại 0° giáp Tý–Quý).
-     * - Thiên bàn Phùng châm (đĩa xoay xuôi chiều kim đồng hồ 7,5° -> đọc -7,5°, tại 0° giáp Nhâm–Tý).
+     * - Nhân bàn Trung châm (đĩa đặt lệch trái -7,5° ngược chiều kim đồng hồ -> tra góc đọc +7,5° để Tiêu Sa).
+     * - Thiên bàn Phùng châm (đĩa đặt lệch phải +7,5° xuôi chiều kim đồng hồ -> tra góc đọc -7,5° để Nạp Thủy).
      */
+    fun magneticDeclinationDeg(region: SunMoonRegion, timeMs: Long = System.currentTimeMillis()): Float {
+        return try {
+            GeomagneticField(
+                region.latDeg.toFloat(),
+                region.lonDeg.toFloat(),
+                0f,
+                timeMs
+            ).declination
+        } catch (_: Throwable) {
+            0f
+        }
+    }
+
+    /** Quy đổi góc Bắc từ sang Bắc địa lý theo độ từ thiên (tự động chuẩn hóa về 0..359°). */
+    fun applyDeclination(azimuthDeg: Int, declinationDeg: Float): Int {
+        return ((azimuthDeg + declinationDeg).roundToInt() % 360 + 360) % 360
+    }
     fun threeNeedlesOf(azimuthDeg: Double): ThreeNeedlesInfo = ThreeNeedlesInfo(
         diaBan = mountainOf(azimuthDeg),
         nhanBan = mountainOf(azimuthDeg + 7.5),
@@ -202,8 +224,8 @@ object CompassDirections {
     fun threeNeedlesGlossary(): String =
         "Chú giải Hán–Việt & tiếng Việt Tam châm: " +
             "Địa bàn Chính châm (kim chính 0° — đo Tọa và Hướng chính của nhà/đất); " +
-            "Nhân bàn Trung châm (lệch -7,5° — Tiêu Sa, tức xét hình thế gò núi, nhà cao, vật cản xung quanh); " +
-            "Thiên bàn Phùng châm (lệch +7,5° — Nạp Thủy, tức xét hướng dòng nước, đường đi, lối dẫn khí vào ra)."
+            "Nhân bàn Trung châm (đĩa đặt lệch trái -7,5°, đọc góc +7,5° — Tiêu Sa, tức xét hình thế gò núi, nhà cao, vật cản xung quanh); " +
+            "Thiên bàn Phùng châm (đĩa đặt lệch phải +7,5°, đọc góc -7,5° — Nạp Thủy, tức xét hướng dòng nước, đường đi, lối dẫn khí vào ra)."
 
     fun compassTermsSummary(): String =
         "Thuật ngữ Hán–Việt & tiếng Việt (theo La Kinh Thấu Giải, Dương Trạch Tam Yếu, Bát Trạch Minh Cảnh): " +

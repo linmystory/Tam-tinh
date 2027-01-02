@@ -1,16 +1,16 @@
-# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.4.3)
+# Tam Tinh Native — Hướng dẫn cài đặt, Công nghệ & Đối chiếu nguồn sách (v5.6.26)
 
 Ứng dụng Android thuần **Kotlin + Jetpack Compose + Material 3** (không phụ thuộc Capacitor).
 
 - **Tên ứng dụng:** **Tam Tinh** (*"Đọc báo, sách truyện & xem lịch pháp"*)
 - **Phát triển bởi:** **LinMy**
 - **Tên gói (`applicationId`):** `com.docdoc.app`
-- **Phiên bản:** `5.5.9` (`versionCode = 166`)
+- **Phiên bản:** `5.6.26` (`versionCode = 193`)
 - **Hệ điều hành yêu cầu:** **Android 15 trở lên** (`minSdk = 35`)
 - **Biểu tượng ứng dụng:** La bàn vàng 3 sao (5 mật độ `mdpi` → `xxxhdpi`, adaptive icon `ic_launcher` & `ic_launcher_round`, nền `#0B121C`)
-- **Tổng số tệp trong gói:** **`107` tệp** (`48` `.kt`, `15` `.png`, `14` `.json`, `7` `.ogg`, `6` `.xml`, `4` `.yml`, `3` `.java`, `3` `.kts`, `3` `.py`, `2` `.properties`, `1` `.md`, `1` `.pro`)
+- **Tổng số tệp trong gói:** **`116` tệp** (`53` `.kt`, `15` `.json`, `15` `.png`, `7` `.ogg`, `6` `.xml`, `5` `.yml`, `4` `.py`, `3` `.kts`, `3` `.java`, `2` `.properties`, `1` `.md`, `1` `.pro`, `1` `.js`)
 
-> **Lưu ý quy chuẩn hiển thị trong ứng dụng:** Dù tài liệu `README.md` này ghi rõ tên sách, tác giả, số trang và phần trích dẫn để tiện bảo trì/tra cứu mã nguồn, **giao diện người dùng bên trong ứng dụng** tuyệt đối tuân thủ: không hiển thị số trang/tập/chương hay ghi chú biên tập nội bộ (`tr.`, `PDF`, `OCR`), mỗi thẻ/mục chỉ đặt dòng `Nguồn:` **một lần ở cuối cùng**, và các thẻ tra cứu lịch pháp/tuổi/Tử Vi/La Bàn **chỉ dùng năm Can Chi**.
+> **Lưu ý quy chuẩn hiển thị trong ứng dụng:** Dù tài liệu `README.md` này ghi rõ tên sách, tác giả, số trang và phần trích dẫn để tiện bảo trì/tra cứu mã nguồn, **giao diện người dùng bên trong ứng dụng** tuyệt đối tuân thủ: không hiển thị số trang/tập/chương hay ghi chú biên tập nội bộ (`tr.`, `PDF`, `OCR`), mỗi thẻ/mục đặt câu chốt tham khảo và dòng `Nguồn tham khảo từ:` **một lần ở cuối cùng**, và các thẻ tra cứu lịch pháp/tuổi/Tử Vi/La Bàn **chỉ dùng năm Can Chi**.
 
 ## 1. Cấu hình công cụ, SDK & Toàn bộ thư viện
 
@@ -21,26 +21,28 @@
 - **SDK:** `compileSdk = 37` (`minorApiLevel = 2`), `targetSdk = 37`, `minSdk = 35`
 - **Build Release:** `isMinifyEnabled = true`, `isShrinkResources = true` (kèm `proguard-rules.pro`)
 - **Toàn bộ thư viện (`app/build.gradle.kts`):**
-  - `androidx.core:core-ktx:1.20.0`
+  - `androidx.core:core:1.20.0` *(gộp sẵn KTX từ 1.19.0)*
   - `androidx.activity:activity-compose:1.13.1`
-  - `androidx.lifecycle:lifecycle-runtime-ktx:2.11.1` *(Lưu ý: **không** khai báo `lifecycle-runtime-compose`, vì vậy toàn bộ code Compose dùng `collectAsState()` từ `androidx.compose.runtime`)*
+  - `androidx.lifecycle:lifecycle-runtime:2.11.1` *(gộp sẵn KTX từ 2.8.0)* *(Lưu ý: **không** khai báo `lifecycle-runtime-compose`, vì vậy toàn bộ code Compose dùng `collectAsState()` từ `androidx.compose.runtime`)*
   - `org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0`
   - `androidx.compose:compose-bom:2026.12.00` (`ui`, `ui-tooling-preview`, `material3`)
-  - `com.google.android.gms:play-services-cronet:18.1.1` + `org.chromium.net:cronet-api:143.7445.0` (lõi mạng HTTP/2 & HTTP/3 QUIC, tránh trùng namespace `org.chromium.net` trên AGP 9)
+  - `com.google.android.gms:play-services-cronet:18.1.1` + `org.chromium.net:cronet:500.1.0` (lõi mạng HTTP/2 & HTTP/3 QUIC, tránh trùng namespace `org.chromium.net` trên AGP 9)
   - `com.google.android.gms:play-services-mlkit-text-recognition:19.0.2` (nhận diện chữ OCR cho PDF scan)
-  - `com.github.albfernandez:juniversalchardet:2.5.0` (nhận diện bảng mã ngoại ngữ cho tệp `.txt`, tách biệt với bộ giải mã VNI/TCVN3/VISCII tiếng Việt)
+  - `com.github.albfernandez:juniversalchardet:2.5.2` (nhận diện bảng mã ngoại ngữ cho tệp `.txt`, tách biệt với bộ giải mã VNI/TCVN3/VISCII tiếng Việt)
   - `org.jsoup:jsoup:1.24.1` (phân tích HTML5 DOM để bóc tách nội dung báo/web chuẩn xác)
   - `junit:junit:4.13.2` (kiểm thử đơn vị `testImplementation`)
 
 ## 2. Hướng dẫn Build APK/AAB bằng GitHub Actions (khuyên dùng)
 
-Kho mã nguồn có 3 workflow tại `.github/workflows/`:
-- `build.yml` — tự động build Debug APK, chạy toàn bộ Unit Test, và build Release APK/AAB đã ký (khi đủ Secrets).
+Kho mã nguồn có **4 workflow** tại `.github/workflows/` cùng cấu hình `.github/dependabot.yml`:
+- `build.yml` — tự động build Debug APK, chạy toàn bộ Unit Test cho cả `push` lẫn `pull_request` (bỏ qua upload artifact/ký APK trên PR), và build Release APK/AAB đã ký khi đủ Secrets.
+- `dependabot-auto-merge.yml` — tự động gắn auto-merge (squash) an toàn cho PR từ `dependabot[bot]` sau khi kiểm tra `build` đạt.
 - `giai-nen-zip.yml` — hỗ trợ giải nén gói mã nguồn `.zip` trên GitHub.
-- `kiem-tra-bao.yml` — kiểm tra định kỳ các nguồn RSS báo chí (`scripts/check_feeds.py`).
+- `kiem-tra-bao.yml` — kiểm tra định kỳ các nguồn RSS báo chí (`scripts/check_feeds.py`) và luật bóc bài (`scripts/check_articles.py`).
+- `.github/dependabot.yml` — tự động kiểm tra cập nhật Gradle và GitHub Actions kèm thời gian chờ `cooldown`.
 
 ### Bước 1: Đưa mã nguồn lên GitHub
-1. Giải nén toàn bộ `tam-tinh-native-v5_3_5.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
+1. Giải nén toàn bộ `tam-tinh-native-v5_6_25.zip` vào thư mục gốc của kho mã nguồn (giữ nguyên cấu trúc `.github/`, `app/`, `gradle/`, `scripts/`).
 2. Commit và `push` lên nhánh `main`.
 
 ### Bước 2: Build Debug APK & chạy Unit Test (không cần chữ ký)
@@ -48,8 +50,8 @@ Kho mã nguồn có 3 workflow tại `.github/workflows/`:
 2. Workflow tự động:
    - Cài **Java 17 (Temurin)**.
    - Đọc động phiên bản Gradle (`9.9.4`) từ `gradle/wrapper/gradle-wrapper.properties`.
+   - Chạy **`30` unit test** (8 tệp kiểm thử) bằng `gradle :app:testDebugUnitTest --no-daemon --stacktrace`.
    - Chạy `gradle :app:assembleDebug --no-daemon --stacktrace`.
-   - Chạy **`19` unit test** bằng `gradle :app:testDebugUnitTest --no-daemon --stacktrace`.
 3. Tải tệp cài đặt tại mục **Artifacts** → **`tam-tinh-native-debug`**.
 
 ### Bước 3: Build Release APK & AAB đã ký (tùy chọn)
@@ -85,7 +87,7 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 - **Activity chính (`.MainActivity`):** `launchMode="singleTask"`, nhận intent chia sẻ văn bản/URL (`ACTION_SEND`, `text/plain`) từ trình duyệt để tự động mở tab **Web**, trích xuất URL sạch và đọc luôn (tắt lời chào khởi động).
 - **Dịch vụ nền (`.TtsKeepAliveService`):** `foregroundServiceType="mediaPlayback"`, `exported="false"` (giữ tiến trình không bị hệ thống đóng băng khi khóa màn hình hoặc chạy nền).
 
-### 4.2. Sơ đồ mô-đun Kotlin (`43` tệp chính trong `app/src/main/java/com/docdoc/app/`)
+### 4.2. Sơ đồ mô-đun Kotlin (`45` tệp chính trong `app/src/main/java/com/docdoc/app/`)
 - **Giao diện (`ui/` + `MainActivity.kt`):**
   - `MainActivity.kt` — điều phối màn hình, thanh trên/dưới, nhận `ACTION_SEND`, tích hợp `DiagLogger.logBreadcrumb` & `DiagLogger.recordUiSnapshot`.
   - `FeatureScreens.kt` — các màn hình Báo, Sách, Văn bản, Web, Văn khấn, Tử Vi & Xem tuổi (4 tab: Ngày tốt, Xem tuổi, Hợp tuổi, Lá số), Kinh Dịch, La Bàn & Phong thủy.
@@ -98,9 +100,9 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
   - `VietnameseDateTimeSpeech.kt` — chuẩn hóa cách đọc ngày/giờ/tháng/năm tiếng Việt theo múi giờ **`GMT+07:00`**.
   - `AudioExporter.kt`, `SynthSfx.kt` — xuất file âm thanh và phát hiệu ứng âm thanh tổng hợp.
 - **Mạng, Báo chí & Trích xuất Web (`core/network/`, `core/news/`):**
-  - `CronetHttpClient.kt` + `WebViewFetcher.kt` — tải nội dung qua Cronet HTTP/2–3 (hỗ trợ `bypassCache = true` gọi `UrlRequest.Builder.disableCache()` & `useCaches = false` cho RSS/cập nhật báo để không dính cache đĩa 10 MB), tự động chuyển sang tầng dự phòng `WebViewFetcher` (Layer 3) khi gặp Cloudflare/JS challenge.
+  - `CronetHttpClient.kt` + `WebViewFetcher.kt` — tải nội dung 3 tầng: (1) Cronet HTTP/2–3 (hỗ trợ `bypassCache = true` gọi `UrlRequest.Builder.disableCache()` & `useCaches = false` cho RSS/cập nhật báo để không dính cache đĩa 10 MB), (2) dự phòng `HttpsURLConnection`, và (3) `WebViewFetcher` khi gặp Cloudflare/JS challenge.
   - `ArticleExtractor.kt` — dùng `Jsoup` + JSON-LD `articleBody` (chỉ ưu tiên khi dài hơn `domBody * 1.4` và `domBody + 200`), giữ lại đoạn văn bản có URL nội tuyến (chỉ xóa phần URL), bóc tách tiêu đề/tác giả/thân bài.
-  - `NewsCatalog.kt` — đọc `papers.json` (`22` đầu báo, `111` URL RSS HTTPS duy nhất, `16` chuyên mục).
+  - `NewsCatalog.kt` — đọc `papers.json` (`21` đầu báo, `117` mục RSS HTTPS — `107` URL khác nhau, `16` chuyên mục). Hỗ trợ tự tải cấu hình từ GitHub (`linmystory/Tam-tinh`) khi mở ứng dụng và mục **Làm mới danh mục** trong menu.
 - **Tài liệu, OCR & Thư viện sách (`core/docs/`, `core/ocr/`, `core/library/`):**
   - `DocumentReader.kt`, `LocalBookCache.kt` — đọc PDF, DOCX, TXT, ePub, HTML (giới hạn `TextScreen` nâng lên **`200.000` ký tự**), chia phần tự động với tài liệu dài.
   - `VietnameseEncodingDecoder.kt` — giải mã bảng mã tiếng Việt cổ VNI / TCVN3 / VISCII kết hợp `juniversalchardet` cho ngoại ngữ.
@@ -120,7 +122,7 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
 ## 5. Cấu trúc chức năng & màn hình chính
 
-- **4 tab chính ở thanh điều hướng đáy:** **Báo**, **Sách**, **Văn bản**, **Web** (nút **Lưu âm thanh** trên thanh tiêu đề, thanh điều khiển `Phát ↔ Tạm dừng / Trước / Sau` đồng bộ `TtsPlaybackState`).
+- **4 tab chính ở thanh điều hướng đáy:** **Báo**, **Sách**, **Văn bản**, **Web** (nút **Lưu âm thanh** trên thanh tiêu đề; thanh điều khiển **Trước / Sau** chỉ hiển thị ở **Báo** và **Sách**, đồng bộ `TtsPlaybackState`).
 - **6 màn hình phụ từ menu `⋮` (ẩn thanh điều hướng đáy, có nút quay lại):**
   - **Văn khấn:** `16` bài văn khấn thuần tiếng Việt, gán ngày âm/dương theo `GMT+07:00`, chia sẻ văn bản sạch, nút `Phát ↔ Tạm dừng`.
   - **Tử Vi & Xem tuổi (4 tab):**
@@ -133,11 +135,12 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
   - **Cài đặt:** **Công cụ TTS** (Offline / Online), **Giữ màn hình luôn sáng**, **Sách & truyện đã nghe**, **Giới thiệu ứng dụng** (*Phát triển bởi: LinMy*).
   - **Chẩn đoán:** xem trạng thái cảm biến/TTS/RAM và xuất file log `.zip` gồm đủ 5 tệp (có `ui_snapshot.txt`).
 
-## 6. Bảng đối chiếu 14 tệp dữ liệu JSON & nguồn sách gốc (tra cứu bảo trì)
+## 6. Bảng đối chiếu 15 tệp dữ liệu JSON & nguồn sách gốc (tra cứu bảo trì)
 
 | Mục / Tính năng | Tệp JSON (`app/src/main/assets/`) | Mã Kotlin xử lý | Nguồn sách gốc, Tác giả & NXB | Phạm vi trang / Phần dùng trong app & Ghi chú đối chiếu |
 | --- | --- | --- | --- | --- |
-| **Báo chí (RSS)** | `papers.json` | `NewsCatalog.kt` | Tổng hợp nguồn RSS công khai HTTPS | **22** đầu báo, **111** URL RSS duy nhất, **16** chuyên mục. Kiểm tra sống qua `scripts/check_feeds.py` & `kiem-tra-bao.yml`. |
+| **Báo chí (RSS)** | `papers.json` | `NewsCatalog.kt` | Tổng hợp nguồn RSS công khai HTTPS | **21** đầu báo, **117** mục RSS HTTPS (**107** URL khác nhau), **16** chuyên mục. Kiểm tra sống qua `scripts/check_feeds.py` & `kiem-tra-bao.yml`. |
+| **Luật bóc bài báo** | `article_rules.json` | `ArticleExtractor.kt` | Luật CSS riêng theo mô hình Miniflux | **21** bộ luật cho **21** đầu báo Việt Nam, kết hợp `Readability.js` nội bộ (`assets/readability/Readability.js`). |
 | **Ngày tốt (21 việc & thần sát)** | `hiep_ky_almanac.json` | `HiepKyAssets.kt`, `LunarCalendar.kt` | *Khâm định Hiệp kỷ biện phương thư* — Mai Cốc Thành chủ biên; Vũ Hoàng, Lân Bình dịch (NXB Mũi Cà Mau 1998, dịch từ bản NXB Cổ tịch Thượng Hải 1995) | Đối chiếu từ bản PDF **Tập 1 (979 trang)** & **Tập 2 (1.001 trang)**; tách **21** dụng sự, **58** thần sát, **10** Thiên Can Hỷ thần, **3** quy tắc chế sát và nhóm *Biện ngụy* (Dương Công Kỵ, Tam Nương, Nguyệt Kỵ, Sát Chủ, Thụ Tử, Lỗ Ban Sát, Tội Chỉ). |
 | **Xem tuổi (Cửu Diệu, Hoang Ốc, Kim Lâu, Tam Tai, Vận Niên)** | `xem_tuoi_nguyen_ban.json` | `TuViAssets.kt`, `FeatureScreens.kt` | (1) *Ngọc Hạp Chánh Tông — Lập thành dễ hiểu* (Viên-Tài Hà-Tấn-Phát)<br>(2) *Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng* (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản) | Trích **9/9** sao Cửu Diệu (Huỳnh Liên), **6/6** cung Hoang Ốc, **5/5** trạng thái Kim Lâu (Hà-Tấn-Phát & Huỳnh Liên), Tam Tai & **9/9** năm Vận-niên (Hà-Tấn-Phát). Đã đính chính số ngọn đèn & ngày cúng 5 sao (Thái Dương 12, Vân Hớn 15, Thổ Tú 5, La Hầu 9, Kế Đô 20/ngày 18) theo lệ cổ truyền. |
 | **Hợp tuổi (Bát San Giao Hợp & Nam can thú Nữ chi)** | `hop_tuoi_huynh_lien.json` | `TuViAssets.kt`, `FeatureScreens.kt` | *Sách Số Coi Tuổi Làm Nhà và Dựng Vợ Gả Chồng* (Chiêm Tinh Gia Huỳnh Liên, Hương Hoa Xuất Bản); đối chiếu bổ sung tài liệu *Thiên Can Thú Địa Chi* (7 trang) & bản tổng hợp cổ truyền | Đối chiếu PDF gốc **`coi-tuoi-lam-nha_trang-15-47.pdf` (33 trang, tương ứng trang 15–47 của sách)**. Đủ **64/64** cặp Bát San Giao Hợp (đính chính 3 lỗi in tên cung: Cấn × Tốn, Chấn × Khảm, Đoài × Tốn) và **120/120** cặp Nam can thú Nữ chi. |
@@ -156,12 +159,15 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 
 - **`7` tệp âm thanh Ogg Vorbis (`app/src/main/res/raw/`):**
   `iching_cast.ogg`, `kv_tieu.ogg`, `kv_dai.ogg`, `tt_bac_huyen_vu.ogg`, `tt_dong_thanh_long.ogg`, `tt_nam_chu_tuoc.ogg`, `tt_tay_bach_ho.ogg`.
-- **`5` tệp kiểm thử đơn vị (`app/src/test/java/com/docdoc/app/` — tổng `19` `@Test`):**
+- **`8` tệp kiểm thử đơn vị (`app/src/test/java/com/docdoc/app/` — tổng `30` `@Test`):**
   - `ArticleExtractorTest.kt` (`1` test)
   - `IChingAndFlyingStarTest.kt` (`5` test)
+  - `LunarCalendarCanonicalTest.kt` (`4` test)
+  - `SunMoonCalculatorTest.kt` (`3` test)
   - `TuViCanonicalTest.kt` (`5` test)
   - `VietnameseDateTimeSpeechTest.kt` (`3` test)
   - `VietnameseEncodingAndChapterTest.kt` (`5` test)
+  - `VietnameseOcrCleanerTest.kt` (`4` test)
 
 ## 8. Kịch bản kiểm tra nhanh sau khi cài đặt
 
@@ -242,8 +248,27 @@ gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
 ### v5.5.8 (versionCode 165)
 - Sửa lỗi biên dịch Kotlin ở `FeatureScreens.kt` (dòng 4632): tách `ncQuoteSuffix` và thoát dấu ngoặc kép `\"$q\"` trong phần *Nam can thú Nữ chi* của tab Hợp tuổi.
 
-### v5.6.1 (versionCode 166)
+### v5.5.9 (versionCode 166)
 - Sửa bộ ghép chữ đơn giãn cách trong `VietnameseOcrCleaner.kt` (lỗi test `preservesShortPairsAndRomanNumerals` do `"a e ở"` bị ghép thành `"aeở"`): yêu cầu cụm chữ đơn phải có ít nhất 1 phụ âm tiếng Việt (`bcdđghklmnpqrstvx`).
 
+- **v5.6.26 (`versionCode = 193`)**: Sửa lỗi **La bàn** không tắt cảm biến khi rời màn hình (`rememberUpdatedState` trong `CompassScreen`); đưa `lastHandledShareSeq` và văn bản dán **Văn bản** (`TextScreen`) lên `MainActivity` kèm `rememberSaveable` cho tab hiện tại/`lastPrimaryTab` để tránh tải lại link chia sẻ và không mất văn bản khi đổi tab hoặc xoay máy; cải thiện TalkBack hộp thoại **Lưu âm thanh** (`toggleable` cả hàng); thêm `ImeAction.Go`/`Search` cho ô URL và tìm sách; ẩn ký tự khóa API (`PasswordVisualTransformation`); bổ sung che `token=`/`access_token=`/`secret=` trong `DiagLogger`; chuyển xuất ZIP nhật ký sang `Dispatchers.IO`; đồng bộ `README.md` và tên bước CI trong `build.yml`.
+- **v5.6.25 (`versionCode = 192`)**: Sửa lỗi biên dịch ký tự thoát bất hợp pháp `Regex("\s+")` → `Regex("\\s+")` ở `ArticleExtractor.kt` dòng 215 (từ tệp người dùng gửi); đã quét toàn bộ 53 tệp `.kt` xác nhận còn `0` lỗi escape.
+- **v5.6.24 (`versionCode = 191`)**: Hoàn thiện giao diện và TalkBack — thêm `.imePadding()` ở khung `Scaffold` (`MainActivity.kt`), `maxLines = 1, overflow = TextOverflow.Ellipsis` cho `TopAppBar` & `NavigationBarItem`, `heightIn(min = 48.dp)` mặc định cho `ClickButton` / `ClickOutlinedButton`, nhãn `contentDescription` cho nút `‹`/`›` chọn chuyên mục ở `NewsScreen`, và đồng bộ `README.md`.
+- **v5.6.23 (`versionCode = 190`)**: Sửa dứt điểm lỗi **Lưu âm thanh** rò rỉ chương sách sang tab Văn bản/Web/Báo (`MainActivity.kt` xóa sạch `saveItems`/`selectedSaveIdx`/`showSaveDialog` mỗi khi đổi tab), thêm `AppScreen.TEXT` vào `singleOnlyScreen`, và bỏ tự động tích chọn hết chương khi mở hộp thoại lưu ở **Đọc sách**.
+- **v5.6.22 (`versionCode = 189`)**: Sửa lỗi biên dịch `remember(articles)` → `remember(items)` ở `NewsScreen`, đồng bộ dự phòng tóm tắt/tiêu đề và kiểm tra rỗng/TTS ở nhánh chuyển bài `transportStepSeq`, chỉnh dòng trạng thái `TextScreen` về đúng `200.000 ký tự`.
+- **v5.6.21 (`versionCode = 188`)**: Bỏ nhánh `HttpsURLConnection` tải lặp thứ 4 ở `NewsCatalog.kt` (tránh chờ thêm và giữ khóa HTTPS-only redirect), cập nhật `WIKIMEDIA_UA` sang `linmystory/Tam-tinh`, đổi tên cache ePub ở `ForeignBooksClient.kt` sang SHA-256 rút gọn 16 ký tự hex.
+- **v5.6.20 (`versionCode = 187`)**: Sửa lỗi biên dịch `Text(...)` 2 chuỗi liền nhau ở thẻ Bát Sát & Hoàng Tuyền (`FeatureScreens.kt`), sửa chính tả `"phạ cung"` → `"phạm cung"` (`CompassAssets.kt`), bổ sung câu chốt tham khảo trước `Nguồn tham khảo từ:` ở Kinh Dịch và La bàn.
+- **v5.6.19 (`versionCode = 186`)**: Hoàn thiện rà soát **Xem tuổi** (`isLateTy` trong `baseResetKey`, khử lặp câu chốt), **Hợp tuổi** (bổ sung câu chốt trước dòng nguồn) và **Lá số** (`safeChartHourChi`/`useLateTyNextDay` trong key `remember`, đảm bảo câu chốt và nguồn trên cả thẻ Đại vận *Tân Biên* và *Toàn Thư*).
+- **v5.6.18 (`versionCode = 185`)**: Gom **Ngày tốt** thành 1 thẻ văn xuôi duy nhất khớp TTS 1-1, tách rõ chế độ `Xem chung` (tự đối chiếu 21 quy tắc Hiệp kỷ) và chọn từng việc, sửa ID `"dung_cot"` → `"cat_xa"` (`HiepKyAssets.kt`), chuẩn hóa toàn bộ dòng nguồn sang `Nguồn tham khảo từ:` (phân cách bằng dấu phẩy).
+- **v5.6.17 (`versionCode = 184`)**: Thêm nhánh `pull_request: branches: [ main ]` vào `.github/workflows/build.yml` và chặn upload artifact/ký APK trên PR để chạy kiểm tra `build` an toàn.
+- **v5.6.16 (`versionCode = 183`)**: Bổ sung quy tắc `cooldown` vào `.github/dependabot.yml` và siết an toàn `.github/workflows/dependabot-auto-merge.yml` (chỉ `gh pr merge --auto --squash` cho `dependabot[bot]`, bỏ lệnh fallback cưỡng bức).
+- **v5.6.15 (`versionCode = 182`)**: Nâng cấp các thư viện lên bản ổn định mới nhất (`cronet:500.1.0` thay `cronet-api` cũ, `core:1.20.0`, `lifecycle-runtime:2.11.1`, `juniversalchardet:2.5.2`).
+- **v5.6.8 (`versionCode = 175`)**: Nâng cấp lõi tính lịch âm dương thiên văn trong `LunarCalendar.kt` lên chuỗi đầy đủ **Jean Meeus (*Astronomical Algorithms*, Ch. 49: 25 số hạng Mặt Trăng–Mặt Trời + 14 số hạng nhiễu loạn hành tinh A1..A14 + đa thức ΔT Espenak/Meeus + Ch. 25 kinh độ Mặt Trời biểu kiến có chương động & quang sai)** — sửa dứt điểm sai lệch điểm Sóc sát nửa đêm (như `22/03/2023 00:23 GMT+7` khớp chính xác 0 phút so với NASA). Nới phạm vi năm sinh phụ trong `Ngày tốt` lên `1800..2200`.
+- **v5.6.7 (`versionCode = 174`)**: Chuẩn hóa 3 lỗi tinh tế: (1) không tự thêm dấu chấm cuối dòng cho subtitle chương IN HOA trong `reflowPdfParagraphs()` để `isAllCapsSubtitle` luôn ghép đúng tiêu đề 2 dòng; (2) sửa điều kiện tách chương phụ trong `readEpub()` để chương thật không bị đổi nhầm sang `"Phần 1, Phần 2"`; (3) lọc bỏ ký tự đầu dòng OCR thừa khỏi `mergedTitle` và ẩn `summary` RSS trùng lặp với tiêu đề bài báo.
+- **v5.6.6 (`versionCode = 173`)**: Chuyển nhánh đọc PDF lớn (`>= 40` trang) trong `DocumentReader.kt` sang **tách chương dạng luồng (`splitPdfPagesByHeadings`)** — nhận diện đúng tên chương gốc của sách (kể cả tiêu đề 2 dòng IN HOA) mà không gây tràn RAM (`OutOfMemoryError`). Nới rộng `isChapterHeading` (`3–120` ký tự, bỏ qua ký tự đầu dòng OCR), hỗ trợ tách nhiều chương trong cùng 1 tệp XHTML của ePub, bỏ ký hiệu `tr.` khỏi tên cụm dự phòng `"Phần 1, Phần 2..."`, và cập nhật chú thích dòng `154` của `ArticleExtractor.kt`.
+- **v5.6.5 (`versionCode = 172`)**: Hiển thị thời gian tương đối cho thẻ báo (**Vừa xong**, **X phút trước**, **X giờ trước**, **Hôm qua**, **X ngày trước**, quá 7 ngày hiện `dd/MM/yyyy`) kèm TalkBack tự nhiên; đổi `maybeBlockSubresource` sang so khớp theo `host` cho tên miền quảng cáo; nâng ngưỡng cứu hộ WebView Readability lên `< 700` ký tự hoặc `<= 2` đoạn; siết `isLenient = false` và chặn mốc thời gian lỗi tương lai trong `parsePubDateEpochMs`; bỏ tải lặp `HttpsURLConnection` khi Cronet đã nhận HTTP 200 với XML lỗi.
+- **v5.6.4 (`versionCode = 171`)**: Tích hợp trực tiếp **Mozilla Readability.js** chính thức (Apache 2.0, đặt nội bộ tại `app/src/main/assets/readability/Readability.js`) chạy ngay trên cây DOM thật trong `WebViewFetcher`. Bổ sung `shouldInterceptRequest` chặn ảnh/video/phông chữ/quảng cáo/analytics để tăng tốc tải và chờ DOM ổn định (`innerText.length` ngừng tăng) trước khi bóc tách. `ArticleExtractor.fetchAndExtract()` đối chiếu cả luật báo Việt trên DOM thật lẫn kết quả từ Mozilla Readability.js để chọn bản đầy đủ, sạch rác nhất.
+- **v5.6.3 (`versionCode = 170`)**: Khắc phục tận gốc lỗi đọc báo chỉ được vài dòng đầu trên cả 21 đầu báo — tự động thử lại bằng WebView ẩn (`CronetHttpClient.fetchViaWebView`) khi HTML thô bóc được `< 550` ký tự, và bổ sung nhánh tách đoạn lá `<div>` / `<br>` trong `ArticleExtractor.extractCleanBlocks`.
+- **v5.6.2 (`versionCode = 169`)**: Sửa lỗi lặp từ `Kim Lâu Kim Lâu Thê/Thân/Tử/Súc` trong phần tổng quan Lá số Tử Vi (`FeatureScreens.kt`) phát hiện từ log thực tế Samsung SM-A346E Android 17; bổ sung selector `div.article__body`, `div.cms-body` cho `soha.vn` (`article_rules.json`).
 - **v5.6.1 (`versionCode = 168`)**: Rà soát toàn diện 53 tệp Kotlin, 15 JSON, 6 XML và 4 script Python; dọn biến thừa/nhánh chết trong `SunMoonCalculator.kt`, thêm cuộn ngang cho hàng chọn vùng `Nắng & Trăng` khi phóng to chữ, khử trùng lặp `PROTECTED_TOKENS` trong `VietnameseOcrCleaner.kt`.
 - **v5.6.0 (`versionCode = 167`)**: Thêm công cụ **Nắng & Trăng** (hướng Mặt Trời, giờ mọc/lặn, pha trăng & hướng Mặt Trăng, đối chiếu hướng đang đo) tính 100% ngoại tuyến theo giờ Việt Nam (không dùng GPS/quyền vị trí), ghim sát cạnh nút **Gia chủ & năm vận** trong **La bàn → Phong thủy**; bổ sung unit test `SunMoonCalculatorTest`.

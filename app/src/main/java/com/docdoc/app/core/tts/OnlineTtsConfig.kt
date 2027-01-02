@@ -99,6 +99,7 @@ class OnlineTtsConfig(
         )
     }
 
+    @Synchronized
     fun addUsageChars(count: Int) {
         if (count <= 0) return
         val ym = currentMonth()

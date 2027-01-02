@@ -3,6 +3,7 @@ package com.docdoc.app;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.PlaybackParams;
 import android.util.Log;
 
 import java.io.IOException;
@@ -33,9 +34,35 @@ public final class SpeedAudioPlayer {
     private int trackChannels = -1;
     private int bufferFrames = 0;
     private long framesWritten = 0L;
+    private volatile float currentSpeed = 1.0f;
+    private volatile float currentPitch = 1.0f;
 
     public SpeedAudioPlayer(AudioAttributes attributes) {
         this.attributes = attributes;
+    }
+
+    /** Áp dụng tốc độ (0.5..3.0) và cao độ (0.5..2.0) bằng PlaybackParams gốc của Android. */
+    public void setPlaybackSpeedAndPitch(float speed, float pitch) {
+        float safeSpeed = Math.max(0.5f, Math.min(3.0f, speed));
+        float safePitch = Math.max(0.5f, Math.min(2.0f, pitch));
+        currentSpeed = safeSpeed;
+        currentPitch = safePitch;
+        final AudioTrack t = track;
+        if (t != null) {
+            applyPlaybackParams(t, safeSpeed, safePitch);
+        }
+    }
+
+    private void applyPlaybackParams(AudioTrack t, float speed, float pitch) {
+        try {
+            PlaybackParams params = new PlaybackParams()
+                    .setSpeed(speed)
+                    .setPitch(pitch)
+                    .setAudioFallbackMode(PlaybackParams.AUDIO_FALLBACK_MODE_DEFAULT);
+            t.setPlaybackParams(params);
+        } catch (Throwable e) {
+            Log.w(TAG, "applyPlaybackParams(): " + e.getMessage());
+        }
     }
 
     /**
@@ -115,7 +142,7 @@ public final class SpeedAudioPlayer {
         }
         try {
             t.stop(); // MODE_STREAM: phát hết dữ liệu đã ghi rồi mới dừng
-            long maxWaitMs = (bufferFrames * 1000L) / Math.max(1, trackRate) + 500L;
+            long maxWaitMs = (long) ((bufferFrames * 1000.0) / (Math.max(1, trackRate) * Math.max(0.5f, currentSpeed))) + 600L;
             long deadline = System.currentTimeMillis() + maxWaitMs;
             while (!cancel.isCancelled() && System.currentTimeMillis() < deadline) {
                 long head = t.getPlaybackHeadPosition() & 0xFFFFFFFFL;
@@ -199,6 +226,9 @@ public final class SpeedAudioPlayer {
             throw new IOException("AudioTrack không khởi tạo được.");
         }
         try {
+            if (Math.abs(currentSpeed - 1.0f) > 0.01f || Math.abs(currentPitch - 1.0f) > 0.01f) {
+                applyPlaybackParams(t, currentSpeed, currentPitch);
+            }
             t.play();
         } catch (IllegalStateException e) {
             try {

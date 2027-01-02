@@ -189,42 +189,134 @@ object LunarCalendar {
         return jd
     }
 
+    /** Đa thức ΔT (giây) của NASA / Espenak & Meeus — chuẩn xác từ thế kỷ 19 đến 22. */
+    private fun deltaTSeconds(year: Double): Double = when {
+        year in 1900.0..<1920.0 -> {
+            val t = year - 1900.0
+            -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t * t * t - 0.000197 * t * t * t * t
+        }
+        year in 1920.0..<1941.0 -> {
+            val t = year - 1920.0
+            21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t * t * t
+        }
+        year in 1941.0..<1961.0 -> {
+            val t = year - 1950.0
+            29.07 + 0.407 * t - t * t / 233.0 + t * t * t / 2547.0
+        }
+        year in 1961.0..<1986.0 -> {
+            val t = year - 1975.0
+            45.45 + 1.067 * t - t * t / 260.0 - t * t * t / 718.0
+        }
+        year in 1986.0..<2005.0 -> {
+            val t = year - 2000.0
+            63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t * t * t + 0.000651814 * t * t * t * t + 0.00002373599 * t * t * t * t * t
+        }
+        year in 2005.0..<2050.0 -> {
+            val t = year - 2000.0
+            62.92 + 0.32217 * t + 0.005589 * t * t
+        }
+        year in 2050.0..<2150.0 -> {
+            val u = (year - 1820.0) / 100.0
+            -20.0 + 32.0 * u * u - 0.5628 * (2150.0 - year)
+        }
+        else -> {
+            val u = (year - 1820.0) / 100.0
+            -20.0 + 32.0 * u * u
+        }
+    }
+
+    /**
+     * Thời điểm Sóc chính xác cao theo chuỗi đầy đủ Jean Meeus (Astronomical Algorithms, Ch. 49):
+     * 25 số hạng tuần hoàn Mặt Trăng–Mặt Trời + 14 số hạng nhiễu loạn hành tinh (A1..A14) + ΔT Espenak.
+     * Sai số chỉ khoảng ±1–2 phút trong giai đoạn 1900–2100 (khớp cả các ca sát nửa đêm như 22/03/2023 00:23 GMT+7).
+     */
     private fun getNewMoonDay(k: Int, tz: Double): Int {
         val t = k / 1236.85
         val t2 = t * t
         val t3 = t2 * t
+        val t4 = t3 * t
         val dr = PI / 180.0
-        var jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3
-        jd1 += 0.00033 * sin((166.56 + 132.87 * t - 0.009173 * t2) * dr)
-        val m = 359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3
-        val mpr = 306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3
-        val f = 21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3
-        var c1 = (0.1734 - 0.000393 * t) * sin(m * dr) + 0.0021 * sin(2 * dr * m)
-        c1 = c1 - 0.4068 * sin(mpr * dr) + 0.0161 * sin(dr * 2 * mpr)
-        c1 -= 0.0004 * sin(dr * 3 * mpr)
-        c1 = c1 + 0.0104 * sin(dr * 2 * f) - 0.0051 * sin(dr * (m + mpr))
-        c1 = c1 - 0.0074 * sin(dr * (m - mpr)) + 0.0004 * sin(dr * (2 * f + m))
-        c1 = c1 - 0.0004 * sin(dr * (2 * f - m)) - 0.0006 * sin(dr * (2 * f + mpr))
-        c1 = c1 + 0.0010 * sin(dr * (2 * f - mpr)) + 0.0005 * sin(dr * (2 * mpr + m))
-        val deltat = if (t < -11.0) {
-            0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
-        } else {
-            -0.000278 + 0.000265 * t + 0.000262 * t2
-        }
-        return floor(jd1 + c1 - deltat + 0.5 + tz / 24.0).toInt()
+
+        val jde = 2451550.09766 +
+            29.530588861 * k +
+            0.00015437 * t2 -
+            0.000000150 * t3 +
+            0.00000000073 * t4
+
+        val e = 1.0 - 0.002516 * t - 0.0000074 * t2
+        val e2 = e * e
+
+        val m = (2.5534 + 29.10535670 * k - 0.0000014 * t2 - 0.00000011 * t3) * dr
+        val mp = (201.5643 + 385.81693528 * k + 0.0107582 * t2 + 0.00001238 * t3 - 0.000000058 * t4) * dr
+        val f = (160.7108 + 390.67050284 * k - 0.0016118 * t2 - 0.00000227 * t3 + 0.000000011 * t4) * dr
+        val om = (124.7746 - 1.56375588 * k + 0.0020672 * t2 + 0.00000215 * t3) * dr
+
+        var corr = -0.40720 * sin(mp) +
+            0.17241 * e * sin(m) +
+            0.01608 * sin(2.0 * mp) +
+            0.01039 * sin(2.0 * f) +
+            0.00739 * e * sin(mp - m) -
+            0.00514 * e * sin(mp + m) +
+            0.00208 * e2 * sin(2.0 * m) -
+            0.00111 * sin(mp - 2.0 * f) -
+            0.00057 * sin(mp + 2.0 * f) +
+            0.00056 * e * sin(2.0 * mp + m) -
+            0.00042 * sin(3.0 * mp) +
+            0.00042 * e * sin(m + 2.0 * f) +
+            0.00038 * e * sin(m - 2.0 * f) -
+            0.00024 * e * sin(2.0 * mp - m) -
+            0.00017 * sin(om) -
+            0.00007 * sin(mp + 2.0 * m) +
+            0.00004 * sin(2.0 * mp - 2.0 * f) +
+            0.00004 * sin(3.0 * m) +
+            0.00003 * sin(mp + m - 2.0 * f) +
+            0.00003 * sin(2.0 * mp + 2.0 * f) -
+            0.00003 * sin(mp + m + 2.0 * f) +
+            0.00003 * sin(mp - m + 2.0 * f) -
+            0.00002 * sin(mp - m - 2.0 * f) -
+            0.00002 * sin(3.0 * mp + m) +
+            0.00002 * sin(4.0 * mp)
+
+        val a1 = (299.77 + 0.107408 * k - 0.009173 * t2) * dr
+        val a2 = (251.88 + 0.016321 * k) * dr
+        val a3 = (251.83 + 26.651886 * k) * dr
+        val a4 = (349.42 + 36.412478 * k) * dr
+        val a5 = (84.66 + 18.206239 * k) * dr
+        val a6 = (141.74 + 53.303771 * k) * dr
+        val a7 = (207.14 + 2.453732 * k) * dr
+        val a8 = (154.84 + 7.306860 * k) * dr
+        val a9 = (34.52 + 27.261239 * k) * dr
+        val a10 = (207.19 + 0.121824 * k) * dr
+        val a11 = (291.34 + 1.844379 * k) * dr
+        val a12 = (161.72 + 24.198154 * k) * dr
+        val a13 = (239.56 + 25.513099 * k) * dr
+        val a14 = (331.55 + 3.592518 * k) * dr
+        corr += 0.000325 * sin(a1) + 0.000165 * sin(a2) + 0.000164 * sin(a3) +
+            0.000126 * sin(a4) + 0.000110 * sin(a5) + 0.000062 * sin(a6) +
+            0.000060 * sin(a7) + 0.000056 * sin(a8) + 0.000047 * sin(a9) +
+            0.000042 * sin(a10) + 0.000040 * sin(a11) + 0.000037 * sin(a12) +
+            0.000035 * sin(a13) + 0.000023 * sin(a14)
+
+        val approxYear = 2000.0 + t * 100.0
+        val jdUtc = jde + corr - deltaTSeconds(approxYear) / 86400.0
+        return floor(jdUtc + 0.5 + tz / 24.0).toInt()
     }
 
+    /** Kinh độ hoàng đạo biểu kiến Mặt Trời (độ) tại 00:00 giờ địa phương theo Jean Meeus Ch. 25 (có chương động & quang sai). */
     private fun getSunLongitudeDeg(jdn: Int, tz: Double = 7.0): Double {
         val t = (jdn - 2451545.5 - tz / 24.0) / 36525.0
         val t2 = t * t
         val dr = PI / 180.0
-        val m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2
-        val l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2
-        var dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * sin(dr * m)
-        dl += (0.019993 - 0.000101 * t) * sin(dr * 2 * m) + 0.000290 * sin(dr * 3 * m)
-        var deg = l0 + dl
-        deg -= 360.0 * floor(deg / 360.0)
-        return deg
+        val l0 = 280.46646 + 36000.76983 * t + 0.0003032 * t2
+        val m = 357.52911 + 35999.05029 * t - 0.0001537 * t2
+        val c = (1.914602 - 0.004817 * t - 0.000014 * t2) * sin(dr * m) +
+            (0.019993 - 0.000101 * t) * sin(dr * 2.0 * m) +
+            0.000289 * sin(dr * 3.0 * m)
+        val trueLong = l0 + c
+        val om = 125.04 - 1934.136 * t
+        var appLong = trueLong - 0.00569 - 0.00478 * sin(dr * om)
+        appLong -= 360.0 * floor(appLong / 360.0)
+        return appLong
     }
 
     private fun getSunLongitude(jdn: Int, tz: Double): Int {
@@ -233,15 +325,15 @@ object LunarCalendar {
     }
 
     private fun getLunarMonth11(yy: Int, tz: Double): Int {
-        val off = jdFromDate(31, 12, yy) - 2415021
-        val k = floor(off / 29.530588853).toInt()
+        val off = jdFromDate(31, 12, yy) - 2451550
+        val k = floor(off / 29.530588861).toInt()
         var nm = getNewMoonDay(k, tz)
         if (getSunLongitude(nm, tz) >= 9) nm = getNewMoonDay(k - 1, tz)
         return nm
     }
 
     private fun getLeapMonthOffset(a11: Int, tz: Double): Int {
-        val k = floor((a11 - 2415021.076998695) / 29.530588853 + 0.5).toInt()
+        val k = floor((a11 - 2451550.09766) / 29.530588861 + 0.5).toInt()
         var last: Int
         var i = 1
         var arc = getSunLongitude(getNewMoonDay(k + i, tz), tz)
@@ -255,7 +347,7 @@ object LunarCalendar {
 
     fun solarToLunar(dd: Int, mm: Int, yy: Int, tz: Double = 7.0): LunarDate {
         val dayNumber = jdFromDate(dd, mm, yy)
-        var k = floor((dayNumber - 2415021.076998695) / 29.530588853).toInt()
+        var k = floor((dayNumber - 2451550.09766) / 29.530588861).toInt()
         var monthStart = getNewMoonDay(k + 1, tz)
         while (monthStart <= dayNumber) {
             k++

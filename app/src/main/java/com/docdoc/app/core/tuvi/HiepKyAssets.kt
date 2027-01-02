@@ -187,8 +187,17 @@ private val CHI_LUC_HOP = mapOf(
 )
 
 private val MAJOR_LIFE_TASK_IDS = setOf(
-    "cuoi_hoi", "ket_moi", "dong_tho", "dung_cot", "nhap_trach"
+    "cuoi_hoi", "ket_moi", "dong_tho", "cat_xa", "nhap_trach"
 )
+
+fun formatHiepKyTokenForDisplay(token: String): String {
+    return when {
+        token.startsWith("Can:") -> "ngày can ${token.removePrefix("Can:").trim()}"
+        token.startsWith("Chi:") -> "ngày chi ${token.removePrefix("Chi:").trim()}"
+        token.startsWith("Trực:") -> "Trực ${token.removePrefix("Trực:").trim()}"
+        else -> token.trim()
+    }
+}
 
 private fun tokenMatchesDay(token: String, day: DayAlmanacInfo, cleanSpirits: Set<String>): Boolean {
     return when {

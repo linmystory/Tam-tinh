@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -54,9 +56,13 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
@@ -320,10 +326,12 @@ private fun TamTinhNativeApp(
     onToggleCompass: () -> Unit
 ) {
     val clickSound = rememberClickSound()
-    var currentScreen by remember { mutableStateOf(AppScreen.NEWS) }
-    var lastPrimaryTab by remember { mutableStateOf(AppScreen.NEWS) }
+    var currentScreen by rememberSaveable { mutableStateOf(AppScreen.NEWS) }
+    var lastPrimaryTab by rememberSaveable { mutableStateOf(AppScreen.NEWS) }
     val primaryTabs = listOf(AppScreen.NEWS, AppScreen.BOOKS, AppScreen.TEXT, AppScreen.WEB)
-    var lastContentScreen by remember { mutableStateOf(AppScreen.NEWS) }
+    var lastContentScreen by rememberSaveable { mutableStateOf(AppScreen.NEWS) }
+    var lastHandledShareSeq by rememberSaveable { mutableIntStateOf(0) }
+    var textDraftContent by remember { mutableStateOf("") }
     LaunchedEffect(sharedUrlSeq) {
         if (sharedUrlSeq > 0 && sharedUrl.isNotBlank()) {
             currentScreen = AppScreen.WEB
@@ -438,14 +446,9 @@ private fun TamTinhNativeApp(
     }
 
     LaunchedEffect(currentScreen) {
-        val allowed = currentScreen == AppScreen.NEWS ||
-            currentScreen == AppScreen.BOOKS ||
-            currentScreen == AppScreen.TEXT ||
-            currentScreen == AppScreen.WEB
-        if (!allowed) {
-            saveItems = emptyList()
-            showSaveDialog = false
-        }
+        saveItems = emptyList()
+        selectedSaveIdx.clear()
+        showSaveDialog = false
         // Theo mô hình YouTube/Spotify: đổi tab không xoá phiên đang phát nền,
         // nhưng luôn xoá văn bản chờ đọc cũ của màn hình trước để nút Nghe trên thanh trên cùng đọc đúng tab đang đứng.
         topBarSpeechText = ""
@@ -454,7 +457,7 @@ private fun TamTinhNativeApp(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (currentScreen in primaryTabs) "Tam Tinh" else currentScreen.title) },
+                title = { Text(if (currentScreen in primaryTabs) "Tam Tinh" else currentScreen.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (currentScreen !in primaryTabs) {
                         IconButton(
@@ -485,7 +488,8 @@ private fun TamTinhNativeApp(
                             onClick = {
                                 clickSound()
                                 val singleOnlyScreen = currentScreen == AppScreen.NEWS ||
-                                    currentScreen == AppScreen.WEB
+                                    currentScreen == AppScreen.WEB ||
+                                    currentScreen == AppScreen.TEXT
                                 when {
                                     saveItems.isEmpty() -> {
                                         Toast.makeText(context, "Chưa có nội dung hoặc chương nào để lưu âm thanh.", Toast.LENGTH_SHORT).show()
@@ -495,7 +499,6 @@ private fun TamTinhNativeApp(
                                     }
                                     else -> {
                                         selectedSaveIdx.clear()
-                                        selectedSaveIdx.addAll(saveItems.indices)
                                         showSaveDialog = true
                                     }
                                 }
@@ -511,10 +514,12 @@ private fun TamTinhNativeApp(
                                 clickSound()
                                 onToggleCompass()
                             },
-                            modifier = Modifier.semantics {
-                                contentDescription = if (compassRunning) "Tạm dừng la bàn" else "Bật lại la bàn"
-                                stateDescription = if (compassRunning) "Đang bật" else "Đang tắt"
-                            }
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = if (compassRunning) "Tạm dừng la bàn" else "Bật lại la bàn"
+                                    stateDescription = if (compassRunning) "Đang bật" else "Đang tắt"
+                                }
                         ) {
                             Text(if (compassRunning) "Tắt" else "Bật")
                         }
@@ -571,10 +576,12 @@ private fun TamTinhNativeApp(
                                     }
                                 }
                             },
-                            modifier = Modifier.semantics {
-                                contentDescription = topDesc
-                                stateDescription = topStateDesc
-                            }
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics {
+                                    contentDescription = topDesc
+                                    stateDescription = topStateDesc
+                                }
                         ) {
                             Text(topLabel)
                         }
@@ -661,12 +668,17 @@ private fun TamTinhNativeApp(
                             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
+                            val prevDesc = if (currentScreen == AppScreen.BOOKS) "Chương trước" else "Bài báo trước"
+                            val nextDesc = if (currentScreen == AppScreen.BOOKS) "Chương sau" else "Bài báo sau"
                             androidx.compose.material3.OutlinedButton(
                                 onClick = {
                                     clickSound()
                                     transportStepDir = -1
                                     transportStepSeq++
-                                }
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = prevDesc }
                             ) {
                                 Text("‹ Trước")
                             }
@@ -692,10 +704,12 @@ private fun TamTinhNativeApp(
                                         ttsManager.resumeOrReplayLast(expectedContentId = ttsSession.contentId.ifEmpty { null })
                                     }
                                 },
-                                modifier = Modifier.semantics {
-                                    contentDescription = transportDesc
-                                    stateDescription = transportStateDesc
-                                }
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .semantics {
+                                        contentDescription = transportDesc
+                                        stateDescription = transportStateDesc
+                                    }
                             ) {
                                 Icon(
                                     imageVector = if (isTtsPlaying) AppIcons.PauseBars else AppIcons.PlayArrow,
@@ -711,7 +725,10 @@ private fun TamTinhNativeApp(
                                     clickSound()
                                     transportStepDir = 1
                                     transportStepSeq++
-                                }
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .semantics { contentDescription = nextDesc }
                             ) {
                                 Text("Sau ›")
                             }
@@ -728,7 +745,7 @@ private fun TamTinhNativeApp(
                                         contentDescription = null
                                     )
                                 },
-                                label = { Text(tab.title) }
+                                label = { Text(tab.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             )
                         }
                     }
@@ -736,7 +753,7 @@ private fun TamTinhNativeApp(
             }
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding()) {
             when (currentScreen) {
                 AppScreen.NEWS -> NewsScreen(
                     newsCatalog, articleExtractor, ttsManager, speechRate, speechPitch,
@@ -757,6 +774,8 @@ private fun TamTinhNativeApp(
                 AppScreen.TEXT -> TextScreen(
                     ttsManager, speechRate, speechPitch,
                     speakFinishedSeq = speakFinishedSeq,
+                    content = textDraftContent,
+                    onContentChange = { textDraftContent = it },
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.WEB -> WebScreen(
@@ -764,6 +783,8 @@ private fun TamTinhNativeApp(
                     speakFinishedSeq = speakFinishedSeq,
                     sharedUrl = sharedUrl,
                     sharedUrlSeq = sharedUrlSeq,
+                    lastHandledShareSeq = lastHandledShareSeq,
+                    onMarkShareHandled = { lastHandledShareSeq = it },
                     onSaveItemsChanged = { saveItems = it }
                 )
                 AppScreen.COMPASS -> CompassScreen(
@@ -824,24 +845,27 @@ private fun TamTinhNativeApp(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
-                                        clickSound()
-                                        if (checked) selectedSaveIdx.remove(idx) else selectedSaveIdx.add(idx)
-                                    }
+                                    .heightIn(min = 48.dp)
+                                    .toggleable(
+                                        value = checked,
+                                        role = Role.Checkbox,
+                                        onValueChange = { nowChecked ->
+                                            clickSound()
+                                            if (nowChecked) {
+                                                if (idx !in selectedSaveIdx) selectedSaveIdx.add(idx)
+                                            } else {
+                                                selectedSaveIdx.remove(idx)
+                                            }
+                                        }
+                                    )
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
                                     checked = checked,
-                                    onCheckedChange = { nowChecked ->
-                                        clickSound()
-                                        if (nowChecked) {
-                                            if (idx !in selectedSaveIdx) selectedSaveIdx.add(idx)
-                                        } else {
-                                            selectedSaveIdx.remove(idx)
-                                        }
-                                    }
+                                    onCheckedChange = null
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(item.title, modifier = Modifier.weight(1f))
                             }
                         }

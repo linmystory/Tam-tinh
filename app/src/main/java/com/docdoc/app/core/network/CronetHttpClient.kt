@@ -153,6 +153,32 @@ class CronetHttpClient(context: Context) {
         return lastResult ?: throw (lastError ?: IllegalStateException("Không tải được trang sau cả 3 tầng dự phòng."))
     }
 
+    /** Tải trực tiếp bằng WebView ẩn (JavaScript + Cookie) để cứu các bài báo bị thiếu nội dung ở HTML thô. */
+    suspend fun fetchViaWebView(
+        url: String,
+        timeoutMs: Long = 15_000L
+    ): HttpFetchResult {
+        val cleanUrl = url.trim()
+        if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+            throw IllegalArgumentException("Chỉ hỗ trợ địa chỉ https://")
+        }
+        val cappedTimeout = timeoutMs.coerceIn(5_000L, 20_000L)
+        return webViewFetcher.fetch(cleanUrl, timeoutMs = cappedTimeout)
+    }
+
+    /** Tải trực tiếp bằng WebView ẩn và chạy Mozilla Readability.js ngay trên cây DOM thật. */
+    suspend fun fetchViaWebViewWithReadability(
+        url: String,
+        timeoutMs: Long = 15_000L
+    ): WebViewReadabilityResult {
+        val cleanUrl = url.trim()
+        if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+            throw IllegalArgumentException("Chỉ hỗ trợ địa chỉ https://")
+        }
+        val cappedTimeout = timeoutMs.coerceIn(5_000L, 20_000L)
+        return webViewFetcher.fetchWithReadability(cleanUrl, timeoutMs = cappedTimeout)
+    }
+
     private suspend fun fetchCronetOnly(
         cleanUrl: String,
         headers: Map<String, String>,
@@ -392,7 +418,7 @@ class CronetHttpClient(context: Context) {
         private const val MAX_REDIRECTS = 8
         private const val MAX_BYTES = 3_000_000
 
-        const val WIKIMEDIA_UA = "TamTinhAndroid (https://github.com/linmystory/Voice-speak)"
+        const val WIKIMEDIA_UA = "TamTinhAndroid (https://github.com/linmystory/Tam-tinh)"
         const val BROWSER_UA =
             "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 

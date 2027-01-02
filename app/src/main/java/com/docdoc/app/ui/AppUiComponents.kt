@@ -3,6 +3,7 @@ package com.docdoc.app
 import android.content.Context
 import android.content.Intent
 import android.view.SoundEffectConstants
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 
 /**
  * Helper dùng chung phát âm thanh chạm gốc của Android (SoundEffectConstants.CLICK)
@@ -36,7 +38,7 @@ fun ClickButton(
             clickSound()
             onClick()
         },
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled
     ) {
         Text(text)
@@ -56,7 +58,7 @@ fun ClickOutlinedButton(
             clickSound()
             onClick()
         },
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled
     ) {
         Text(text)

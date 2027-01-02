@@ -149,17 +149,106 @@ class ArticleExtractor(
             DiagLogger.event("news", "Extract HTTP ${res.status} url=$url")
             throw IllegalStateException(CronetHttpClient.friendlyHttpError(res.status))
         }
-        val doc = Jsoup.parse(res.data, res.url)
-        val host = normalizeHost(res.url)
+        val first = extractFromHtml(res.data, res.url, res.protocol, fallbackTitle, url)
+
+        // Lưới an toàn v5.6.4 cho cả 21 đầu báo (và link ngoài): nếu HTML thô bị ngắn (< 700 ký tự hoặc <= 2 đoạn)
+        // và chưa qua WebView, mở WebView ẩn (chặn ảnh/video/font/quảng cáo), chờ DOM ổn định rồi
+        // chạy song song cả luật báo Việt trên DOM thật lẫn Mozilla Readability.js gốc — chọn bản tốt nhất.
+        val firstParaCount = first.text.split(Regex("\n\n+")).count { it.isNotBlank() }
+        if ((first.text.length < 700 || firstParaCount <= 2) && res.protocol != "webview") {
+            val wvRes = try {
+                http.fetchViaWebViewWithReadability(url, timeoutMs = 15_000L)
+            } catch (t: Throwable) {
+                DiagLogger.event("news", "WebView Readability rescue failed host=${normalizeHost(res.url)} err=${t.message}")
+                null
+            }
+            if (wvRes != null && wvRes.html.isNotBlank()) {
+                val fromDom = extractFromHtml(wvRes.html, wvRes.url, "webview", fallbackTitle, url)
+                val fromReadability = buildFromMozillaReadability(wvRes, fallbackTitle, fromDom, first)
+                val bestWv = if (fromReadability != null && fromReadability.text.length >= fromDom.text.length) {
+                    fromReadability
+                } else {
+                    fromDom
+                }
+                val bestAuthor = bestWv.author.ifBlank { fromDom.author }.ifBlank { first.author }
+                DiagLogger.event(
+                    "news",
+                    "Rescue host=${normalizeHost(wvRes.url)} first=${first.text.length} dom=${fromDom.text.length} rd=${fromReadability?.text?.length ?: 0} picked=${bestWv.protocol} len=${bestWv.text.length}"
+                )
+                if (bestWv.text.length > first.text.length + 80) {
+                    return bestWv.copy(author = bestAuthor)
+                }
+            }
+        }
+        return first
+    }
+
+    private fun buildFromMozillaReadability(
+        wvRes: WebViewReadabilityResult,
+        fallbackTitle: String,
+        domRef: ExtractedArticle,
+        firstRef: ExtractedArticle
+    ): ExtractedArticle? {
+        val title = wvRes.title.ifBlank { domRef.title }.ifBlank { firstRef.title }.ifBlank { fallbackTitle.trim() }
+        val author = wvRes.byline
+            .replace(Regex("""\s+"""), " ")
+            .replace(Regex("""^(?:tác giả|bài|thực hiện)\s*:\s*""", RegexOption.IGNORE_CASE), "")
+            .trim()
+            .trim('-', '–', '—', '.', ',', ':')
+            .takeIf { it.length in 2..75 && !it.contains("http://", ignoreCase = true) && !it.contains("https://", ignoreCase = true) && !it.contains("@") }
+            .orEmpty()
+            .ifBlank { domRef.author }
+            .ifBlank { firstRef.author }
+
+        val fromHtmlBlocks = if (wvRes.contentHtml.isNotBlank()) {
+            val doc = Jsoup.parseBodyFragment(wvRes.contentHtml, wvRes.url)
+            doc.select(NOISE_TAG_SELECTOR).remove()
+            doc.select(HIDDEN_NODE_SELECTOR).remove()
+            extractCleanBlocks(doc.body(), title, minParaLen = 12)
+        } else {
+            emptyList()
+        }
+        val htmlText = finalizeBlocks("", fromHtmlBlocks, title, author)
+        val plainText = if (wvRes.textContent.isNotBlank()) {
+            wvRes.textContent
+                .split(Regex("\n+"))
+                .map { it.replace(Regex("\\s+"), " ").trim() }
+                .filter { it.length >= 20 && !TAIL_NOISE_REGEX.matches(it) && !SHORT_AGENCY_NOISE_RE.matches(it) }
+                .distinct()
+                .joinToString("\n\n") { ensureEndPunctuation(it) }
+                .trim()
+        } else {
+            ""
+        }
+        val bestText = if (plainText.length > htmlText.length + 120) plainText else htmlText
+        if (bestText.length < 150) return null
+        return ExtractedArticle(
+            title = Normalizer.normalize(title, Normalizer.Form.NFC),
+            text = Normalizer.normalize(bestText, Normalizer.Form.NFC),
+            url = wvRes.url,
+            protocol = "readability",
+            author = Normalizer.normalize(author, Normalizer.Form.NFC)
+        )
+    }
+
+    private fun extractFromHtml(
+        html: String,
+        finalUrl: String,
+        protocol: String,
+        fallbackTitle: String,
+        requestedUrl: String
+    ): ExtractedArticle {
+        val doc = Jsoup.parse(html, finalUrl)
+        val host = normalizeHost(finalUrl)
         val matchedRule = findRuleForHost(host)
 
         val title = extractTitleFromDoc(doc).ifBlank { fallbackTitle.trim() }
-        val author = extractAuthorFromDoc(doc, res.data, matchedRule)
-        val jsonLdBody = extractJsonLdArticleBody(res.data)
+        val author = extractAuthorFromDoc(doc, html, matchedRule)
+        val jsonLdBody = extractJsonLdArticleBody(html)
 
         // Tầng 1: luật CSS theo từng tên miền (kiểu Miniflux)
         val ruleBody = if (matchedRule != null) {
-            extractBySiteRule(Jsoup.parse(res.data, res.url), matchedRule, title, author)
+            extractBySiteRule(Jsoup.parse(html, finalUrl), matchedRule, title, author)
         } else {
             ""
         }
@@ -171,7 +260,7 @@ class ArticleExtractor(
             extractBodyFromDoc(doc, title, author)
         }
         val rawFallbackBody = if (ruleBody.length < 600 && domBody.length < 600 && jsonLdBody.length < 600) {
-            extractUnprunedFallback(Jsoup.parse(res.data, res.url), title, author)
+            extractUnprunedFallback(Jsoup.parse(html, finalUrl), title, author)
         } else {
             ""
         }
@@ -191,13 +280,13 @@ class ArticleExtractor(
 
         DiagLogger.event(
             "news",
-            "Extracted len=${text.length} (rule=${ruleBody.length}, dom=${domBody.length}, raw=${rawFallbackBody.length}, ld=${jsonLdBody.length}, mode=$mode) host=$host author=${author.isNotBlank()} (${res.protocol}) url=$url"
+            "Extracted len=${text.length} (rule=${ruleBody.length}, dom=${domBody.length}, raw=${rawFallbackBody.length}, ld=${jsonLdBody.length}, mode=$mode) host=$host author=${author.isNotBlank()} ($protocol) url=$requestedUrl"
         )
         return ExtractedArticle(
             title = Normalizer.normalize(title, Normalizer.Form.NFC),
             text = Normalizer.normalize(text, Normalizer.Form.NFC),
-            url = res.url,
-            protocol = res.protocol,
+            url = finalUrl,
+            protocol = protocol,
             author = Normalizer.normalize(author, Normalizer.Form.NFC)
         )
     }
@@ -558,6 +647,30 @@ class ArticleExtractor(
             if (cleanedText.length < minLen) continue
             if (normTitle.isNotEmpty() && normalizeForCompare(cleanedText) == normTitle) continue
             out.add(ensureEndPunctuation(cleanedText))
+        }
+        // Dự phòng cho các báo đặt đoạn văn trực tiếp trong <div> hoặc ngăn bằng <br>
+        if (out.sumOf { it.length } < 250) {
+            val minDivLen = maxOf(minParaLen, 20)
+            for (div in scope.select("div")) {
+                if (div.selectFirst("div, p, li, h2, h3, article, section") != null) continue
+                if (linkDensity(div) >= 0.70) continue
+                val parts = div.html()
+                    .split(Regex("(?i)<br\\s*/?>"))
+                    .map { Jsoup.parse(it).text().replace(Regex("""\s+"""), " ").trim() }
+                    .filter { it.length >= minDivLen }
+                for (pText in parts) {
+                    if (TAIL_NOISE_REGEX.matches(pText)) continue
+                    if (SHORT_AGENCY_NOISE_RE.matches(pText)) continue
+                    val cleaned = if (pText.contains("http://", ignoreCase = true) || pText.contains("https://", ignoreCase = true)) {
+                        pText.replace(INLINE_URL_RE, "").replace(Regex("""\s+"""), " ").trim()
+                    } else {
+                        pText
+                    }
+                    if (cleaned.length < minDivLen) continue
+                    if (normTitle.isNotEmpty() && normalizeForCompare(cleaned) == normTitle) continue
+                    out.add(ensureEndPunctuation(cleaned))
+                }
+            }
         }
         return out.distinct()
     }

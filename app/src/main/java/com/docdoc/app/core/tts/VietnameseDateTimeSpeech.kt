@@ -99,4 +99,52 @@ object VietnameseDateTimeSpeech {
         val timePart = if (min == 0) "$h giờ" else "$h giờ $min phút"
         return "$timePart, ngày $d tháng $mo năm $y"
     }
+
+    /**
+     * Định dạng thời gian tương đối cho thẻ báo (vd: "Vừa xong", "5 phút trước", "20 phút trước",
+     * "1 giờ trước", "Hôm qua", "3 ngày trước"). Quá 7 ngày hoặc mốc thời gian lệch tương lai
+     * sẽ hiển thị gọn "dd/MM/yyyy".
+     */
+    fun formatRelativeDateTime(epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        if (epochMs <= 0L) return ""
+        val diffMs = nowMs - epochMs
+        if (diffMs < -10L * 60_000L) {
+            return formatCompactDate(epochMs)
+        }
+        val safeDiff = diffMs.coerceAtLeast(0L)
+        val minutes = safeDiff / 60_000L
+        val hours = safeDiff / 3_600_000L
+        val days = safeDiff / 86_400_000L
+        return when {
+            minutes < 1L -> "Vừa xong"
+            minutes < 60L -> "$minutes phút trước"
+            hours < 24L -> "$hours giờ trước"
+            days == 1L -> "Hôm qua"
+            days <= 7L -> "$days ngày trước"
+            else -> formatCompactDate(epochMs)
+        }
+    }
+
+    /** Phiên bản đọc tự nhiên cho TalkBack (trùng gọn với hiển thị; quá 7 ngày đọc "ngày D tháng M năm Y"). */
+    fun formatSpokenRelativeDateTime(epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        if (epochMs <= 0L) return ""
+        val diffMs = nowMs - epochMs
+        val days = diffMs.coerceAtLeast(0L) / 86_400_000L
+        return if (diffMs < -10L * 60_000L || days > 7L) {
+            val tz = TimeZone.getTimeZone("GMT+07:00")
+            val cal = Calendar.getInstance(tz).apply { timeInMillis = epochMs }
+            val d = cal.get(Calendar.DAY_OF_MONTH)
+            val mo = cal.get(Calendar.MONTH) + 1
+            val y = cal.get(Calendar.YEAR)
+            "ngày $d tháng $mo năm $y"
+        } else {
+            formatRelativeDateTime(epochMs, nowMs)
+        }
+    }
+
+    private fun formatCompactDate(epochMs: Long): String {
+        val tz = TimeZone.getTimeZone("GMT+07:00")
+        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US).apply { timeZone = tz }
+        return sdf.format(epochMs)
+    }
 }

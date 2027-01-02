@@ -99,6 +99,10 @@ class TtsEngineManager(
     @Volatile private var lastPitch: Float = 1.0f
     @Volatile private var lastContentId: String = ""
     @Volatile private var lastTitle: String = ""
+    @Volatile private var activeWasOnline: Boolean = false
+    @Volatile private var activeOnlineConfig: OnlineTts.Config? = null
+    @Volatile private var lastWasOnline: Boolean = false
+    @Volatile private var lastOnlineConfig: OnlineTts.Config? = null
     @Volatile private var extInterruptRetries: Int = 0
     @Volatile private var lastRetryChunkIdx: Int = -1
     private val _playbackState = MutableStateFlow(TtsPlaybackState.IDLE)
@@ -399,6 +403,8 @@ class TtsEngineManager(
             activeBatchId = 0
             activeQueuedUpTo = -1
             pausedByCall = false
+            activeWasOnline = false
+            activeOnlineConfig = null
         }
     }
 
@@ -444,6 +450,8 @@ class TtsEngineManager(
         lastChunks = activeChunks
         lastChunkIndex = activeChunkIndex.coerceIn(0, activeChunks.lastIndex)
         updatePlaybackState(TtsPlaybackState.PAUSED)
+        onlineGen.incrementAndGet()
+        try { speedPlayer.abortAsync() } catch (_: Throwable) {}
         try { tts?.stop() } catch (_: Throwable) {}
         releaseSessionLocks()
         DiagLogger.logNative(appCtx, TAG, "Paused TTS for call (mode=$mode, chunk=$activeChunkIndex/${activeChunks.size})")
@@ -464,6 +472,25 @@ class TtsEngineManager(
     }
 
     private fun resumeFromPausedState() {
+        if (lastWasOnline || activeWasOnline) {
+            val cfg = onlineConfigProvider?.invoke() ?: activeOnlineConfig ?: lastOnlineConfig
+            val remaining = if (activeChunks.isNotEmpty()) activeChunks else lastChunks
+            val startIdx = (if (activeChunks.isNotEmpty()) activeChunkIndex else lastChunkIndex).coerceIn(0, (remaining.size - 1).coerceAtLeast(0))
+            if (cfg != null && remaining.isNotEmpty()) {
+                startOnlineChunks(
+                    cfg = cfg,
+                    chunks = remaining,
+                    startIdx = startIdx,
+                    rate = activeRate,
+                    pitch = activePitch,
+                    warmup = true,
+                    contentId = activeContentId.ifEmpty { lastContentId },
+                    title = activeTitle.ifEmpty { lastTitle },
+                    fallbackFullText = remaining.drop(startIdx).joinToString(" ")
+                )
+                return
+            }
+        }
         val engine = tts ?: run {
             clearActivePlaybackState()
             return
@@ -720,14 +747,39 @@ class TtsEngineManager(
         contentId: String = "",
         title: String = ""
     ): String? {
-        stop()
-        val myGen = onlineGen.incrementAndGet()
         val chunks = splitIntoChunks(text, 1200)
         if (chunks.isEmpty()) return null
+        return startOnlineChunks(
+            cfg = cfg,
+            chunks = chunks,
+            startIdx = 0,
+            rate = rate,
+            pitch = pitch,
+            warmup = warmup,
+            contentId = contentId,
+            title = title,
+            fallbackFullText = text
+        )
+    }
+
+    private fun startOnlineChunks(
+        cfg: OnlineTts.Config,
+        chunks: List<String>,
+        startIdx: Int,
+        rate: Float,
+        pitch: Float,
+        warmup: Boolean,
+        contentId: String,
+        title: String,
+        fallbackFullText: String
+    ): String? {
+        stop()
+        val myGen = onlineGen.incrementAndGet()
+        val safeStart = startIdx.coerceIn(0, chunks.lastIndex)
         val batchId = seq.incrementAndGet()
         val finalUid = "tt_on_${batchId}_${chunks.lastIndex}"
         activeChunks = chunks
-        activeChunkIndex = 0
+        activeChunkIndex = safeStart
         activeRate = rate
         activePitch = pitch
         activeBatchId = batchId
@@ -735,12 +787,16 @@ class TtsEngineManager(
         val resolvedTitle = title.trim()
         activeContentId = resolvedId
         activeTitle = resolvedTitle
+        activeWasOnline = true
+        activeOnlineConfig = cfg
         lastChunks = chunks
-        lastChunkIndex = 0
+        lastChunkIndex = safeStart
         lastRate = rate
         lastPitch = pitch
         lastContentId = resolvedId
         lastTitle = resolvedTitle
+        lastWasOnline = true
+        lastOnlineConfig = cfg
         pausedByCall = false
         stoppedByUser = false
         extInterruptRetries = 0
@@ -748,13 +804,16 @@ class TtsEngineManager(
         updatePlaybackState(TtsPlaybackState.PLAYING)
         activeFinalUtteranceId = finalUid
         acquireSessionLocks(warmup)
+        try {
+            speedPlayer.setPlaybackSpeedAndPitch(rate, pitch)
+        } catch (_: Throwable) {}
 
         onlineExecutor.execute {
             val isCancelled = SpeedAudioPlayer.CancelFlag { onlineGen.get() != myGen || pausedByCall }
             val tmpFile = File(appCtx.cacheDir, "online_play_${myGen}.wav")
             var spokeAny = false
             try {
-                for (i in chunks.indices) {
+                for (i in safeStart..chunks.lastIndex) {
                     if (isCancelled.isCancelled) return@execute
                     activeChunkIndex = i
                     OnlineTts.synthesizeToWav(cfg, chunks[i], tmpFile)
@@ -762,6 +821,7 @@ class TtsEngineManager(
                     val wavBytes = tmpFile.readBytes()
                     val decoded = decodePcm16Wav(wavBytes) ?: throw java.io.IOException("Định dạng WAV không hợp lệ")
                     val (pcm, sampleRate, channels) = decoded
+                    speedPlayer.setPlaybackSpeedAndPitch(rate, pitch)
                     speedPlayer.write(pcm, sampleRate, channels, isCancelled)
                     spokeAny = true
                 }
@@ -781,10 +841,23 @@ class TtsEngineManager(
                 speedPlayer.release()
                 if (!isCancelled.isCancelled) {
                     DiagLogger.logNative(appCtx, TAG, "Online TTS failed (${t.message}), fallback offline")
-                    val remaining = if (spokeAny) chunks.drop(activeChunkIndex).joinToString(" ") else text
+                    val remaining = if (spokeAny) chunks.drop(activeChunkIndex).joinToString(" ") else fallbackFullText
                     mainHandler.post {
                         if (onlineGen.get() == myGen && !pausedByCall) {
-                            speakOffline(remaining, rate, pitch, warmup = !spokeAny)
+                            val fbUid = speakOffline(
+                                remaining,
+                                rate,
+                                pitch,
+                                warmup = !spokeAny,
+                                contentId = resolvedId,
+                                title = resolvedTitle
+                            )
+                            if (fbUid == null) {
+                                updatePlaybackState(TtsPlaybackState.IDLE)
+                                clearActivePlaybackState()
+                                releaseSessionLocks()
+                                onSpeakFinished(finalUid, false)
+                            }
                         }
                     }
                 }
@@ -874,6 +947,10 @@ class TtsEngineManager(
         lastPitch = pitch
         lastContentId = resolvedId
         lastTitle = resolvedTitle
+        activeWasOnline = false
+        activeOnlineConfig = null
+        lastWasOnline = false
+        lastOnlineConfig = null
         pausedByCall = false
         stoppedByUser = false
         extInterruptRetries = 0
@@ -938,8 +1015,25 @@ class TtsEngineManager(
     fun resumeOrReplayLast(expectedContentId: String? = null): Boolean {
         if (!expectedContentId.isNullOrEmpty() && lastContentId != expectedContentId) return false
         val saved = lastChunks
-        if (saved.isEmpty() || !ready || tts == null) return false
+        if (saved.isEmpty()) return false
         val startIdx = lastChunkIndex.coerceIn(0, saved.lastIndex)
+        if (lastWasOnline) {
+            val cfg = onlineConfigProvider?.invoke() ?: lastOnlineConfig
+            if (cfg != null) {
+                return startOnlineChunks(
+                    cfg = cfg,
+                    chunks = saved,
+                    startIdx = startIdx,
+                    rate = lastRate,
+                    pitch = lastPitch,
+                    warmup = true,
+                    contentId = lastContentId,
+                    title = lastTitle,
+                    fallbackFullText = saved.drop(startIdx).joinToString(" ")
+                ) != null
+            }
+        }
+        if (!ready || tts == null) return false
         activeChunks = saved
         activeChunkIndex = startIdx
         activeRate = lastRate
@@ -964,6 +1058,8 @@ class TtsEngineManager(
         lastTitle = ""
         activeContentId = ""
         activeTitle = ""
+        lastWasOnline = false
+        lastOnlineConfig = null
         updatePlaybackState(TtsPlaybackState.IDLE)
     }
 
