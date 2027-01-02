@@ -55,5 +55,5 @@ jobs:
           git pull --rebase && git push
 
       - name: Báo lỗi nếu còn nguồn hỏng
-        if: steps.check.outcome == 'failure' || steps.check_lib.outcome == 'failure'
+        if: steps.check.outcome == 'failure' || steps.check_lib.outcome == 'failure' || steps.check_articles.outcome == 'failure'
         run: exit 1

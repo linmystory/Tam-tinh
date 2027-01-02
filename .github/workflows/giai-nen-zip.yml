@@ -42,6 +42,7 @@ concurrency:
 jobs:
   unzip:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Lấy mã nguồn
         uses: actions/checkout@v7
@@ -53,6 +54,7 @@ jobs:
         env:
           REPO_PAT: ${{ secrets.REPO_PAT }}
           INPUT_ZIP_PATH: ${{ inputs.zip_path }}
+          INPUT_STRIP: auto
           INPUT_SYNC: ${{ inputs.sync_mode || 'xoa' }}
           INPUT_FORCE_DELETE: ${{ inputs.force_delete || 'false' }}
           INPUT_DELETE_ZIP: ${{ inputs.delete_zip == '' && 'true' || inputs.delete_zip }}
@@ -96,4 +98,4 @@ jobs:
             exit 0
           fi
           git commit -m "Cập nhật mã nguồn từ tệp ZIP"
-          git pull --rebase && git push
+          git pull --rebase --autostash && git push

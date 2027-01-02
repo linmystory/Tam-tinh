@@ -3,11 +3,21 @@ name: Build Tam Tinh Native APK
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Lấy mã nguồn
         uses: actions/checkout@v7
@@ -34,19 +44,21 @@ jobs:
         with:
           gradle-version: ${{ steps.gradle_ver.outputs.version }}
 
-      - name: Chạy Unit Test tự động (Bảng mã & Tách chương)
+      - name: Chạy 30 Unit Test tự động (8 tệp kiểm thử)
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Tải APK Debug lên Artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: tam-tinh-native-debug
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Kiểm tra cấu hình ký Release
+        if: github.event_name != 'pull_request'
         id: check_sign
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -61,23 +73,23 @@ jobs:
           fi
 
       - name: Giải mã keystore & build Release APK/AAB (nếu có secrets)
-        if: steps.check_sign.outputs.ready == 'true'
+        if: github.event_name != 'pull_request' && steps.check_sign.outputs.ready == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          trap 'rm -f release.keystore' EXIT
           echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
           gradle :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace \
             -Pandroid.injected.signing.store.file="$PWD/release.keystore" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          rm -f release.keystore
 
       - name: Tải Release APK/AAB lên Artifact
-        if: steps.check_sign.outputs.ready == 'true'
+        if: github.event_name != 'pull_request' && steps.check_sign.outputs.ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: tam-tinh-native-release
